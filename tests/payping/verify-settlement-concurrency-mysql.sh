@@ -8,7 +8,7 @@ MYSQL_PASSWORD="${MYSQL_PASSWORD:-root}"
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
 
-sql -e 'DROP DATABASE IF EXISTS payping_row3_concurrency; CREATE DATABASE payping_row3_concurrency ENGINE=InnoDB;'
+sql -e 'DROP DATABASE IF EXISTS payping_row3_concurrency; CREATE DATABASE payping_row3_concurrency CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
 sql payping_row3_concurrency <<'SQL'
 CREATE TABLE stores (
   id BIGINT PRIMARY KEY,
