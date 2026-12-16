@@ -251,7 +251,7 @@ if ($method === 'GET' && $id === 'entries' && empty($parts[2])) {
 
     $sql = "SELECT e.id, e.entry_no, e.entry_date, e.kind, e.description, e.status,
                    e.total_debit, e.total_credit, e.ref_type, e.ref_id,
-                   e.reversed_by, e.created_at,
+                   e.reversed_by, e.created_at, e.created_actor_type,
                    u.full_name AS created_by_name,
                    (SELECT COUNT(*) FROM journal_lines l WHERE l.entry_id = e.id) AS line_count
             FROM journal_entries e
