@@ -249,7 +249,7 @@ function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = 
         }
 
         acc_post_entry($cid, $uid, (string)$set['paid_at'], $lines, 'auto',
-                       'وصولی فروشگاه', 'settlement', $sid);
+                       'وصولی فروشگاه', 'settlement', $sid, 'posted', $throwOnError);
     } catch (Throwable $e) {
         error_log('ACC[auto_settlement] cid=' . $cid . ' sid=' . $sid . ' ' . get_class($e));
         if ($throwOnError) throw $e;
@@ -320,7 +320,7 @@ function acc_auto_check_status(int $cid, int $sid, int $uid, string $status, boo
             $desc = 'برگشت چک';
         }
 
-        acc_post_entry($cid, $uid, date('Y-m-d'), $lines, 'auto', $desc, $ref, $sid);
+        acc_post_entry($cid, $uid, date('Y-m-d'), $lines, 'auto', $desc, $ref, $sid, 'posted', $throwOnError);
     } catch (Throwable $e) {
         error_log('ACC[auto_check] cid=' . $cid . ' sid=' . $sid . ' ' . get_class($e));
         if ($throwOnError) throw $e;
