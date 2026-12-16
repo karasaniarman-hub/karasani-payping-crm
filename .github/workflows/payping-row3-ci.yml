@@ -57,3 +57,5 @@ jobs:
         run: bash tests/payping/verify-settlement-concurrency-mysql.sh
       - name: MySQL 8 accounting journal rollback integration
         run: php tests/payping/verify-accounting-rollback-mysql.php
+      - name: MySQL 8 PayPing finalizer regression integration
+        run: php tests/payping/verify-finalizer-mysql.php
