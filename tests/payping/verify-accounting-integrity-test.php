@@ -99,4 +99,17 @@ check(is_string($settlementsRoute) && preg_match('/SELECT id, method, amount, ch
 check(is_string($settlementsRoute) && str_contains($settlementsRoute,
     'acc_auto_check_status($cid, $sid, (int)($u[\'uid\'] ?? 0), $st, true)'),
     'check status route must require successful journal posting when accounting is enabled');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    'مرجوعی باید با مبلغ منفی و به فاکتور مشخص متصل باشد'),
+    'credit notes must be negative and linked to one invoice');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    '$availableForCredit = max(0, (int)$order[\\'final_amount\\'] - $collected - $reserved)'),
+    'credit notes must not exceed the invoice balance after active reservations');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    'Terminal states cannot be reversed without an explicit reversal journal.'),
+    'cleared or bounced checks must not be reversed without a reversal journal');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    'SELECT order_id, store_id FROM settlements'),
+    'check status changes must identify invoice/store before acquiring payment locks');
+
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
