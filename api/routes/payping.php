@@ -58,6 +58,72 @@ if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
     }
 }
 
+// Authenticated CRM payment initiation. The browser supplies only the order ID and idempotency key;
+// payer identity/name are resolved from tenant-owned order/store records.
+if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') === 'POST') {
+    $user = require_role('manager', 'supervisor', 'visitor');
+    $companyId = (int)($user['cid'] ?? 0);
+    $actorId = (int)($user['uid'] ?? 0);
+    $orderId = (int)(get_body()['order_id'] ?? 0);
+    $headers = function_exists('getallheaders') ? getallheaders() : [];
+    $idempotencyKey = (string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '');
+    foreach ($headers as $name => $value) {
+        if (strtolower((string)$name) === 'idempotency-key') $idempotencyKey = (string)$value;
+    }
+    if ($companyId < 1 || $actorId < 1 || $orderId < 1) {
+        json_error('اطلاعات سفارش معتبر نیست', 400);
+    }
+    if (!preg_match('/^[A-Za-z0-9._:-]{8,64}$/', $idempotencyKey)) {
+        json_error('کلید یکتای درخواست معتبر نیست', 400);
+    }
+
+    try {
+        $orderSql = "SELECT o.id,o.company_id,o.user_id,o.store_id,s.name AS payer_name,s.buyer_phone AS payer_identity
+                     FROM orders o
+                     INNER JOIN stores s ON s.id=o.store_id AND s.company_id=o.company_id
+                     WHERE o.company_id=? AND o.id=?";
+        $orderParams = [$companyId, $orderId];
+        if (($user['role'] ?? '') === 'visitor') {
+            $orderSql .= " AND o.user_id=?";
+            $orderParams[] = $actorId;
+        }
+        $orderSql .= " LIMIT 1";
+        $orderQuery = db()->prepare($orderSql);
+        $orderQuery->execute($orderParams);
+        $payer = $orderQuery->fetch();
+        if (!$payer) json_error('سفارش یافت نشد', 404);
+        $payerIdentity = preg_replace('/[^0-9+]/', '', (string)($payer['payer_identity'] ?? ''));
+        $payerName = trim((string)($payer['payer_name'] ?? ''));
+        if ($payerIdentity === '' || $payerName === '') {
+            json_error('نام و شماره تماس خریدار باید در پرونده فروشگاه ثبت شده باشد', 422);
+        }
+
+        $initiator = new \\Karasani\\PayPing\\Service\\PayPingPaymentInitiator(
+            new \\Karasani\\PayPing\\Persistence\\PdoPaymentInitiationRepository(db()),
+            new \\Karasani\\PayPing\\PayPingClient(new \\Karasani\\PayPing\\CurlPayPingTransport()),
+            new \\Karasani\\PayPing\\Service\\PdoTenantPayPingSecretProvider(
+                new \\Karasani\\PayPing\\Persistence\\PdoTenantPayPingSecretRepository(db()),
+                \\Karasani\\PayPing\\Security\\KmsRuntime::service()
+            ),
+            rtrim(APP_URL, '/') . '/api/payping/callback'
+        );
+        $result = $initiator->start(
+            $companyId, $orderId, $actorId, $idempotencyKey, $payerIdentity, $payerName
+        );
+        $status = (string)($result['status'] ?? '');
+        if ($status === 'failed') json_error('ساخت لینک پرداخت ناموفق بود؛ امکان تلاش مجدد با کلید جدید پس از بررسی وجود دارد', 502);
+        if ($status === 'manual_review') json_success($result, 'نتیجه درخواست نیازمند بررسی است؛ درخواست جدید ایجاد نکنید');
+        if ($status !== 'payment_pending') json_error('وضعیت درخواست پرداخت نامشخص است', 503);
+        json_success($result, 'لینک پرداخت آماده شد');
+    } catch (\\Karasani\\PayPing\\Service\\PaymentInitiationException $e) {
+        $status = $e->reasonCode === 'order_not_found_in_tenant' ? 404 : 409;
+        json_error('درخواست پرداخت قابل انجام نیست: ' . $e->reasonCode, $status);
+    } catch (\\Throwable $e) {
+        error_log('PayPing payment initiation failed.');
+        json_error('درخواست پرداخت موقتاً در دسترس نیست', 503);
+    }
+}
+
 // Public provider callback: no JWT or user session is required.
 if (($method ?? '') !== 'POST' || ($id ?? '') !== 'callback' || count($parts ?? []) !== 3) {
     json_error('مسیر یافت نشد', 404);
