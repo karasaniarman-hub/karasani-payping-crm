@@ -64,7 +64,7 @@ final class PdoTenantPayPingSecretRepository
         );
         $q->execute([
             $row['secret_ref'], $row['company_id'], $row['provider'], $row['secret_version'],
-            $row['kms_key_id'], $row['wrapped_dek'], $row['ciphertext'], $row['nonce'], $row['tag'],
+            $row['kms_key_id'], $row['wrapped_dek'], $row['ciphertext'], $row['nonce'], $row['auth_tag'],
             $row['fingerprint']
         ]);
     }
