@@ -103,7 +103,7 @@ check(is_string($settlementsRoute) && str_contains($settlementsRoute,
     'مرجوعی باید با مبلغ منفی و به فاکتور مشخص متصل باشد'),
     'credit notes must be negative and linked to one invoice');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute,
-    '$availableForCredit = max(0, (int)$order[\\'final_amount\\'] - $collected - $reserved)'),
+    '$availableForCredit = max(0, (int)$order[\'final_amount\'] - $collected - $reserved)'),
     'credit notes must not exceed the invoice balance after active reservations');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute,
     'Terminal states cannot be reversed without an explicit reversal journal.'),
