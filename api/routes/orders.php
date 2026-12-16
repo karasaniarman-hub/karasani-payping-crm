@@ -187,7 +187,7 @@ if ($method === 'POST' && !$id) {
 
     // Validate and persist the payment method selected at order creation.
     $paymentType = strtolower(trim((string)($body['payment_type'] ?? 'cash')));
-    $allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment', 'online'];
+    $allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment'];
 
     if (!in_array($paymentType, $allowedPaymentTypes, true)) {
         json_error('نوع پرداخت نامعتبر است');
@@ -210,29 +210,8 @@ if ($method === 'POST' && !$id) {
 
     $order_no = generate_order_no($user['cid']);
 
-    if ($paymentType === 'online') {
-        if ($discount !== 0) {
-            json_error('پرداخت آنلاین برای سفارش دارای تخفیف تا زمان تعریف سیاست تخفیف سمت سرور فعال نیست', 409);
-        }
-
-        try {
-            $payping = db()->prepare(
-                "SELECT 1 FROM tenant_payment_provider_settings
-                 WHERE company_id = ? AND provider = 'payping' AND enabled = 1
-                   AND secret_ref IS NOT NULL AND secret_ref <> ''
-                 LIMIT 1"
-            );
-            $payping->execute([(int)$user['cid']]);
-            $paypingConfigured = (bool)$payping->fetchColumn();
-        } catch (Throwable $e) {
-            error_log('ORDER[payping_config] cid=' . (int)$user['cid'] . ' ' . get_class($e));
-            json_error('تنظیمات پرداخت آنلاین در دسترس نیست', 503);
-        }
-
-        if (!$paypingConfigured) {
-            json_error('درگاه PayPing برای این شرکت پیکربندی نشده است', 409);
-        }
-    }
+    // PayPing is a collection channel, not an order settlement type.
+    // Payment initiation is handled by the dedicated PayPing flow after order creation.
 
     $paymentDueDate = null;
 
