@@ -65,7 +65,7 @@ $schemas = [
 "CREATE TABLE settlements (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, store_id BIGINT NOT NULL,
  order_id BIGINT NULL, amount BIGINT NOT NULL, method VARCHAR(24) NOT NULL, paid_at DATE NOT NULL,
- reference VARCHAR(100) NULL, note TEXT NULL, created_by BIGINT NULL,
+ reference VARCHAR(100) NULL, note TEXT NULL, check_status VARCHAR(16) NULL, created_by BIGINT NULL,
  created_actor_type VARCHAR(16) NOT NULL DEFAULT 'user', source VARCHAR(24) NOT NULL DEFAULT 'manual',
  source_ref VARCHAR(100) NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
  UNIQUE KEY uq_settlement_source_ref (company_id,source,source_ref),
