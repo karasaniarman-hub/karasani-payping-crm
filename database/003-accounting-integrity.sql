@@ -38,14 +38,17 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM accounts
-    WHERE (code = '1103' AND (type <> 'asset' OR nature <> 'debit' OR level <> 3
-          OR (system_key IS NOT NULL AND system_key <> 'ar')))
-       OR (code = '2106' AND (type <> 'liability' OR nature <> 'credit' OR level <> 3
-          OR (system_key IS NOT NULL AND system_key <> 'customer_advances')))
-       OR (code = '1107' AND (type <> 'asset' OR nature <> 'debit' OR level <> 3
-          OR name <> 'وجوه نزد درگاه پی‌پینگ'
-          OR (system_key IS NOT NULL AND system_key <> 'payping_clearing')))
+    SELECT 1 FROM accounts a
+    LEFT JOIN accounts p ON p.id = a.parent_id AND p.company_id = a.company_id
+    WHERE (a.code = '1103' AND (a.type <> 'asset' OR a.nature <> 'debit' OR a.level <> 3
+          OR COALESCE(p.code, '') <> '11'
+          OR (a.system_key IS NOT NULL AND a.system_key <> 'ar')))
+       OR (a.code = '2106' AND (a.type <> 'liability' OR a.nature <> 'credit' OR a.level <> 3
+          OR COALESCE(p.code, '') <> '21'
+          OR (a.system_key IS NOT NULL AND a.system_key <> 'customer_advances')))
+       OR (a.code = '1107' AND (a.type <> 'asset' OR a.nature <> 'debit' OR a.level <> 3
+          OR a.name <> 'وجوه نزد درگاه پی‌پینگ' OR COALESCE(p.code, '') <> '11'
+          OR (a.system_key IS NOT NULL AND a.system_key <> 'payping_clearing')))
   ) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Row 3 stopped: an existing system account code has incompatible type, nature, level, name or key';
@@ -117,7 +120,19 @@ BEGIN
     FROM information_schema.STATISTICS
    WHERE TABLE_SCHEMA = DATABASE()
      AND TABLE_NAME = 'accounts'
-     AND INDEX_NAME = 'uq_accounts_company_system_key';
+     AND INDEX_NAME = 'uq_accounts_company_system_key'
+     AND NON_UNIQUE = 0
+     AND SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'company_id';
+
+  IF v_has_index = 0 AND EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'accounts'
+      AND INDEX_NAME = 'uq_accounts_company_system_key'
+  ) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Row 3 stopped: index name uq_accounts_company_system_key already exists with an incompatible definition';
+  END IF;
 
   IF v_has_index = 0 THEN
     ALTER TABLE accounts
