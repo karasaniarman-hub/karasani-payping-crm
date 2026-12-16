@@ -21,7 +21,7 @@ if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
     }
 
     try {
-        $repository = new \\Karasani\\PayPing\\Persistence\\PdoTenantPayPingSecretRepository(db());
+        $repository = new \Karasani\PayPing\Persistence\PdoTenantPayPingSecretRepository(db());
 
         if (($method ?? '') === 'GET') {
             json_success($repository->getSettingsStatus($companyId), 'وضعیت تنظیمات درگاه');
@@ -33,9 +33,9 @@ if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
             if (!is_string($accessToken) || $accessToken === '') {
                 json_error('کلید دسترسی معتبر ارسال نشده است', 400);
             }
-            $manager = new \\Karasani\\PayPing\\Service\\TenantPayPingCredentialManager(
+            $manager = new \Karasani\PayPing\Service\TenantPayPingCredentialManager(
                 $repository,
-                \\Karasani\\PayPing\\Security\\KmsRuntime::service()
+                \Karasani\PayPing\Security\KmsRuntime::service()
             );
             $result = $manager->replace($companyId, $actorId, $accessToken);
             unset($accessToken, $body);
@@ -48,7 +48,7 @@ if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
         }
 
         json_error('روش درخواست پشتیبانی نمی‌شود', 405);
-    } catch (\\Throwable $e) {
+    } catch (\Throwable $e) {
         // Never expose or log credential, KMS metadata, or exception details.
         error_log('PayPing tenant secret operation failed.');
         json_error('عملیات امن تنظیم درگاه در دسترس نیست', 503);
