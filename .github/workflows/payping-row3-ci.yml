@@ -59,3 +59,5 @@ jobs:
         run: php tests/payping/verify-accounting-rollback-mysql.php
       - name: MySQL 8 PayPing finalizer regression integration
         run: php tests/payping/verify-finalizer-mysql.php
+      - name: MySQL 8 actual manual route and finalizer integration
+        run: php tests/payping/verify-manual-route-finalizer-mysql.php
