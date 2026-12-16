@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+
+use Karasani\\PayPing\\Accounting\\PaymentJournalPolicy;
+
+require_once __DIR__ . '/../../api/payping/Accounting/PaymentJournalPolicy.php';
+
+$checks = 0;
+function check(bool $condition, string $message): void {
+    global $checks;
+    $checks++;
+    if (!$condition) {
+        fwrite(STDERR, "FAIL: {$message}\n");
+        exit(1);
+    }
+}
+function rejects(callable $work, string $message): void {
+    try {
+        $work();
+    } catch (DomainException $e) {
+        return;
+    }
+    check(false, $message);
+}
+
+$accounts = [
+    'payping_clearing' => ['id' => 107, 'type' => 'asset', 'nature' => 'debit'],
+    'ar' => ['id' => 103, 'type' => 'asset', 'nature' => 'debit'],
+    'customer_advances' => ['id' => 206, 'type' => 'liability', 'nature' => 'credit'],
+];
+
+$preSale = PaymentJournalPolicy::resolve(['sales_journal_posted' => 0], $accounts);
+check($preSale['debit_account_id'] === 107, 'pre-sale debit must be PayPing clearing');
+check($preSale['credit_account_id'] === 206, 'pre-sale credit must be customer advances');
+check($preSale['credit_system_key'] === 'customer_advances', 'pre-sale credit key must be customer advances');
+
+$postSale = PaymentJournalPolicy::resolve(['sales_journal_posted' => 1], $accounts);
+check($postSale['debit_account_id'] === 107, 'post-sale debit must be PayPing clearing');
+check($postSale['credit_account_id'] === 103, 'post-sale credit must be accounts receivable');
+check($postSale['credit_system_key'] === 'ar', 'post-sale credit key must be AR');
+
+$badClearing = $accounts;
+$badClearing['payping_clearing']['nature'] = 'credit';
+rejects(fn() => PaymentJournalPolicy::resolve(['sales_journal_posted' => 0], $badClearing),
+    'incompatible clearing account must be rejected');
+
+$badAr = $accounts;
+$badAr['ar']['type'] = 'liability';
+rejects(fn() => PaymentJournalPolicy::resolve(['sales_journal_posted' => 1], $badAr),
+    'incompatible AR account must be rejected');
+
+$missingAdvance = $accounts;
+unset($missingAdvance['customer_advances']);
+rejects(fn() => PaymentJournalPolicy::resolve(['sales_journal_posted' => 0], $missingAdvance),
+    'missing customer advances account must be rejected');
+
+$ordersRoute = file_get_contents(__DIR__ . '/../../api/routes/orders.php');
+$wooRoute = file_get_contents(__DIR__ . '/../../api/woo_routes.php');
+$migration = file_get_contents(__DIR__ . '/../../database/003-accounting-integrity.sql');
+check(is_string($ordersRoute) && str_contains($ordersRoute,
+    "\$allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment'];"),
+    'order API must allow only CRM settlement types');
+check(!str_contains($ordersRoute, "\$allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment', 'online'];"),
+    'order API must not accept online as a settlement type');
+check(is_string($wooRoute) && str_contains($wooRoute, "\$payType = 'cash';"),
+    'WooCommerce must persist an existing CRM settlement type');
+check(is_string($wooRoute) && str_contains($wooRoute, "\$paid ? 1 : 0"),
+    'WooCommerce paid status must remain separately preserved');
+check(is_string($migration) && str_contains($migration, 'uq_accounts_company_system_key'),
+    'database migration must enforce unique system account mapping per tenant');
+check(is_string($migration) && str_contains($migration, "'payping_clearing'"),
+    'database migration must map PayPing clearing account');
+
+echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
