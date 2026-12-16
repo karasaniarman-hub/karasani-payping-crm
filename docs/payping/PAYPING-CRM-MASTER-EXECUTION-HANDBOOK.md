@@ -1,7 +1,7 @@
 # سند جامع راهبری، نقشه اجرا و تحویل — اتصال PayPing به Karasani CRM
 **نسخه:** 1.0  
 **تاریخ وضعیت:** 2026-12-17  
-**مرجع اجرایی:** شاخه `assistant/row-3-accounting-integrity`  
+**مرجع اجرایی:** شاخه `assistant/row-4-secure-secrets`  
 **وضعیت کلی:** ردیف‌های ۱ تا ۳ نهایی؛ ردیف ۴ در حال اجرا؛ ردیف‌های ۵ تا ۹ باز  
 **محدوده انتشار:** توسعه و آزمون ایزوله؛ بدون ادغام در main، بدون استقرار و بدون فعال‌سازی Worker
 
@@ -161,8 +161,8 @@ CRM balance / accounting / reports / driver status
 - `api/payping/Service/PayPingVerifyProofFactory.php` و `VerifiedPaymentProof.php`: ساخت proof پس از Verify.
 - `api/payping/Service/PayPingPaymentFinalizer.php`: نهایی‌سازی مالی اتمیک.
 - `api/payping/Persistence/PdoPaymentInitiationRepository.php`, `PdoPaymentCallbackRepository.php`, `PdoPaymentFinalizationRepository.php`, `PdoVerifyWorkerRepository.php`.
-- `api/payping/Service/TenantPayPingSecretProvider.php`: فعلاً interface/contract בלבד؛ پیاده‌سازی امن واقعی هنوز وجود ندارد.
-- `api/routes/payping.php`: endpoint callback عمومی، بدون session، فقط پذیرش callback محدود و صف‌کردن آن؛ finalization باید توسط Verify Worker باشد.
+- `api/payping/Service/TenantPayPingSecretProvider.php`: interface به‌همراه پیاده‌سازی PDO/KMS در `PdoTenantPayPingSecretProvider.php`؛ adapter واقعی KMS هنوز provision نشده است.
+- `api/routes/payping.php`: endpoint callback عمومی، بدون session، فقط پذیرش callback محدود و صف‌کردن آن؛ finalization باید توسط Verify Worker باشد. endpoint احراز هویت‌شده Create هنوز تکمیل نشده است.
 - `api/routes/settlements.php`: مسیر وصولی دستی با lock و strict accounting در شاخه کاری.
 - `api/acc_auto.php` و `api/acc_core.php`: منطق حسابداری موجود CRM؛ strict mode اختیاری برای جلوگیری از commit ناقص.
 
@@ -177,9 +177,9 @@ CRM balance / accounting / reports / driver status
 ## 6. ردیف ۴ — طراحی و دستورالعمل اجرایی امنیت Secret
 
 ### 6.1 وضعیت واقعی
-در حال حاضر فقط interface زیر وجود دارد:
-`api/payping/Service/TenantPayPingSecretProvider.php`.
-این interface توکن را با `companyId + secretRef + secretVersion` resolve می‌کند؛ پیاده‌سازی واقعی KMS/Secret Manager، جدول تنظیمات امن، API مدیرکل و UI PayPing هنوز باید ساخته و آزموده شود.
+قرارداد `TenantPayPingSecretProvider`، رمزنگاری AES-256-GCM، مخزن PDO برای Vault، Credential Manager، مرز KMS/HSM و Fake KMS تستی ایجاد شده‌اند. migration شماره 004 جدول Vault را می‌سازد و Bootstrap ماژول نیز این کلاس‌ها را بارگذاری می‌کند. تخصیص نسخه با قفل ردیف Tenant در جدول companies سریال شده است.
+
+این اجزا هنوز **نهایی یا عملیاتی نیستند**: KMS سازمانی provision نشده، endpointهای مدیریتی Tenant Superadmin و UI متصل نشده‌اند، آزمون MySQL در این نشست اجرا نشده و workflow جدید هنوز نتیجه قابل مشاهده‌ای نداده است. جزئیات و commitهای واقعی در `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` ثبت شده‌اند.
 
 ### 6.2 معماری لازم
 - استفاده از **Envelope Encryption** با AEAD؛ ترجیح AES-256-GCM با nonce تصادفی ۹۶ بیتی، tag کامل و AAD متصل به `company_id`, `provider`, `secret_version` و شناسه رکورد.
@@ -281,10 +281,10 @@ CRM balance / accounting / reports / driver status
 ## 9. محیط‌ها، شاخه و ممنوعیت‌ها
 
 - Repository: https://github.com/karasaniarman-hub/karasani-payping-crm
-- شاخه کاری فعلی: `assistant/row-3-accounting-integrity`
+- شاخه کاری فعلی: `assistant/row-4-secure-secrets`
 - آخرین commit ثبت مستند ردیف ۳: `90edaa67ebb9c9c8493d0b5135edbd2b1e59fd61`
 - main: دست‌نخورده بماند.
-- Sandbox: آرشیو و DDL برای بررسی موجود است، اما CI تست‌های مستقل خود را اجرا می‌کند؛ موفقیت CI به معنی اتصال زنده به Sandbox نیست.
+- Sandbox: آرشیو و DDL برای بررسی موجود است؛ migration روی Sandbox واقعی اجرا نشده است. workflow ردیف ۴ اضافه شده، اما نتیجه اجرای قابل مشاهده‌ای ثبت نشده؛ موفقیت CI به معنی اتصال زنده به Sandbox نیست.
 - Production: ممنوع بدون مجوز صریح.
 - Worker: غیرفعال.
 - PayPing live: هیچ پرداخت زنده‌ای بدون مجوز.
@@ -297,6 +297,7 @@ CRM balance / accounting / reports / driver status
 - `docs/payping/ROLE-PERMISSIONS.md` — ماتریس نقش‌ها.
 - `docs/payping/ACCEPTANCE-TESTS.md` — ۲۰ آزمون پذیرش.
 - `docs/payping/ROW-3-TECHNICAL-REVIEW-2026-12-16.md` — جزئیات فنی و شواهد نهایی ردیف ۳.
+- `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` — بازبینی و پیشرفت واقعی ردیف‌های ۴ تا ۹.
 - `README.md` — خلاصه وضعیت مخزن.
 - همین سند — مرجع جامع ادامه کار.
 
