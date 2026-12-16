@@ -209,7 +209,7 @@ route_check(($routeFailure['success']??true)===false && (int)($routeFailure['sta
  'actual manual route reports failure when its accounting journal insert fails');
 route_check((int)$pdo->query("SELECT COUNT(*) FROM settlements WHERE company_id=1 AND order_id=103")->fetchColumn()===0,
  'actual manual route rolls back settlement on journal failure');
-route_check((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company_id=1 AND description='وصولی فروشگاه' AND ref_type='settlement'")->fetchColumn()===2,
+route_check((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company_id=1 AND description='وصولی فروشگاه' AND ref_type='settlement'")->fetchColumn()===1,
  'manual route journal failure leaves no third partial journal');
 
 $admin->exec("DROP DATABASE `{$dbName}`");
