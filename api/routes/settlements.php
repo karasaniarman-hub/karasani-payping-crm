@@ -255,7 +255,7 @@ if ($method === 'GET' && $id === 'store' && !empty($parts[2])) {
 
     $p = db()->prepare("SELECT st.id, st.amount, st.method, st.paid_at, st.reference,
                                st.check_number, st.check_date, st.check_bank, st.check_status,
-                               st.note, st.created_at, st.created_actor_type, st.source, st.source_ref, st.created_actor_type, st.source, st.source_ref, o.order_no, o.delivery_status AS order_delivery_status,
+                               st.note, st.created_at, st.created_actor_type, st.source, st.source_ref, o.order_no, o.delivery_status AS order_delivery_status,
                                u.full_name AS created_by_name
                         FROM settlements st
                         LEFT JOIN orders o ON o.id = st.order_id AND o.company_id = st.company_id
@@ -308,7 +308,7 @@ if ($method === 'GET' && !$id) {
 
     $sql = "SELECT st.id, st.amount, st.method, st.paid_at, st.reference,
                    st.check_number, st.check_date, st.check_bank, st.check_status,
-                   st.note, st.created_at,
+                   st.note, st.created_at, st.created_actor_type, st.source, st.source_ref,
                    s.id AS store_id, s.name AS store_name,
                    o.order_no,
                    u.full_name AS created_by_name
