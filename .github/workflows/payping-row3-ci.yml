@@ -1,0 +1,55 @@
+name: PayPing Row 3 Accounting Integrity
+
+on:
+  push:
+    branches:
+      - assistant/row-3-accounting-integrity
+  pull_request:
+    branches:
+      - row-3-accounting-integrity
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-and-mysql-tests:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql
+          coverage: none
+      - name: PHP syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(find api tests -type f -name '*.php' -print0)
+          for file in "${files[@]}"; do php -l "$file"; done
+      - name: PayPing retry tests
+        run: php tests/payping/verify-worker-retry-test.php
+      - name: PayPing accounting policy and route tests
+        run: php tests/payping/verify-accounting-integrity-test.php
+      - name: MySQL 8 accounting migration tests
+        run: bash tests/payping/verify-accounting-migration-mysql.sh
