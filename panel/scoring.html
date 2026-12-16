@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>امتیازدهی ویزیتورها — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+/* scoring-page-v1 — هم‌زبان با کارت‌های ظرفیت داشبورد */
+.sc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+@media(max-width:1100px){.sc-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:640px){.sc-grid{grid-template-columns:repeat(2,1fr);}}
+.sc-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;}
+.sc-card .sc-head{display:flex;align-items:center;gap:8px;}
+.sc-card .sc-name{font-size:12.5px;font-weight:800;color:var(--text);}
+.sc-card .sc-usage{font-size:11px;color:var(--muted);direction:ltr;text-align:left;}
+.sc-bar{height:7px;background:rgba(120,120,120,.15);border-radius:6px;overflow:hidden;}
+.sc-bar > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--orange),#22C55E);transition:width .12s;}
+.sc-card.pen .sc-bar > i{background:linear-gradient(90deg,#F5820A,#EF4444);}
+.sc-sub{font-size:9.5px;color:var(--muted);line-height:1.7;}
+.sc-slider{width:100%;-webkit-appearance:none;appearance:none;height:7px;border-radius:6px;background:rgba(120,120,120,.15);outline:none;cursor:pointer;margin-top:auto;}
+.sc-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--green);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4);}
+.sc-slider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--green);cursor:pointer;}
+.sc-card.pen .sc-slider::-webkit-slider-thumb{border-color:var(--orange);}
+.sc-card.pen .sc-slider::-moz-range-thumb{border-color:var(--orange);}
+.rank-tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+.rank-tbl th{text-align:right;padding:10px 8px;color:var(--muted);font-size:11px;font-weight:600;border-bottom:1px solid var(--border);}
+.rank-tbl td{padding:11px 8px;border-bottom:1px solid rgba(120,120,120,.08);color:var(--text);}
+.rank-badge{width:24px;height:24px;border-radius:50%;background:rgba(120,120,120,.12);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;}
+.rank-badge.top{background:rgba(16,185,129,.16);color:var(--green);}
+.pen-chip{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(245,130,10,.16);color:var(--orange);cursor:pointer;}
+.pen-chip.zero{background:rgba(120,120,120,.10);color:var(--muted);cursor:default;}
+.score-num{font-weight:800;color:var(--green);}
+.sc-empty{text-align:center;color:var(--muted);font-size:12px;padding:26px 0;}
+.ov-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:999;padding:18px;}
+.ov-modal.on{display:flex;}
+.ov-box{background:var(--card);border:1px solid var(--border);border-radius:14px;width:100%;max-width:520px;max-height:80vh;overflow:auto;padding:20px;}
+.ov-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.ov-title{font-size:13.5px;font-weight:800;color:var(--text);}
+.ov-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;}
+.ov-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;}
+.ov-nm{font-size:12.5px;font-weight:700;color:var(--text);}
+.ov-mt{font-size:10px;color:var(--muted);margin-top:2px;}
+.ov-days{font-size:11px;font-weight:700;color:var(--orange);white-space:nowrap;}
+.sc-sec{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:18px;}
+.sc-sec-t{font-size:12.5px;font-weight:800;color:var(--text);margin-bottom:12px;}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>امتیازدهی ویزیتورها</div>
+        <div class="page-sub">وزن هر فاکتور را بین ۱ تا ۱۰ تعیین کنید</div>
+    </div>
+    <button class="btn btn-primary" onclick="saveWeights()">ذخیره وزن‌ها</button>
+</div>
+
+<div class="sc-grid" id="sc-cards"></div>
+
+<div class="sc-sec">
+  <div class="sc-sec-t">رتبه‌بندی این ماه</div>
+  <div id="rank-wrap"><div class="sc-empty">در حال بارگذاری…</div></div>
+</div>
+
+</div></div></div>
+
+<div class="ov-modal" id="ov-modal" onclick="if(event.target===this)closeOverdue()">
+  <div class="ov-box">
+    <div class="ov-head"><div class="ov-title" id="ov-title">فروشگاه‌های معوق</div><button class="ov-close" onclick="closeOverdue()">×</button></div>
+    <div id="ov-body"><div class="sc-empty">در حال بارگذاری…</div></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('scoring');
+document.title = 'امتیازدهی ویزیتورها ' + (currentComp?.name||'');
+const roleTitles={manager:'مدیرکل',marketing:'سرپرست فروش',supervisor:'سرپرست فروش'};
+document.getElementById('topbar').innerHTML = renderTopbar(roleTitles[currentUser?.role]||'مدیریت','امتیازدهی ویزیتورها');
+
+const FA = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const SC_ICONS = {
+  sales:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  orders:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+  visits:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  distance:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>',
+  penalty:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+};
+const FACTORS = [
+  {k:'sales',    n:'مبلغ فروش',      s:'مجموع ریالی سفارش‌های ماه'},
+  {k:'orders',   n:'تعداد سفارش',    s:'تبدیل بازدید به فروش'},
+  {k:'visits',   n:'تعداد بازدید',   s:'پوشش و تلاش میدانی'},
+  {k:'distance', n:'طول مسیر حرکت',  s:'کیلومتر پیموده‌شده'},
+  {k:'penalty',  n:'شدت جریمهٔ معوق', s:'اثر فروشگاه‌های معوق بر رتبه', pen:true}
+];
+let W = {sales:8,orders:5,visits:4,distance:3,penalty:6};
+
+function renderCards(){
+  document.getElementById('sc-cards').innerHTML = FACTORS.map(function(f){
+    const v = W[f.k] || 5;
+    return '<div class="sc-card' + (f.pen?' pen':'') + '">'
+      + '<div class="sc-head"><span style="color:var(--muted);flex-shrink:0;">' + SC_ICONS[f.k] + '</span>'
+      + '<span class="sc-name">' + f.n + '</span></div>'
+      + '<div class="sc-usage">' + v + ' / 10</div>'
+      + '<div class="sc-bar"><i id="bar-' + f.k + '" style="width:' + (v*10) + '%;"></i></div>'
+      + '<div class="sc-sub">' + f.s + '</div>'
+      + '<input type="range" min="1" max="10" value="' + v + '" class="sc-slider" id="w-' + f.k + '" oninput="upd(\'' + f.k + '\')">'
+      + '</div>';
+  }).join('');
+}
+function upd(k){
+  const v = parseInt(document.getElementById('w-'+k).value);
+  W[k] = v;
+  document.getElementById('bar-'+k).style.width = (v*10) + '%';
+  const card = document.getElementById('w-'+k).closest('.sc-card');
+  card.querySelector('.sc-usage').textContent = v + ' / 10';
+}
+async function loadWeights(){
+  const d = await api('/leaderboard/weights');
+  if (d && d.weights) { Object.keys(W).forEach(function(k){ if(d.weights[k]) W[k]=d.weights[k]; }); }
+  renderCards();
+}
+async function saveWeights(){
+  const d = await api('/leaderboard/weights','POST',W);
+  if (d && d.success !== false) { showToast('وزن‌ها ذخیره شد','success'); loadRanking(); }
+  else { showToast((d && d.error) || 'خطا در ذخیره','error'); }
+}
+async function loadRanking(){
+  const wrap = document.getElementById('rank-wrap');
+  const d = await api('/leaderboard/ranking');
+  const rows = (d && d.ranking) || [];
+  if (!rows.length) { wrap.innerHTML = '<div class="sc-empty">ویزیتوری یافت نشد</div>'; return; }
+  let h = '<table class="rank-tbl"><thead><tr><th>رتبه</th><th>ویزیتور</th><th>بازدید</th><th>سفارش</th><th>مسیر</th><th>معوق</th><th>امتیاز</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    const chip = r.overdue_left > 0
+      ? '<span class="pen-chip" onclick="openOverdue(' + r.user_id + ')">' + FA(r.overdue_left) + ' معوق</span>'
+      : '<span class="pen-chip zero">—</span>';
+    h += '<tr><td><span class="rank-badge' + (r.rank<=3?' top':'') + '">' + FA(r.rank) + '</span></td>'
+       + '<td>' + r.full_name + '</td><td>' + FA(r.visits) + '</td><td>' + FA(r.orders) + '</td>'
+       + '<td>' + FA(r.distance_km) + ' km</td><td>' + chip + '</td>'
+       + '<td class="score-num">' + FA(r.final_score) + '</td></tr>';
+  });
+  wrap.innerHTML = h + '</tbody></table>';
+}
+async function openOverdue(uid){
+  document.getElementById('ov-modal').classList.add('on');
+  const body = document.getElementById('ov-body');
+  body.innerHTML = '<div class="sc-empty">در حال بارگذاری…</div>';
+  const d = await api('/leaderboard/overdue?visitor_id=' + uid);
+  const list = (d && d.stores) || [];
+  document.getElementById('ov-title').textContent = 'فروشگاه‌های معوق — ' + ((d && d.visitor) || '');
+  if (!list.length) { body.innerHTML = '<div class="sc-empty">فروشگاه معوقی نیست</div>'; return; }
+  body.innerHTML = list.map(function(s){
+    return '<div class="ov-item"><div><div class="ov-nm">' + s.name + '</div>'
+      + '<div class="ov-mt">' + (s.area||'—') + ' · ' + FA(s.visits_month) + ' از ' + FA(s.visit_freq) + ' این ماه</div></div>'
+      + '<div class="ov-days">' + (s.days_since===null ? 'هرگز' : FA(s.days_since)+' روز') + '</div></div>';
+  }).join('');
+}
+function closeOverdue(){ document.getElementById('ov-modal').classList.remove('on'); }
+renderCards();
+setTimeout(function(){ loadWeights(); loadRanking(); }, 300);
+</script>
+</body>
+</html>

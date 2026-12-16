@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورود — کاراسانی CRM</title>
+<meta name="robots" content="noindex">
+<script>
+// این صفحه منسوخ شده است. ورود مستأجران با موبایل و کد یک‌بارمصرف انجام می‌شود.
+// اگر کاربر قبلاً با اسلاگ شرکت وارد شده بود، به همان صفحه اختصاصی برمی‌گردد.
+(function () {
+  var dest = '/panel/login-otp.html';
+  try {
+    var slug = localStorage.getItem('kcrm_panel_slug');
+    if (!slug) {
+      var comp = JSON.parse(localStorage.getItem('kcrm_panel_company') || 'null');
+      if (comp && comp.slug) slug = comp.slug;
+    }
+    if (slug) dest = '/' + slug;
+  } catch (e) { /* دسترسی به حافظه محلی ممکن نبود */ }
+  location.replace(dest);
+})();
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       background:#0F172A;color:#94A3B8;font-family:'Noto Sans Arabic',Tahoma,sans-serif;font-size:14px}
+  a{color:#10B981}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+</head>
+<body class="kc-tex">
+  <div style="text-align:center;">
+    <p>در حال انتقال به صفحه ورود…</p>
+    <p><a href="/panel/login-otp.html">اگر منتقل نشدید، اینجا کلیک کنید</a></p>
+  </div>
+</body>
+</html>

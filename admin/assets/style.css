@@ -1,0 +1,743 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;700;800;900&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --orange:#F5820A;--orange-dim:rgba(245,130,10,0.1);--orange-border:rgba(245,130,10,0.25);
+  --bg:#0a0a0a;--surface:#101010;--card:#191919;--card2:#202020;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+  --text:#F0EEE8;--muted:#6B6878;--sub:#9B98A8;
+  --green:#10B981;--green-dim:rgba(16,185,129,0.12);--green-border:rgba(16,185,129,0.3);--red:#EF4444;--blue:#3B82F6;--purple:#A855F7;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --radius-sm:10px;--radius-md:14px;--radius-lg:18px;--radius-xl:24px;
+  --sidebar-w:220px;
+}
+
+body.light{
+  --bg:#EEF1F5;--surface:#FFFFFF;--card:#FFFFFF;--card2:#F7F9FB;
+  --border:rgba(15,23,42,0.07);--border2:rgba(15,23,42,0.12);
+  --text:#1A1D21;--muted:#64748B;--sub:#475569;
+}
+body.light .card,body.light .card-sm,body.light .kpi,body.light .topbar{box-shadow:0 1px 3px rgba(15,23,42,0.06);}
+body.light .sidebar{background:#FFFFFF;border-left:1px solid var(--border);}
+body.light .sidebar-brand .name{color:#1A1D21;}
+body.light thead tr{background:rgba(15,23,42,0.04);}
+
+body{font-family:'Noto Sans Arabic',Tahoma,sans-serif;background:var(--bg);color:var(--text);direction:rtl;min-height:100vh;}
+a{text-decoration:none;color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--orange);border-radius:4px;}
+
+/* ── Layout ── */
+.layout{display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-left:2px solid var(--orange);position:fixed;top:0;right:0;height:100vh;display:flex;flex-direction:column;z-index:100;}
+.main{margin-right:var(--sidebar-w);flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.content{padding:24px;flex:1;min-width:0;overflow-x:hidden;}
+
+/* ── Sidebar ── */
+.sidebar-brand{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,0.05);}
+.sidebar-brand .logo{width:36px;height:36px;background:var(--orange);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;margin-bottom:8px;}
+.sidebar-brand .name{font-size:13px;font-weight:800;color:var(--text);}
+.sidebar-brand .role{font-size:10px;color:var(--orange);letter-spacing:1px;}
+.sidebar-nav{flex:1;padding:12px 8px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:2px;cursor:pointer;transition:all .2s;border-right:2px solid transparent;color:var(--muted);font-size:13px;}
+.nav-item:hover{background:rgba(255,255,255,0.03);color:var(--sub);}
+.nav-item.active{background:var(--green-dim);border-right-color:var(--green);color:var(--green);font-weight:700;}
+.nav-item .icon{font-size:16px;width:20px;text-align:center;}
+.nav-section{font-size:10px;color:var(--muted);padding:8px 12px 4px;letter-spacing:1px;}
+.sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.05);}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.card-sm{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.card-hover{transition:all .2s;}
+.card-hover:hover{border-color:var(--orange-border);transform:translateY(-1px);}
+
+/* ── KPI Grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;border-top:2px solid var(--c,var(--green));}
+.kpi .kpi-icon{font-size:22px;margin-bottom:8px;}
+.kpi .kpi-val{font-size:24px;font-weight:900;color:var(--c,var(--orange));letter-spacing:-0.5px;}
+.kpi .kpi-label{font-size:11px;color:var(--muted);margin-top:3px;}
+.kpi .kpi-trend{font-size:10px;margin-top:4px;}
+.trend-up{color:var(--green);}
+.trend-down{color:var(--red);}
+
+/* ── Table ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{background:rgba(0,0,0,0.3);}
+th{padding:12px 16px;text-align:right;color:var(--orange);font-weight:700;font-size:11px;letter-spacing:0.5px;border-bottom:1px solid var(--orange-border);white-space:nowrap;}
+td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--sub);vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+td strong{color:var(--text);}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-green{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge-red{background:rgba(239,68,68,0.12);color:#EF4444;border:1px solid rgba(239,68,68,0.25);}
+.badge-orange{background:var(--orange-dim);color:var(--orange);border:1px solid var(--orange-border);}
+.badge-blue{background:rgba(59,130,246,0.12);color:#3B82F6;border:1px solid rgba(59,130,246,0.25);}
+.badge-gray{background:rgba(255,255,255,0.06);color:var(--sub);border:1px solid var(--border);}
+.badge-gold{background:rgba(255,215,0,0.12);color:#FFD700;border:1px solid rgba(255,215,0,0.25);}
+.badge-purple{background:rgba(168,85,247,0.12);color:#A855F7;border:1px solid rgba(168,85,247,0.25);}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;background:currentColor;}
+
+/* ── Buttons ── */
+.btn{border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 4px 14px rgba(16,185,129,0.3);}
+.btn-primary:hover{opacity:0.9;}
+.btn-ghost{background:transparent;color:var(--orange);border:1px solid var(--orange-border);}
+.btn-ghost:hover{background:var(--orange-dim);}
+.btn-danger{background:rgba(239,68,68,0.12);color:#EF4444;border:1px solid rgba(239,68,68,0.25);}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:8px;}
+.btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:8px;}
+
+/* ── Forms ── */
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:6px;}
+.form-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--orange);}
+.form-input::placeholder{color:var(--muted);}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+
+/* ── Modal ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-bg.open{display:flex;}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.modal-title{font-size:16px;font-weight:800;color:var(--text);}
+.modal-close{background:rgba(255,255,255,0.06);border:none;color:var(--sub);width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;}
+
+/* ── Avatar ── */
+.avatar{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;}
+.avatar-sm{width:28px;height:28px;font-size:11px;}
+.avatar-md{width:36px;height:36px;font-size:13px;}
+.avatar-lg{width:44px;height:44px;font-size:16px;}
+
+/* ── Page header ── */
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;}
+.page-title{font-size:20px;font-weight:900;color:var(--text);margin-bottom:4px;}
+.page-sub{font-size:12px;color:var(--muted);}
+
+/* ── Login ── */
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden;}
+.login-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;}
+.login-box{background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:36px 32px;width:100%;max-width:400px;position:relative;}
+
+/* ── Alerts ── */
+.alert{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.alert-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#EF4444;}
+.alert-success{background:var(--green-dim);border:1px solid var(--green-border);color:var(--green);}
+
+/* ── Progress ── */
+.progress{background:rgba(255,255,255,0.06);border-radius:4px;height:4px;overflow:hidden;}
+.progress-bar{height:100%;border-radius:4px;transition:width .8s ease;}
+
+/* ── Spinner ── */
+.spinner{width:32px;height:32px;border:3px solid rgba(16,185,129,0.2);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:40px auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{animation:fadeUp .3s ease both;}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:60px 20px;color:var(--muted);}
+.empty .empty-icon{font-size:48px;margin-bottom:12px;opacity:0.4;}
+.empty p{font-size:13px;}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .sidebar{width:min(82vw,300px);left:auto;transform:none;transition:right .25s;box-shadow:-4px 0 20px rgba(0,0,0,0.3);}
+  .sidebar{right:calc(-1 * min(82vw,300px));}
+  .sidebar.open{right:0;}
+  .main{margin-right:0;}
+  .menu-btn{display:flex !important;}
+  .content{padding:14px;}
+  .form-grid,.form-grid-3{grid-template-columns:1fr;}
+  table{font-size:12px;}
+  th,td{padding:8px 10px;}
+  .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:90;}
+  .drawer-overlay.show{display:block;}
+  .topbar-date{display:none;}
+  .topbar-online-text{display:none;}
+  .topbar{padding:12px 14px;flex-wrap:wrap;gap:8px;}
+}
+.menu-btn{display:none;background:none;border:none;color:var(--text);padding:6px;align-items:center;justify-content:center;}
+
+/* === رسپانسیو گریدهای دستی صفحات admin === */
+@media(max-width:768px){
+  div[style*="grid-template-columns:1.3fr"],
+  div[style*="grid-template-columns:1.4fr"],
+  div[style*="grid-template-columns:1fr 1fr"],
+  div[style*="grid-template-columns:2fr"],
+  div[style*="grid-template-columns:repeat("]{
+    grid-template-columns:1fr !important;
+  }
+  .kpi-grid{grid-template-columns:repeat(2,1fr) !important;}
+}
+
+/* === سوییچ روشن/خاموش (مدیریت دسترسی) === */
+.switch{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.switch-slider{position:absolute;cursor:pointer;inset:0;background:var(--border2);border-radius:24px;transition:.3s;}
+.switch-slider:before{content:"";position:absolute;height:18px;width:18px;right:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+.switch input:checked + .switch-slider{background:var(--green);}
+.switch input:checked + .switch-slider:before{transform:translateX(-18px);}
+
+/* === ریسپانسیو صفحه تنظیمات === */
+@media(max-width:768px){
+  .settings-grid{grid-template-columns:1fr !important;}
+  .sysinfo-grid{grid-template-columns:1fr 1fr !important;}
+  .map-grid{grid-template-columns:1fr !important;}
+}
+
+/* ══════════ texture-v1 — بافت یکسان پس‌زمینه ══════════ */
+:root{
+  --tex-base:#0a0a0a;
+  --tex-glow:rgba(70,70,70,0.22);
+  --tex-line:rgba(255,255,255,0.020);
+  --tex-dark:rgba(0,0,0,0.35);
+}
+:root[data-theme="light"]{
+  --tex-base:#F2F4F7;
+  --tex-glow:rgba(15,23,42,0.05);
+  --tex-line:rgba(15,23,42,0.016);
+  --tex-dark:rgba(15,23,42,0.030);
+}
+
+/* سطح دارای بافت */
+.kc-tex,
+body.kc-tex,
+.fg-home,
+.screen,
+.layout,
+.main{
+  background-color:var(--tex-base);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, var(--tex-glow) 0%, transparent 60%),
+    repeating-linear-gradient(90deg, var(--tex-line) 0px, var(--tex-line) 1px,
+                              transparent 1px, transparent 3px),
+    repeating-linear-gradient(90deg, var(--tex-dark) 0px, var(--tex-dark) 1px,
+                              transparent 1px, transparent 2px);
+  background-size:100% 100%, 100% 100%, 100% 100%;
+  background-attachment:fixed;
+}
+
+/* ══════════ design-sync-v1 — زبان بصری یکسان ══════════ */
+:root{
+  /* سطوح گرادیانی — از صفحهٔ اصلی ویزیتور */
+  --sf1:linear-gradient(135deg,#1c1c1c 0%,#242424 100%);   /* کارت شاخص */
+  --sf2:linear-gradient(135deg,#191919,#202020);            /* کارت معمولی */
+  --sf3:linear-gradient(135deg,#3a3a3a,#222);               /* آواتار و مدور */
+  --sf-flat:#101010;                                        /* دکمهٔ میانبر */
+  --nav-bg:linear-gradient(180deg,#1c1c1c,#141414);
+
+  /* سایه‌ها */
+  --sh-sm:0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+  --sh-md:0 4px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+  --sh-lg:0 8px 32px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+  --sh-nav:0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07);
+
+  /* گوشه‌ها */
+  --rc-sm:15px; --rc-md:17px; --rc-lg:20px; --rc-xl:24px;
+}
+
+:root[data-theme="light"]{
+  --sf1:linear-gradient(135deg,#FFFFFF 0%,#F7F9FB 100%);
+  --sf2:linear-gradient(135deg,#FFFFFF,#F5F7FA);
+  --sf3:linear-gradient(135deg,#E9EDF2,#DDE3EA);
+  --sf-flat:#FFFFFF;
+  --nav-bg:linear-gradient(180deg,#FFFFFF,#F4F6F8);
+
+  --sh-sm:0 2px 8px rgba(15,23,42,0.07), inset 0 1px 0 rgba(255,255,255,0.9);
+  --sh-md:0 3px 12px rgba(15,23,42,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+  --sh-lg:0 6px 24px rgba(15,23,42,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+  --sh-nav:0 6px 24px rgba(15,23,42,0.13), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+
+/* ── کارت‌ها ── */
+.card,
+.kc-card,
+.gl-card,
+.vt-item,
+.tk-item{
+  background:var(--sf2);
+  border-radius:var(--rc-md);
+  box-shadow:var(--sh-md);
+}
+
+/* کارت شاخص — KPI و آمار */
+.stat-card,
+.kpi-card,
+.card-hover,
+.gd-profit{
+  background:var(--sf1);
+  border-radius:var(--rc-xl);
+  box-shadow:var(--sh-lg);
+}
+
+/* ── آواتار و عناصر مدور ── */
+.avatar,
+.kc-avatar,
+.up-slot{
+  background:var(--sf3);
+  box-shadow:0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* ── دکمه‌ها ── */
+.btn{
+  border-radius:12px;
+  transition:transform .15s;
+}
+.btn:active{transform:scale(0.97);}
+
+.btn-primary{
+  box-shadow:0 4px 14px rgba(16,185,129,0.28);
+}
+
+.btn-ghost{
+  background:var(--l4);
+  box-shadow:var(--sh-sm);
+}
+
+/* ── مودال و شیت ── */
+.modal,
+.sheet-bg > div{
+  border-radius:var(--rc-xl) var(--rc-xl) 0 0;
+  box-shadow:var(--sh-lg);
+}
+@media(min-width:640px){
+  .modal{border-radius:var(--rc-xl);}
+}
+
+/* ── ورودی‌ها ── */
+.form-input,
+.input,
+input[type="text"],
+input[type="tel"],
+input[type="email"],
+input[type="number"],
+input[type="password"],
+textarea,
+select{
+  border-radius:12px;
+  transition:border-color .15s;
+}
+.form-input:focus,
+.input:focus,
+textarea:focus,
+select:focus{
+  border-color:rgba(16,185,129,.45);
+  outline:none;
+}
+
+/* ── نوار کناری پنل ── */
+.sidebar{
+  background:var(--sf2);
+  box-shadow:var(--sh-md);
+}
+.nav-item{
+  border-radius:12px;
+  transition:.15s;
+}
+
+/* ── جدول‌ها ── */
+.table-wrap,
+.data-table{
+  border-radius:var(--rc-md);
+  overflow:hidden;
+  box-shadow:var(--sh-md);
+}
+
+/* ── نشان‌ها ── */
+.badge{
+  border-radius:8px;
+}
+
+/* ══════════ panel-theme-fix-v1 ══════════ */
+
+/* هر دو سازوکار تم روشن یکسان عمل کنند */
+body.light,
+:root[data-theme="light"] body,
+:root[data-theme="light"]{
+  --sf1:linear-gradient(135deg,#FFFFFF 0%,#F7F9FB 100%);
+  --sf2:linear-gradient(135deg,#FFFFFF,#F5F7FA);
+  --sf3:linear-gradient(135deg,#E9EDF2,#DDE3EA);
+  --sf-flat:#FFFFFF;
+  --nav-bg:linear-gradient(180deg,#FFFFFF,#F4F6F8);
+  --sh-sm:0 2px 8px rgba(15,23,42,0.07), inset 0 1px 0 rgba(255,255,255,0.9);
+  --sh-md:0 3px 12px rgba(15,23,42,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+  --sh-lg:0 6px 24px rgba(15,23,42,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+  --tex-base:#F2F4F7;
+  --tex-glow:rgba(15,23,42,0.05);
+  --tex-line:rgba(15,23,42,0.016);
+  --tex-dark:rgba(15,23,42,0.030);
+  --bg:#F4F6F8;      --surface:#FFFFFF;  --card:#FFFFFF;   --card2:#F7F9FB;
+  --border:rgba(15,23,42,0.09);          --border2:rgba(15,23,42,0.17);
+  --text:#0F172A;    --muted:#78849A;    --sub:#475569;
+  --l3:rgba(15,23,42,0.03);   --l4:rgba(15,23,42,0.04);
+  --l5:rgba(15,23,42,0.05);   --l6:rgba(15,23,42,0.06);
+  --l8:rgba(15,23,42,0.08);   --l10:rgba(15,23,42,0.10);
+  --l12:rgba(15,23,42,0.13);
+}
+
+/* بافت روی body در هر دو حالت */
+body,
+body.light{
+  background-color:var(--tex-base);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, var(--tex-glow) 0%, transparent 60%),
+    repeating-linear-gradient(90deg, var(--tex-line) 0px, var(--tex-line) 1px,
+                              transparent 1px, transparent 3px),
+    repeating-linear-gradient(90deg, var(--tex-dark) 0px, var(--tex-dark) 1px,
+                              transparent 1px, transparent 2px);
+  background-attachment:fixed;
+}
+
+/* ── سطوح گرادیانی — با مشخصگی کافی ── */
+body .card,
+body.light .card,
+body .card-sm,
+body.light .card-sm,
+body .panel,
+body.light .panel{
+  background:var(--sf2);
+  border-radius:var(--rc-md,17px);
+  box-shadow:var(--sh-md);
+}
+
+body .kpi,
+body.light .kpi,
+body .kpi-card,
+body.light .kpi-card,
+body .stat-card,
+body.light .stat-card{
+  background:var(--sf1);
+  border-radius:var(--rc-xl,24px);
+  box-shadow:var(--sh-lg);
+}
+
+body .table-wrap,
+body.light .table-wrap{
+  background:var(--sf2);
+  border-radius:var(--rc-md,17px);
+  box-shadow:var(--sh-md);
+  overflow:hidden;
+}
+
+body .modal,
+body.light .modal{
+  background:var(--sf1);
+  border-radius:var(--rc-xl,24px);
+  box-shadow:var(--sh-lg);
+}
+
+body .sidebar,
+body.light .sidebar{
+  background:var(--sf2);
+  box-shadow:var(--sh-md);
+}
+
+body .avatar,
+body.light .avatar{
+  background:var(--sf3);
+  box-shadow:0 2px 8px rgba(0,0,0,0.35);
+}
+
+/* ── دکمه‌ها ── */
+body .btn{transition:transform .15s;}
+body .btn:active{transform:scale(0.97);}
+body .btn-primary{box-shadow:0 4px 14px rgba(16,185,129,0.28);}
+body .btn-ghost,
+body.light .btn-ghost{background:var(--l4);box-shadow:var(--sh-sm);}
+
+/* ── گوشه‌های گردتر ── */
+body .form-input,
+body .form-select,
+body textarea,
+body select{border-radius:12px;}
+body .badge{border-radius:8px;}
+body .nav-item{border-radius:12px;}
+
+/* ══════════ visual-sync-v2 — سلسله‌مراتب سطوح و فاصله ══════════ */
+
+/* ── لایهٔ ۲: کارت داخل کارت ساده‌تر می‌شود ── */
+body .card .card,
+body .card .card-sm,
+body .card .kpi,
+body .panel .card,
+body .card .stat-card{
+  background:var(--l3);
+  box-shadow:none;
+  border:1px solid var(--border);
+  border-radius:14px;
+}
+
+/* ── لایهٔ ۳: بدون پس‌زمینه، فقط جداکننده ── */
+body .card .card .card,
+body .card .card .card-sm{
+  background:transparent;
+  border:none;
+  border-top:1px solid var(--border);
+  border-radius:0;
+  box-shadow:none;
+}
+
+/* ── فاصلهٔ کارت‌ها ── */
+body .kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+body .card + .card{margin-top:16px;}
+body .card{padding:20px;}
+body .card .card{padding:15px;}
+
+/* KPI — سلسله‌مراتب عدد و برچسب مثل ویزیتور */
+body .kpi{padding:22px 18px;}
+body .kpi-val{font-size:30px;font-weight:900;line-height:1.1;letter-spacing:-.5px;}
+body .kpi-label{font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600;}
+
+/* خط رنگی بالای KPI حذف — رنگ روی خود عدد */
+body .kpi::before,
+body .kpi::after{display:none !important;}
+body .kpi{border-top:1px solid var(--border) !important;}
+
+/* ── آواتار مثل ویزیتور ── */
+body .avatar{
+  background:var(--sf3);
+  box-shadow:0 2px 8px rgba(0,0,0,0.35);
+  font-weight:800;
+}
+
+/* ── جدول‌ها ── */
+body .table-wrap{padding:0;}
+body table{border-collapse:separate;border-spacing:0;}
+body thead th{
+  background:var(--l3);
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--muted);
+  padding:13px 14px;
+}
+body tbody td{padding:14px;border-top:1px solid var(--border);}
+body tbody tr{transition:background .15s;}
+body tbody tr:hover{background:var(--l3);}
+
+/* ══════════ نارنجی فقط لهجه ══════════ */
+/* عنوان‌ها، آیکون‌های بخش، و منوی فعال → سبز */
+body .page-title,
+body .card-title,
+body .section-title,
+body .sidebar-brand,
+body .nav-item.active{
+  color:var(--green) !important;
+}
+body .nav-item.active{
+  background:rgba(16,185,129,.10) !important;
+  border-color:rgba(16,185,129,.28) !important;
+}
+body .nav-item.active svg{stroke:var(--green) !important;}
+
+/* آیکون کنار عنوان بخش */
+body .card-title svg,
+body .section-title svg,
+body .page-title svg{stroke:var(--green) !important;}
+
+/* فوکوس ورودی → سبز */
+body .form-input:focus,
+body .form-select:focus,
+body textarea:focus,
+body select:focus{
+  border-color:rgba(16,185,129,.45) !important;
+}
+
+/* hover کارت → سبز */
+body .card-hover:hover{
+  border-color:rgba(16,185,129,.35) !important;
+}
+
+/* نارنجی می‌ماند فقط برای: هشدار، انقضا، اولویت */
+body .badge-orange,
+body .warn,
+body .expiry{color:var(--orange);}
+
+/* ── l3-fix — مقادیر تیره که جا مانده بودند ── */
+:root{
+  --l1:rgba(255,255,255,0.018);  --l2:rgba(255,255,255,0.020);
+  --l3:rgba(255,255,255,0.03);   --l4:rgba(255,255,255,0.04);
+  --l5:rgba(255,255,255,0.05);   --l6:rgba(255,255,255,0.06);
+  --l7:rgba(255,255,255,0.07);   --l8:rgba(255,255,255,0.08);
+  --l10:rgba(255,255,255,0.10);  --l12:rgba(255,255,255,0.12);
+  --l15:rgba(255,255,255,0.15);  --l20:rgba(255,255,255,0.20);
+}
+
+/* تم روشن دوباره بعد از پایه تا غالب بماند */
+body.light,
+:root[data-theme="light"],
+:root[data-theme="light"] body{
+  --l1:rgba(15,23,42,0.012);  --l2:rgba(15,23,42,0.018);
+  --l3:rgba(15,23,42,0.03);   --l4:rgba(15,23,42,0.04);
+  --l5:rgba(15,23,42,0.05);   --l6:rgba(15,23,42,0.06);
+  --l7:rgba(15,23,42,0.07);   --l8:rgba(15,23,42,0.08);
+  --l10:rgba(15,23,42,0.10);  --l12:rgba(15,23,42,0.13);
+  --l15:rgba(15,23,42,0.16);  --l20:rgba(15,23,42,0.20);
+}
+
+/* ══════════ unify-surfaces-v1 — سطوح یکدست ══════════ */
+
+/* ── سطح ۱: همهٔ کارت‌های هم‌رده یک زبان ── */
+body .card,
+body .card-sm,
+body .kpi,
+body .summary-bar,
+body .modal,
+body .table-wrap,
+body .panel,
+body .stat-card{
+  background:var(--sf2) !important;
+  border:1px solid var(--border);
+  box-shadow:var(--sh-md);
+}
+
+/* کارت شاخص کمی برجسته‌تر */
+body .kpi,
+body .stat-card{
+  background:var(--sf1) !important;
+  box-shadow:var(--sh-lg);
+}
+
+/* ── summary-bar: از نوار یکپارچه به کارت‌های مجزا ── */
+body .summary-bar{
+  display:grid !important;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:14px;
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  overflow:visible !important;
+  margin-bottom:22px;
+}
+body .summary-bar .s-item{
+  background:var(--sf1);
+  border:1px solid var(--border) !important;
+  border-radius:var(--rc-lg,20px);
+  box-shadow:var(--sh-lg);
+  padding:20px 18px !important;
+  gap:6px !important;
+}
+body .summary-bar .s-val{
+  font-size:28px !important;
+  font-weight:900;
+  line-height:1.1;
+  letter-spacing:-.5px;
+}
+body .summary-bar .s-label{
+  font-size:11.5px !important;
+  font-weight:600;
+  margin-top:4px;
+}
+
+/* ── KPI: خط رنگی بالا حذف، عدد رنگی ── */
+body .kpi{
+  border-top:1px solid var(--border) !important;
+  border-radius:var(--rc-lg,20px);
+  padding:20px 18px;
+}
+body .kpi .kpi-val{font-size:28px;line-height:1.1;}
+body .kpi .kpi-label{font-size:11.5px;margin-top:6px;font-weight:600;}
+
+/* ── گوشه‌ها یکدست ── */
+body .card{border-radius:var(--rc-md,17px);}
+body .card-sm{border-radius:14px;}
+body .modal{border-radius:var(--rc-xl,24px);}
+body .table-wrap{border-radius:var(--rc-md,17px);}
+
+/* ── لایهٔ داخلی همچنان ساده ── */
+body .card .card,
+body .card .card-sm,
+body .card .kpi,
+body .card .s-item{
+  background:var(--l3) !important;
+  box-shadow:none !important;
+  border-radius:14px;
+}
+
+/* ── دکمه‌های عملیات جدول: یک زبان ── */
+body td .btn,
+body td .btn-sm{
+  background:var(--l5);
+  border:1px solid var(--border);
+  color:var(--sub);
+  box-shadow:none;
+  font-weight:600;
+}
+body td .btn:hover{
+  border-color:rgba(16,185,129,.35);
+  color:var(--text);
+}
+/* فقط کنش اصلی و مخرب رنگ دارند */
+body td .btn-primary{
+  background:rgba(16,185,129,.14);
+  border-color:rgba(16,185,129,.32);
+  color:var(--green);
+}
+body td .btn-danger,
+body td .btn-red{
+  background:rgba(239,68,68,.12);
+  border-color:rgba(239,68,68,.28);
+  color:var(--red);
+}
+
+/* ══════════ select-theme-v1 — رنگ گزینه‌های منوی کشویی ══════════ */
+select{
+  color-scheme:dark;                    /* منوی بومی تیره شود */
+  cursor:pointer;
+}
+:root[data-theme="light"] select,
+body.light select{
+  color-scheme:light;
+}
+
+select option{
+  background:var(--card) !important;
+  color:var(--text) !important;
+  padding:9px 12px;
+}
+select option:checked,
+select option:hover,
+select option:focus{
+  background:var(--green) !important;
+  color:#fff !important;
+  font-weight:700;
+}
+select optgroup{
+  background:var(--card) !important;
+  color:var(--green) !important;
+  font-weight:800;
+  font-size:12px;
+}
+select option:disabled{
+  color:var(--muted);
+}
+
+/* فایرفاکس هایلایت را جدا مدیریت می‌کند */
+@-moz-document url-prefix(){
+  select option:checked{
+    box-shadow:0 0 10px 100px var(--green) inset;
+    color:#fff;
+  }
+}
+
+/* فوکوس خود select */
+select:focus{
+  border-color:rgba(16,185,129,.45);
+  outline:none;
+}

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="assets/icons.js"></script>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<!-- KPIs -->
+<div class="kpi-grid" id="kpi-grid">
+    <div class="kpi" ><div class="kpi-icon" id="ic-company"></div><div class="kpi-val">—</div><div class="kpi-label">شرکت فعال</div></div>
+    <div class="kpi" ><div class="kpi-icon" id="ic-money"></div><div class="kpi-val">—</div><div class="kpi-label" id="kpi-rev-label">درآمد ماه (تومان)</div></div>
+    <div class="kpi" ><div class="kpi-icon" id="ic-key"></div><div class="kpi-val">—</div><div class="kpi-label">اشتراک فعال</div></div>
+    <div class="kpi" ><div class="kpi-icon" id="ic-warning"></div><div class="kpi-val">—</div><div class="kpi-label">منقضی شده</div></div>
+</div>
+<script>
+document.getElementById('ic-company').innerHTML = ICON('company', 22);
+document.getElementById('ic-money').innerHTML    = ICON('money', 22);
+document.getElementById('ic-key').innerHTML      = ICON('key', 22);
+document.getElementById('ic-warning').innerHTML  = ICON('warning', 22);
+</script>
+
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:20px;">
+
+<!-- Recent companies -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;" id="hdr-companies"></div>
+        <a href="companies.html" class="btn btn-ghost btn-sm">مشاهده همه</a>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>شرکت</th><th>بسته‌ها</th><th>وضعیت</th><th>انقضا</th></tr></thead>
+        <tbody id="companies-table"><tr><td colspan="4" class="empty"><div class="spinner"></div></td></tr></tbody>
+    </table>
+    </div>
+</div>
+
+<!-- Stats -->
+<div style="display:flex;flex-direction:column;gap:14px;">
+    <!-- Expiring soon -->
+    <div class="card">
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:6px;" id="hdr-expiring"></div>
+        <div id="expiring-list"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="card">
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:6px;" id="hdr-quick"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            <a href="companies.html?action=add" class="btn btn-primary" style="justify-content:center;">+ شرکت جدید</a>
+            <a href="licenses.html" class="btn btn-ghost" style="justify-content:center;gap:6px;" id="btn-licenses">مدیریت اشتراک‌ها</a>
+            <a href="reports.html" class="btn btn-ghost" style="justify-content:center;gap:6px;" id="btn-reports">گزارش مالی</a>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<!-- Recent payments -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;" id="hdr-payments"></div>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>شرکت</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+        <tbody id="payments-table">
+            <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:30px;">هنوز پرداختی ثبت نشده</td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('dashboard');
+document.getElementById('hdr-companies').innerHTML = ICON('company',16) + ' آخرین شرکت‌ها';
+document.getElementById('hdr-expiring').innerHTML  = ICON('warning',16) + ' رو به انقضا';
+document.getElementById('hdr-quick').innerHTML     = ICON('refresh',16) + ' دسترسی سریع';
+document.getElementById('hdr-payments').innerHTML  = ICON('money',16) + ' آخرین پرداخت‌ها';
+document.getElementById('btn-licenses').innerHTML  = ICON('key',16) + ' مدیریت اشتراک‌ها';
+document.getElementById('btn-reports').innerHTML   = ICON('barChart',16) + ' گزارش مالی';
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد','خلاصه وضعیت سیستم');
+
+async function loadDashboard(){
+    const companies = await api('/companies');
+    if(!companies) return;
+    const list = companies.companies || [];
+
+    // KPIs
+    const active    = list.filter(c=>c.status==='active').length;
+    const lic_active= list.filter(c=>c.license_status==='active' && daysLeft(c.expires_at)>0).length;
+    const expired   = list.filter(c=>c.license_status==='expired' || (c.expires_at && daysLeft(c.expires_at)<=0)).length;
+
+    // no-plans-cleanup-v1 — plan_price مرده بود؛ حالا درآمد واقعی ماه
+    // از جدول payments (پرداخت‌های موفق) می‌آید. مبنا: ماه شمسی.
+    const revenue = parseInt(companies?.revenue_month) || 0;
+    const monthLbl = companies?.month_label || '';
+
+    const kpis = document.querySelectorAll('.kpi');
+    if(kpis[0]) kpis[0].querySelector('.kpi-val').textContent = active;
+    if(kpis[1]) kpis[1].querySelector('.kpi-val').textContent = Number(revenue).toLocaleString('en-US');
+    const rl = document.getElementById('kpi-rev-label');
+    if(rl) rl.textContent = monthLbl ? ('درآمد ' + monthLbl + ' (تومان)') : 'درآمد ماه (تومان)';
+    if(kpis[2]) kpis[2].querySelector('.kpi-val').textContent = lic_active;
+    if(kpis[3]) kpis[3].querySelector('.kpi-val').textContent = expired;
+
+    // Companies table
+    const tbody = document.getElementById('companies-table');
+    if(list.length === 0){
+        tbody.innerHTML = '<tr><td colspan="4" class="empty"><div class="empty-icon" id="ic-empty-co"></div><p>هنوز شرکتی ثبت نشده</p></td></tr>';
+        document.getElementById('ic-empty-co').innerHTML = ICON('company', 28);
+    } else {
+        tbody.innerHTML = list.slice(0,6).map(c=>{
+            const days = daysLeft(c.expires_at);
+            return `<tr>
+                <td><div style="display:flex;align-items:center;gap:8px;">${avatar(esc(c.name),c.color||'#10B981','sm')}<strong>${esc(c.name)}</strong></div></td>
+                <td>${c.bundles_count > 0
+                        ? `<span class="badge badge-green" title="${esc(c.bundles_list||'')}">${c.bundles_count} بسته</span>`
+                        : '<span class="badge badge-gray">—</span>'}</td>
+                <td>${statusBadge(c.status)}</td>
+                <td style="font-size:11px;color:${days<=7?'#EF4444':days<=30?'#10B981':'var(--muted)'};">${c.expires_at?days+' روز':'—'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    // Expiring soon
+    const expiring = list.filter(c=>c.expires_at&&daysLeft(c.expires_at)<=30&&daysLeft(c.expires_at)>0).sort((a,b)=>daysLeft(a.expires_at)-daysLeft(b.expires_at));
+    const expDiv = document.getElementById('expiring-list');
+    if(expiring.length === 0){
+        expDiv.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">هیچ اشتراک رو به انقضایی وجود ندارد</div>';
+    } else {
+        expDiv.innerHTML = expiring.slice(0,4).map(c=>{
+            const days = daysLeft(c.expires_at);
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                <div style="display:flex;align-items:center;gap:8px;">${avatar(esc(c.name),c.color||'#10B981','sm')}<span style="font-size:12px;color:var(--text);">${esc(c.name)}</span></div>
+                <span class="badge ${days<=7?'badge-red':'badge-orange'}">${days} روز</span>
+            </div>`;
+        }).join('');
+    }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

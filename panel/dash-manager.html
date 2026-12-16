@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پنل مدیرکل</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<script src="/assets/lib/chart.umd.js"></script>
+<style>
+  .mgr-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .mgr-filter .lab{font-size:12px;color:var(--muted)}
+  .mgr-filter select{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-family:inherit;font-size:13px;min-width:150px;cursor:pointer}
+  .mgr-filter select:disabled{opacity:.45;cursor:not-allowed}
+  .mgr-filter .sep{color:var(--muted);font-size:12px}
+  .mgr-row{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px}
+  .mini-wrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .mini{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:12px 12px 10px}
+  .mini .m-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .mini .m-top b{font-size:12px;font-weight:700;color:var(--text)}
+  .pill{font-size:10px;color:#22C55E;background:rgba(34,197,94,.12);padding:2px 7px;border-radius:6px;font-weight:700}
+  .pill.dn{color:#EF4444;background:rgba(239,68,68,.12)}
+  .mini .cv{position:relative;height:96px;width:100%}
+  .donut-body{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .donut .cv{position:relative;width:140px;height:140px;flex-shrink:0}
+  .leg2{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;width:100%}
+  .leg2 .li{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .leg2 .sw{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+  .leg2 .li b{color:var(--text);font-weight:700;margin-inline-start:auto;direction:ltr}
+  .p-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .p-head h3{font-size:14px;font-weight:800;color:var(--text)}
+  .p-head .legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}
+  .p-head .legend span{display:inline-flex;align-items:center;gap:5px}
+  .lg-line{width:14px;height:2px;background:var(--green);border-radius:2px}
+  .lg-dash{width:14px;height:0;border-top:2px dashed var(--muted)}
+  .bar-row{display:flex;align-items:center;gap:14px;margin-top:12px}
+  .bar-row .pname{font-size:12px;color:var(--text);min-width:64px}
+  .bar-track{flex:1;height:24px;background:rgba(255,255,255,.05);border-radius:8px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--orange),#22C55E);border-radius:8px}
+  .bar-row .pval{font-size:12px;color:var(--muted);direction:ltr;min-width:80px;text-align:left}
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+  @media(max-width:900px){
+    .mgr-row{grid-template-columns:1fr}
+    .mini-wrap{grid-template-columns:1fr}
+    .mini .cv{height:120px}
+  }
+  .content .kpi .kpi-val{color:var(--text) !important}
+
+    .wk-toggles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;justify-content:center;}
+    .wk-tg{display:inline-flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--text);user-select:none;}
+    .wk-tg input{display:none;}
+    .wk-tg .wk-dot{width:14px;height:3px;border-radius:2px;opacity:.35;transition:opacity .2s;}
+    .wk-tg input:checked ~ .wk-dot{opacity:1;}
+    .wk-tg input:checked + .wk-dot{opacity:1;}
+
+    .dn-seg{display:inline-flex;gap:2px;background:var(--bg);border-radius:8px;padding:2px;}
+    .dn-seg .seg-b{border:none;background:transparent;color:var(--muted);font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:inherit;transition:.15s;}
+    .dn-seg .seg-b.active{background:var(--green);color:#fff;}
+
+    .leg2.vert{display:flex;flex-direction:column;gap:10px;align-items:stretch;flex:1;min-width:140px;max-height:160px;overflow-y:auto;overflow-x:hidden;padding-left:4px;}
+    .leg2.vert::-webkit-scrollbar{width:5px;}
+    .leg2.vert::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+    .leg2.vert::-webkit-scrollbar-track{background:transparent;}
+    .leg2.vert .li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;font-size:12.5px;color:var(--text);}
+    .leg2.vert .li .sw{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+    .leg2.vert .li b{font-weight:800;direction:ltr;text-align:left;font-size:13px;min-width:46px;}
+  .bb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  @media(max-width:1100px){.bb-grid{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:640px){.bb-grid{grid-template-columns:repeat(2,1fr);}}
+  .bb-item{transition:transform .15s,box-shadow .15s;}
+  .bb-item[onclick]:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.15);}
+  .cap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+  @media(max-width:1100px){.cap-grid{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:640px){.cap-grid{grid-template-columns:repeat(2,1fr);}}
+  .cap-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;}
+  .cap-card .cap-head{display:flex;align-items:center;gap:8px;}
+  .cap-card .cap-name{font-size:12.5px;font-weight:800;color:var(--text);}
+  .cap-card .cap-usage{font-size:11px;color:var(--muted);direction:ltr;text-align:left;}
+  .cap-bar{height:7px;background:rgba(120,120,120,.15);border-radius:6px;overflow:hidden;}
+  .cap-bar > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--orange),#22C55E);}
+  .cap-bar > i.full{background:#EF4444;}
+  .cap-sub{font-size:9.5px;color:var(--muted);}
+  .cap-buy-btn{margin-top:auto;border:1px solid rgba(16,185,129,.40);background:rgba(16,185,129,.06);color:var(--green);border-radius:9px;padding:7px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .cap-buy-btn:hover{background:rgba(16,185,129,.10);}
+  .cap-step{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:9px;overflow:hidden;width:fit-content;margin:0 auto;}
+  .cap-step button{width:38px;height:38px;border:none;background:var(--card2);color:var(--text);font-size:18px;cursor:pointer;font-family:inherit;}
+  .cap-step button:hover{background:var(--border);}
+  .cap-step input{width:56px;height:38px;border:none;border-inline:1px solid var(--border);background:var(--card);color:var(--text);text-align:center;font-size:15px;font-weight:800;font-family:inherit;direction:ltr;}
+</style>
+<style>
+/* sms-block-v1 */
+.sms-pre{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:8px;padding:7px 14px;font-family:inherit;font-size:12.5px;
+  color:var(--text);cursor:pointer;transition:.15s;}
+.sms-pre:hover{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.08);}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+<style>
+/* supervise-v1 */
+.sv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:1100px){.sv-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:760px){.sv-grid{grid-template-columns:repeat(2,1fr);}}
+.sv-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;
+  padding:14px;display:flex;flex-direction:column;gap:9px;cursor:pointer;transition:.15s;}
+.sv-card:hover{border-color:rgba(16,185,129,.35);transform:translateY(-1px);}
+.sv-card.off{opacity:.5;cursor:not-allowed;}
+.sv-card.off:hover{border-color:var(--border);transform:none;}
+.sv-head{display:flex;align-items:center;gap:8px;}
+.sv-name{font-size:12.5px;font-weight:800;color:var(--text);}
+.sv-sub{font-size:10.5px;color:var(--muted);}
+.sv-go{margin-top:auto;border:1px solid rgba(16,185,129,.40);
+  background:rgba(16,185,129,.06);color:var(--green);border-radius:9px;padding:7px;
+  font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:5px;}
+.sv-go:hover{background:rgba(16,185,129,.10);}
+.sv-go.dl{border-color:rgba(59,130,246,.40);background:rgba(59,130,246,.06);color:var(--blue);}
+.sv-go.dl:hover{background:rgba(59,130,246,.10);}
+.sv-go:disabled{opacity:.45;cursor:not-allowed;}
+</style>
+<style>
+/* app-icons-v1 */
+.sv-appic{width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.28);}
+.sv-card.app .sv-head{gap:10px;}
+</style>
+<style>/* wallet-hide-v1 */
+#wallet-warn{display:none !important}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+  <div id="sidebar"></div>
+  <div class="main">
+    <div id="topbar"></div>
+    <div class="content">
+      <!-- بنر چرخه اشتراک -->
+      <div id="sub-warn" style="display:none;align-items:center;gap:10px;border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:16px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="sub-warn-txt" style="flex:1;"></span>
+        <a href="settings.html" id="sub-warn-btn" style="display:none;flex-shrink:0;padding:7px 16px;border-radius:9px;font-size:12.5px;font-weight:800;text-decoration:none;background:currentColor;"><span style="filter:invert(1) grayscale(1) contrast(9);">تمدید اشتراک</span></a>
+      </div>
+      <!-- هشدار موجودی کیف پول -->
+      <a id="wallet-warn" href="wallet.html" style="display:none;align-items:center;gap:10px;text-decoration:none;border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:16px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="wallet-warn-txt" style="flex:1;"></span>
+        <span style="font-size:11px;font-weight:700;opacity:.85;">شارژ ›</span>
+      </a>
+      <!-- بلوک بسته‌های اشتراک -->
+      <div id="bundles-blocks-wrap" style="margin-bottom:18px;">
+        <div id="bundles-blocks">
+          <div style="text-align:center;padding:16px;color:var(--muted);font-size:12px;">در حال بارگذاری...</div>
+        </div>
+      </div>
+
+      <!-- بلوک ظرفیت‌ها -->
+      <div id="capacity-wrap" style="margin-bottom:18px;display:none;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              ظرفیت‌ها
+            </div>
+            <div style="font-size:11px;color:var(--muted);">با نزدیک‌شدن به سقف، ظرفیت بیشتری اضافه کنید</div>
+          </div>
+          <div id="capacity-grid" class="cap-grid"></div>
+        </div>
+      </div>
+
+      <!-- visitor-track-v1 — خلاصهٔ فعالیت ویزیتورها -->
+      <div id="trk-summary" style="margin-bottom:18px;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+              فعالیت ویزیتورها
+            </div>
+            <div style="font-size:11px;color:var(--muted);">این ماه</div>
+          </div>
+          <div id="trk-grid" class="cap-grid" style="grid-template-columns:repeat(4,1fr);">
+            <div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--muted);font-size:12px;">در حال بارگذاری...</div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- supervise-v1 — نظارت -->
+      <div id="sv-wrap" style="margin-bottom:18px;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              نظارت
+            </div>
+            <div style="font-size:11px;color:var(--muted);">ورود به پنل سرپرست‌ها</div>
+          </div>
+          <div id="sv-grid" class="sv-grid">
+            <div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--muted);font-size:12px;">در حال بارگذاری...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- بلوک دانلود -->
+      <div id="dl-wrap" style="margin-bottom:18px;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              دانلود
+            </div>
+            <div style="font-size:11px;color:var(--muted);">فایل نصبی اپلیکیشن‌ها</div>
+          </div>
+          <div id="dl-grid" class="sv-grid">
+            <div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--muted);font-size:12px;">در حال بارگذاری...</div>
+          </div>
+        </div>
+      </div>
+
+
+
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr);">
+        <div class="kpi" style="--c:#10B981"><div class="kpi-val" id="kTodayOrders">&mdash;</div><div class="kpi-label">سفارش امروز</div></div>
+        <div class="kpi" style="--c:#10B981"><div class="kpi-val" id="kConv">&mdash;</div><div class="kpi-label">نرخ تبدیل ماه</div></div>
+        <div class="kpi" style="--c:#10B981"><div class="kpi-val" id="kMonthSales">&mdash;</div><div class="kpi-label">فروش این ماه (T)</div></div>
+        <div class="kpi" style="--c:#10B981"><div class="kpi-val" id="kTodaySales">&mdash;</div><div class="kpi-label">فروش امروز (T)</div></div>
+        <div class="kpi" style="--c:#10B981"><div class="kpi-val" id="kTodayVisits">&mdash;</div><div class="kpi-label">بازدید امروز</div></div>
+      </div>
+      <div class="mgr-row">
+        <div class="card">
+          <div class="p-head">
+            <h3>روند فروش</h3>
+            <div class="legend">
+              <span><span class="lg-line"></span>دورهٔ جاری</span>
+              <span><span class="lg-dash"></span>دورهٔ قبل</span>
+            </div>
+          </div>
+      <div class="mgr-filter">
+        <span class="lab">منطقه:</span>
+        <select id="selProvince"></select>
+        <span class="sep">&#8250;</span>
+        <select id="selCounty" disabled></select>
+        <span class="sep">&#8250;</span>
+        <select id="selDistrict" disabled></select>
+      </div>
+          <div class="mini-wrap">
+            <div class="mini">
+              <div class="m-top"><b>هفته‌های ماه</b><span class="pill" id="pillWeek">&mdash;</span></div>
+              <div class="wk-toggles" id="wkToggles"></div>
+              <div class="cv"><canvas id="chWeek"></canvas></div>
+            </div>
+            <div class="mini">
+              <div class="m-top"><b>۱۲ ماه سال</b><span class="pill" id="pillMonth">&mdash;</span></div>
+              <div class="cv"><canvas id="chMonth"></canvas></div>
+            </div>
+            <div class="mini">
+              <div class="m-top"><b>۵ سال اخیر</b><span class="pill" id="pillYear">&mdash;</span></div>
+              <div class="cv"><canvas id="chYear"></canvas></div>
+            </div>
+          </div>
+        </div>
+        <div class="card donut">
+          <div class="p-head"><h3 id="donutTitle">سهم فروش هفتگی</h3>
+            <div class="dn-seg" id="donutSeg">
+              <button class="seg-b active" data-d="week">هفتگی</button>
+              <button class="seg-b" data-d="month">ماهانه</button>
+              <button class="seg-b" data-d="year">سالانه</button>
+            </div>
+          </div>
+          <div class="donut-body">
+            <div class="leg2 vert" id="donutLegend"></div>
+            <div class="cv"><canvas id="chDonut"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="p-head"><h3>فروش بر اساس استان</h3></div>
+        <div id="provList"><div class="empty">در حال بارگذاری&hellip;</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!authToken){ location.href='login-otp.html'; }
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('پنل مدیرکل', currentComp?.name||'');
+
+// ═══════════ بلوک‌های بسته‌های اشتراک ═══════════
+async function loadBundleBlocks(){
+    const wrap = document.getElementById('bundles-blocks');
+    if(!wrap) return;
+    let data;
+    try {
+        const res = await fetch(API + '/bundles/my', { headers:{ 'Authorization':'Bearer '+authToken } });
+        data = await res.json();
+    } catch(e){ wrap.innerHTML=''; return; }
+    if(!data?.bundles){ wrap.innerHTML=''; return; }
+
+    const color = currentComp?.color || '#10B981';
+
+    const icons = {
+        base: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+        dispatch: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+        warehouse: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        accounting: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+        ads: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        ai_analytics: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+        training: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        woocommerce: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    };
+
+    const catLabel = { base:'پلن پایه', operational:'ماژول‌های عملیاتی', service:'خدمات و ابزار' };
+    const groups = {};
+    data.bundles.forEach(b => { (groups[b.category] = groups[b.category] || []).push(b); });
+
+    let html = '';
+    ['base','operational','service'].forEach(cat => {
+        if(!groups[cat]) return;
+        html += `<div style="font-size:11px;font-weight:700;color:var(--muted);margin:${cat!=='base'?'14px':'0'} 0 8px;letter-spacing:.5px;">${catLabel[cat]}</div>`;
+        html += '<div class="bb-grid">';
+        groups[cat].forEach(b => {
+            const isOn = b.display==='base' || b.display==='active';
+            const isBuy = b.display==='buyable';
+            const isSoon = b.display==='soon';
+            const icon = icons[b.bkey] || icons.base;
+
+            let bg, border, nameColor, badgeHtml, priceHtml='', cursor='default', click='';
+
+            if(isOn){
+                bg = 'rgba(16,185,129,.1)';
+                border = 'rgba(16,185,129,.5)';
+                nameColor = '#10B981';
+                badgeHtml = '<span style="font-size:9px;font-weight:700;color:#10B981;background:rgba(16,185,129,.15);padding:2px 8px;border-radius:10px;">فعال</span>';
+            } else if(isBuy){
+                bg = 'rgba(16,185,129,.06)';
+                border = 'rgba(16,185,129,.40)';
+                nameColor = '#10B981';
+                badgeHtml = '<span style="font-size:9px;font-weight:700;color:var(--green);background:rgba(16,185,129,.10);padding:2px 8px;border-radius:10px;">خریدنی</span>';
+                priceHtml = `<div style="font-size:10px;font-weight:800;color:var(--green);margin-top:4px;">${Number(b.activation_price).toLocaleString()} ت</div>`;
+                cursor = 'pointer';
+                click = `onclick="openBundleBuy(${b.id})"`;
+            } else {
+                bg = 'var(--card2)';
+                border = 'var(--border)';
+                nameColor = 'var(--muted)';
+                badgeHtml = '<span style="font-size:9px;font-weight:700;color:var(--muted);background:rgba(120,120,120,.1);padding:2px 8px;border-radius:10px;">به‌زودی</span>';
+            }
+
+            html += `<div class="bb-item" ${click} style="background:${bg};border:1.5px solid ${border};border-radius:10px;padding:10px 12px;cursor:${cursor};${isSoon?'opacity:.5;':''}">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <span style="color:${nameColor};flex-shrink:0;">${icon}</span>
+                    <span style="font-size:11.5px;font-weight:700;color:${nameColor};line-height:1.3;">${b.name}</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    ${badgeHtml}
+                    ${priceHtml}
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+    });
+
+    wrap.innerHTML = html;
+    window.__bundles = data.bundles;
+}
+
+function openBundleBuy(id){
+    const b = (window.__bundles||[]).find(x=>x.id===id);
+    if(!b) return;
+    const color = currentComp?.color || '#10B981';
+    const feats = (b.features||[]).join('، ');
+
+    let modal = document.getElementById('bundle-buy-modal');
+    if(!modal){
+        modal = document.createElement('div');
+        modal.id = 'bundle-buy-modal';
+        modal.className = 'modal-bg';
+        document.body.appendChild(modal);
+    }
+    const monthly = b.monthly_price>0 ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">شارژ ماهانه: <b style="color:var(--text);">${Number(b.monthly_price).toLocaleString()}</b> تومان</div>` : '';
+
+    modal.innerHTML = `
+      <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+          <div class="modal-title" style="display:flex;align-items:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> ${b.name}</div>
+          <button class="modal-close" onclick="closeBundleBuy()">✕</button>
+        </div>
+        <div style="padding:6px 0;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">${feats}</div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;margin-bottom:16px;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">هزینه فعال‌سازی</div>
+            <div style="font-size:24px;font-weight:900;color:${color};">${Number(b.activation_price).toLocaleString()} <span style="font-size:13px;font-weight:600;">تومان</span></div>
+            ${monthly}
+          </div>
+          <div class="alert alert-success" id="bb-done" style="display:none;">درخواست شما ثبت شد. کارشناسان ما تماس می‌گیرند.</div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeBundleBuy()">انصراف</button>
+            <button class="btn btn-primary" id="bb-btn" style="flex:2;justify-content:center;" onclick="requestBundle(${b.id})">درخواست فعال‌سازی</button>
+          </div>
+        </div>
+      </div>`;
+    modal.classList.add('active');
+    modal.style.display='flex';
+}
+
+function closeBundleBuy(){
+    const m=document.getElementById('bundle-buy-modal');
+    if(m){ m.classList.remove('active'); m.style.display='none'; }
+}
+
+async function requestBundle(id){
+    const btn=document.getElementById('bb-btn');
+    if(btn){ btn.disabled=true; btn.textContent='در حال ثبت...'; }
+    const data = await api('/billing/request-bundle','POST',{ bundle_id:id });
+    if(data?.success){
+        const d=document.getElementById('bb-done');
+        if(d) d.style.display='flex';
+        if(btn) btn.style.display='none';
+        if(typeof showToast==='function') showToast('درخواست ثبت شد');
+    } else {
+        if(typeof showToast==='function') showToast(data?.error||'خطا','error');
+        if(btn){ btn.disabled=false; btn.textContent='درخواست فعال‌سازی'; }
+    }
+}
+
+loadBundleBlocks();
+
+// ═══════════ ظرفیت‌ها ═══════════
+const CAP_ICONS = {
+    visitor:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    product:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+    supervisor: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>',
+    warehouse:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    driver:     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+};
+function capEsc(v){ return String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+async function loadCapacities(){
+    const wrap = document.getElementById('capacity-wrap');
+    const grid = document.getElementById('capacity-grid');
+    if(!wrap || !grid) return;
+    let data;
+    try {
+        const res = await fetch(API + '/capacity/my', { headers:{ 'Authorization':'Bearer '+authToken } });
+        data = await res.json();
+    } catch(e){ wrap.style.display='none'; return; }
+    if(!data?.capacities || !data.capacities.length){ wrap.style.display='none'; return; }
+
+    window.__caps = {};
+    grid.innerHTML = data.capacities.map(c => {
+        window.__caps[c.fkey] = c;
+        const pct = c.limit>0 ? Math.min(100, Math.round(c.current/c.limit*100)) : 0;
+        const full = c.limit>0 && c.current>=c.limit;
+        const icon = CAP_ICONS[c.fkey] || CAP_ICONS.product;
+        return `<div class="cap-card">
+            <div class="cap-head">
+                <span style="color:var(--muted);flex-shrink:0;">${icon}</span>
+                <span class="cap-name">${capEsc(c.name)}</span>
+            </div>
+            <div class="cap-usage">${Number(c.current).toLocaleString()} / ${Number(c.limit).toLocaleString()}</div>
+            <div class="cap-bar"><i class="${full?'full':''}" style="width:${pct}%;"></i></div>
+            <div class="cap-sub">پایه ${Number(c.base).toLocaleString()}${c.purchased>0?` + خریداری ${Number(c.purchased).toLocaleString()}`:''}</div>
+            <button class="cap-buy-btn" onclick="openCapBuy('${c.fkey}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                افزایش ظرفیت
+            </button>
+        </div>`;
+    }).join('');
+    wrap.style.display='block';
+}
+
+function openCapBuy(fkey){
+    const c = (window.__caps||{})[fkey];
+    if(!c) return;
+    const color = currentComp?.color || '#10B981';
+    let modal = document.getElementById('cap-buy-modal');
+    if(!modal){
+        modal = document.createElement('div');
+        modal.id = 'cap-buy-modal';
+        modal.className = 'modal-bg';
+        document.body.appendChild(modal);
+    }
+    const icon = CAP_ICONS[fkey] || CAP_ICONS.product;
+    modal.innerHTML = `
+      <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+          <div class="modal-title" style="display:flex;align-items:center;gap:8px;">${icon} افزایش ظرفیت ${capEsc(c.name)}</div>
+          <button class="modal-close" onclick="closeCapBuy()">✕</button>
+        </div>
+        <div style="padding:6px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:12px;">
+            <span>سقف فعلی: <b style="color:var(--text);">${Number(c.limit).toLocaleString()}</b></span>
+            <span>مصرف: <b style="color:var(--text);">${Number(c.current).toLocaleString()}</b></span>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:10px;">هر بسته = <b style="color:var(--text);">${Number(c.pack_size).toLocaleString()}</b> عدد • قیمت هر بسته <b style="color:var(--text);">${Number(c.pack_price).toLocaleString()}</b> تومان</div>
+            <div class="cap-step">
+              <button onclick="capStep(-1)">−</button>
+              <input type="number" id="cap-packs" value="1" min="1" oninput="recalcCap()">
+              <button onclick="capStep(1)">+</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span style="color:var(--muted);">واحد اضافه‌شده:</span>
+            <b id="cap-add-units" style="color:var(--text);direction:ltr;">${Number(c.pack_size).toLocaleString()}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span style="color:var(--muted);">سقف جدید:</span>
+            <b id="cap-new-limit" style="color:#10B981;direction:ltr;">${Number(c.limit + c.pack_size).toLocaleString()}</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;margin:10px 0 16px;padding-top:10px;border-top:1px solid var(--border);">
+            <span style="color:var(--muted);">مبلغ قابل پرداخت:</span>
+            <b id="cap-total" style="color:${color};direction:ltr;">${Number(c.pack_price).toLocaleString()} ت</b>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeCapBuy()">انصراف</button>
+            <button class="btn btn-primary" id="cap-btn" style="flex:2;justify-content:center;" onclick="confirmCapBuy('${fkey}')">خرید و افزایش سقف</button>
+          </div>
+        </div>
+      </div>`;
+    modal.classList.add('active');
+    modal.style.display='flex';
+    modal.dataset.fkey = fkey;
+    recalcCap();
+}
+
+function capStep(delta){
+    const inp = document.getElementById('cap-packs');
+    if(!inp) return;
+    let v = parseInt(inp.value)||1;
+    v = Math.max(1, Math.min(1000, v + delta));
+    inp.value = v;
+    recalcCap();
+}
+
+function recalcCap(){
+    const modal = document.getElementById('cap-buy-modal');
+    if(!modal) return;
+    const c = (window.__caps||{})[modal.dataset.fkey];
+    if(!c) return;
+    let packs = parseInt(document.getElementById('cap-packs').value)||1;
+    packs = Math.max(1, Math.min(1000, packs));
+    const addUnits = packs * c.pack_size;
+    document.getElementById('cap-add-units').textContent = Number(addUnits).toLocaleString();
+    document.getElementById('cap-new-limit').textContent = Number(c.limit + addUnits).toLocaleString();
+    document.getElementById('cap-total').textContent = Number(packs * c.pack_price).toLocaleString() + ' ت';
+}
+
+function closeCapBuy(){
+    const m = document.getElementById('cap-buy-modal');
+    if(m){ m.classList.remove('active'); m.style.display='none'; }
+}
+
+async function confirmCapBuy(fkey){
+    // ═══ close-free-cap-v1 — انتقال به درگاه ═══
+    const btn = document.getElementById('cap-btn');
+    let packs = parseInt(document.getElementById('cap-packs').value)||1;
+    packs = Math.max(1, Math.min(1000, packs));
+    if(btn){ btn.disabled=true; btn.textContent='در حال اتصال به درگاه...'; }
+
+    const data = await api('/payment/buy','POST',{ kind:'capacity', fkey:fkey, packs:packs });
+
+    if(data?.success && data.redirect){
+        location.href = data.redirect;
+        return;
+    }
+    if(typeof showToast==='function') showToast(data?.error||'اتصال به درگاه ناموفق بود','error');
+    if(btn){ btn.disabled=false; btn.textContent='خرید و افزایش سقف'; }
+}
+
+/** نتیجهٔ بازگشت از درگاه */
+function checkPayReturnCap(){
+    const q  = new URLSearchParams(location.search);
+    const st = q.get('pay');
+    if(!st) return;
+    if(typeof showToast === 'function'){
+        if(st === 'success'){
+            const ref = q.get('ref');
+            showToast('پرداخت موفق — ظرفیت افزوده شد' + (ref ? ' (پیگیری: ' + ref + ')' : ''));
+        } else if(st === 'canceled'){
+            showToast('پرداخت لغو شد. مبلغی کسر نشده است.','error');
+        } else {
+            showToast('پرداخت ناموفق بود.','error');
+        }
+    }
+    history.replaceState(null,'',location.pathname);
+}
+checkPayReturnCap();
+
+loadCapacities().then(loadSmsCap);
+if (typeof svLoad === "function") svLoad();
+if (typeof trkSummary === "function") trkSummary();
+if (typeof dlLoad === "function") dlLoad();
+
+// ═══════════ هشدار موجودی کیف پول ═══════════
+async function loadWalletWarn(){
+    // ═══ sms-credit-ui-v1 — هشدار اعتبار تعدادی ═══
+    let d;
+    try {
+        const res = await fetch(API + '/payment/sms-credit', { headers:{ 'Authorization':'Bearer '+authToken } });
+        d = await res.json();
+    } catch(e){ return; }
+    if(!d?.success) return;
+
+    const el = document.getElementById('wallet-warn'), tx = document.getElementById('wallet-warn-txt');
+    if(!el || !tx) return;
+
+    const bal = Number(d.balance) || 0;
+    const th  = Number(d.threshold) || 20;
+
+    if (bal <= 0) {
+        el.style.background='rgba(239,68,68,.1)';
+        el.style.border='1px solid rgba(239,68,68,.4)';
+        el.style.color='#EF4444';
+        tx.textContent = 'اعتبار پیامک تمام شده است؛ ارسال پیامک متوقف می‌شود.';
+        el.style.display='flex';
+    } else if (bal <= th) {
+        el.style.background='rgba(245,130,10,.10)';
+        el.style.border='1px solid rgba(245,130,10,.40)';
+        el.style.color='#F5820A';
+        tx.textContent = 'اعتبار پیامک رو به اتمام است (' +
+            bal.toLocaleString('en-US') + ' پیامک باقی مانده).';
+        el.style.display='flex';
+    } else {
+        el.style.display='none';
+    }
+}
+loadWalletWarn();
+
+// ═══════════ بنر چرخه اشتراک ═══════════
+async function loadSubWarn(){
+    let data;
+    try {
+        const res = await fetch(API + '/billing/status', { headers:{ 'Authorization':'Bearer '+authToken } });
+        data = await res.json();
+    } catch(e){ return; }
+    if(!data || !data.success || !data.sub) return;
+    const s = data.sub, el = document.getElementById('sub-warn'), tx = document.getElementById('sub-warn-txt');
+    if(!el) return;
+    const orange = ()=>{ el.style.background='rgba(16,185,129,.10)'; el.style.border='1px solid rgba(16,185,129,.40)'; el.style.color='#10B981'; };
+    const red    = ()=>{ el.style.background='rgba(239,68,68,.1)'; el.style.border='1px solid rgba(239,68,68,.4)'; el.style.color='#EF4444'; };
+    const daysTo = (d)=> d ? Math.max(0, Math.ceil((new Date(String(d).replace(' ','T')) - new Date())/86400000)) : 0;
+
+    // renew-core-v1 — دکمهٔ تمدید فقط برای مدیرکل و فقط وقتی لازم است
+    const rb = document.getElementById('sub-warn-btn');
+    const showRenew = () => {
+        if (rb && typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'manager')
+            rb.style.display = 'inline-block';
+    };
+
+    if(s.phase === 'frozen'){
+        red();
+        tx.textContent = 'اشتراک شما فریز شده و فقط در حالت مشاهده است. برای ادامهٔ کار اشتراک را تمدید کنید.';
+        el.style.display='flex';
+        showRenew();
+    } else if(s.phase === 'grace'){
+        orange();
+        tx.textContent = 'اشتراک شما به سررسید رسیده است. تا '+daysTo(s.phase_ends_at)+' روز دیگر در مهلت پرداخت هستید؛ پس از آن حساب فریز می‌شود.';
+        el.style.display='flex';
+        showRenew();
+    } else if(s.phase === 'active' && s.days_left !== null && s.days_left <= 5){
+        orange();
+        tx.textContent = s.days_left <= 2
+            ? 'تنها '+s.days_left+' روز تا سررسید شارژ ماهانه باقی مانده است. لطفاً برای تمدید اقدام کنید.'
+            : s.days_left+' روز تا سررسید شارژ ماهانه باقی مانده است.';
+        el.style.display='flex';
+        showRenew();
+    }
+}
+loadSubWarn();
+
+function fmtEn(n){ return Number(n||0).toLocaleString('en-US'); }
+const ORANGE='#10B981', GREEN='#10B981', GRID='rgba(15,23,42,.06)';
+const WEEK_COLORS=['#10B981','#3B82F6','#8B5CF6','#10B981'];
+const WEEK_NAMES=['هفته ۱','هفته ۲','هفته ۳','هفته ۴'];
+const MONTH_NAMES=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+let weekData=[], weekVisible=[true,true,true,true];
+let chWeek,chMonth,chYear,chDonut;
+function miniLine(id){
+  return new Chart(document.getElementById(id),{type:'line',
+    data:{labels:[],datasets:[]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:true,rtl:true}},
+      scales:{x:{grid:{display:false},ticks:{display:false}},
+              y:{grid:{color:GRID},ticks:{display:false},beginAtZero:true}}}});
+}
+function setMiniSingle(ch,labels,data){
+  ch.data.labels=labels;
+  ch.data.datasets=[
+    {data:data||[],borderColor:GREEN,borderWidth:2.6,tension:.4,pointRadius:3,pointBackgroundColor:GREEN,fill:true,backgroundColor:'rgba(16,185,129,.10)'}
+  ];
+  ch.options.scales.x.ticks.display=true;
+  ch.options.scales.x.ticks.font={size:9};
+  ch.update('none');
+}
+// نمودار هفته: چند خط رنگی روی هم بر اساس تیک‌ها
+function renderWeekChart(){
+  const days=['ش','ی','د','س','چ','پ','ج'];
+  chWeek.data.labels=days;
+  chWeek.data.datasets=weekData.map((wk,i)=>({
+    label:WEEK_NAMES[i],
+    data:weekVisible[i]?wk:[],
+    borderColor:WEEK_COLORS[i],
+    borderWidth:2.2,tension:.4,pointRadius:2,pointBackgroundColor:WEEK_COLORS[i],
+    fill:false
+  }));
+  chWeek.options.scales.x.ticks.display=true;
+  chWeek.options.scales.x.ticks.font={size:10};
+  chWeek.update('none');
+}
+function buildWeekToggles(){
+  const box=document.getElementById('wkToggles');
+  if(!box) return;
+  box.innerHTML=WEEK_NAMES.map((nm,i)=>
+    '<label class="wk-tg"><input type="checkbox" data-w="'+i+'" '+(weekVisible[i]?'checked':'')+'>'+
+    '<span class="wk-dot" style="background:'+WEEK_COLORS[i]+'"></span>'+nm+'</label>'
+  ).join('');
+  box.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('change',e=>{
+      weekVisible[+e.target.dataset.w]=e.target.checked;
+      renderWeekChart();
+    });
+  });
+}
+function setPill(id,cur,prev){
+  const el=document.getElementById(id);
+  const c=(cur||[]).reduce((a,b)=>a+b,0), p=(prev||[]).reduce((a,b)=>a+b,0);
+  const pct=p?Math.round((c-p)/p*100):(c>0?100:0); const up=pct>=0;
+  el.className='pill'+(up?'':' dn');
+  el.textContent=(up?'\u25B2 ':'\u25BC ')+Math.abs(pct)+'%';
+}
+function initCharts(){
+  chWeek=miniLine('chWeek'); chMonth=miniLine('chMonth'); chYear=miniLine('chYear');
+  chDonut=new Chart(document.getElementById('chDonut'),{type:'doughnut',
+    data:{labels:[],datasets:[{data:[],backgroundColor:WEEK_COLORS,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:true,rtl:true}}}});
+  bindDonutSeg();
+}
+let DONUT_MODE='week';
+const DONUT_DATA={week:{labels:[],data:[]},month:{labels:[],data:[]},year:{labels:[],data:[]}};
+const DONUT_COLORS=['#10B981','#3B82F6','#8B5CF6','#10B981','#EF4444','#06B6D4','#F59E0B','#EC4899','#14B8A6','#6366F1','#84CC16','#A855F7'];
+function pct(arr){ const t=(arr||[]).reduce((a,b)=>a+(+b||0),0)||1; return (arr||[]).map(v=>Math.round((+v||0)/t*100)); }
+const DONUT_TITLES={week:'سهم فروش هفتگی',month:'سهم فروش ماهانه',year:'سهم فروش سالانه'};
+function renderDonut(mode){
+  DONUT_MODE=mode;
+  const tt=document.getElementById('donutTitle'); if(tt) tt.textContent=DONUT_TITLES[mode]||'سهم فروش';
+  const d=DONUT_DATA[mode]||{labels:[],data:[]};
+  const pairs=d.labels.map((l,i)=>({l:l,v:d.data[i]||0})).filter(x=>x.v>0);
+  chDonut.data.labels=pairs.map(x=>x.l);
+  chDonut.data.datasets[0].data=pairs.map(x=>x.v);
+  chDonut.data.datasets[0].backgroundColor=pairs.map((_,i)=>DONUT_COLORS[i%DONUT_COLORS.length]);
+  chDonut.update('none');
+  document.getElementById('donutLegend').innerHTML = pairs.length
+    ? pairs.map((x,i)=>'<div class="li"><span class="sw" style="background:'+DONUT_COLORS[i%DONUT_COLORS.length]+'"></span>'+x.l+' <b>'+x.v+'%</b></div>').join('')
+    : '<div class="empty">داده‌ای نیست</div>';
+}
+function bindDonutSeg(){
+  const seg=document.getElementById('donutSeg');
+  if(!seg) return;
+  seg.querySelectorAll('.seg-b').forEach(b=>{
+    b.addEventListener('click',()=>{
+      seg.querySelectorAll('.seg-b').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      renderDonut(b.dataset.d);
+    });
+  });
+}
+function renderStats(s){
+  s=s||{}; const k=s.kpis||{};
+  document.getElementById('kMonthSales').textContent=fmtEn(k.month_sales);
+  document.getElementById('kConv').textContent=Math.round(k.conv_rate||0)+'%';
+  document.getElementById('kTodayOrders').textContent=fmtEn(k.today_orders);
+  document.getElementById('kTodaySales').textContent=fmtEn(k.today_sales);
+  document.getElementById('kTodayVisits').textContent=fmtEn(k.today_visits);
+  const t=s.trend||{};
+  // هفته: ۴ هفته مجزا با چک‌باکس
+  if(t.weeks4){ weekData=t.weeks4; renderWeekChart(); buildWeekToggles();
+    const allCur=t.week?t.week.current:[], allPrev=t.week?t.week.previous:[];
+    setPill('pillWeek', allCur, allPrev); }
+  // ماه: ۱۲ ماه سال
+  if(t.month){ setMiniSingle(chMonth, MONTH_NAMES, t.month.current);
+    setPill('pillMonth',t.month.current,t.month.previous); }
+  // سال: ۵ سال اخیر
+  if(t.years5){ setMiniSingle(chYear, t.years5.labels, t.years5.data);
+    setPill('pillYear', t.year?t.year.current:[], t.year?t.year.previous:[]); }
+  const ws=s.weekly_share||{labels:[],data:[]};
+  const t2=s.trend||{};
+  DONUT_DATA.week  = {labels:ws.labels||[], data:ws.data||[]};
+  DONUT_DATA.month = {labels:MONTH_NAMES, data:pct(t2.month?t2.month.current:[])};
+  DONUT_DATA.year  = {labels:(t2.years5?t2.years5.labels:[]), data:pct(t2.years5?t2.years5.data:[])};
+  renderDonut(DONUT_MODE);
+  const pr=s.provinces||[]; const max=Math.max(1,...pr.map(p=>+p.value));
+  document.getElementById('provList').innerHTML = pr.length
+    ? pr.map(p=>'<div class="bar-row"><span class="pname">'+p.name+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(+p.value/max*100)+'%"></div></div><span class="pval">'+fmtEn(p.value)+'</span></div>').join('')
+    : '<div class="empty">داده‌ای برای نمایش نیست</div>';
+  setTimeout(()=>{[chWeek,chMonth,chYear,chDonut].forEach(ch=>{try{ch.resize();ch.update('none');}catch(e){}});},80);
+}
+let TREE={provinces:[]};
+const $p=document.getElementById('selProvince'),$c=document.getElementById('selCounty'),$d=document.getElementById('selDistrict');
+function opt(v,t){const o=document.createElement('option');o.value=v;o.textContent=t;return o;}
+function buildProvince(){
+  $p.innerHTML=''; $p.appendChild(opt('','کل کشور (تجمیع)'));
+  (TREE.provinces||[]).forEach(pr=>$p.appendChild(opt(pr.name,pr.name)));
+  resetCounty(); resetDistrict();
+}
+function resetCounty(){ $c.innerHTML=''; $c.appendChild(opt('','همه شهرستان‌ها')); $c.disabled=true; }
+function resetDistrict(){ $d.innerHTML=''; $d.appendChild(opt('','همه مناطق')); $d.disabled=true; }
+$p.addEventListener('change',()=>{
+  resetCounty(); resetDistrict();
+  const pr=(TREE.provinces||[]).find(x=>x.name===$p.value);
+  if(pr&&pr.counties&&pr.counties.length){ pr.counties.forEach(c=>$c.appendChild(opt(c.name,c.name))); $c.disabled=false; }
+  applyFilters();
+});
+$c.addEventListener('change',()=>{
+  resetDistrict();
+  const pr=(TREE.provinces||[]).find(x=>x.name===$p.value);
+  const cn=pr&&pr.counties?pr.counties.find(x=>x.name===$c.value):null;
+  if(cn&&cn.districts&&cn.districts.length){ cn.districts.forEach(d=>$d.appendChild(opt(d,d))); $d.disabled=false; }
+  applyFilters();
+});
+$d.addEventListener('change',applyFilters);
+function getFilters(){
+  const f={};
+  if($p.value)f.province=$p.value;
+  if(!$c.disabled&&$c.value)f.county=$c.value;
+  if(!$d.disabled&&$d.value)f.district=$d.value;
+  return f;
+}
+async function loadRegions(){
+  const r=await api('/regions/tree');
+  TREE = (r&&r.success!==false) ? r : {provinces:[]};
+  buildProvince();
+}
+async function applyFilters(){
+  const q=new URLSearchParams(getFilters()).toString();
+  const s=await api('/analytics/manager'+(q?('?'+q):''));
+  if(s&&s.success!==false) renderStats(s);
+}
+(async function(){
+  initCharts();
+  try{ await loadRegions(); }catch(e){ console.error('regions',e); buildProvince(); }
+  try{ await applyFilters(); }catch(e){ console.error('stats',e); }
+})();
+
+// ═══ sms-block-v1 — شارژ پیامک ═══
+const SMS_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+let SMS_INFO = null;
+
+async function loadSmsCap(){
+    // ═══ sms-credit-ui-v1 — اعتبار تعدادی ═══
+    const grid = document.getElementById('capacity-grid');
+    if(!grid) return;
+    let d;
+    try {
+        const res = await fetch(API + '/payment/sms-credit', { headers:{ 'Authorization':'Bearer '+authToken } });
+        d = await res.json();
+    } catch(e){ return; }
+    if(!d?.success) return;
+    SMS_INFO = d;
+
+    const bal = Number(d.balance) || 0;
+    const th  = Number(d.threshold) || 20;
+    const low = d.low === true || bal <= th;
+    const empty = bal <= 0;
+
+    // درصد نوار بر اساس مصرف ماه اخیر، نه عدد ثابت
+    const ref  = Math.max(bal, Number(d.used_30d) || 0, 1);
+    const pct  = Math.max(3, Math.min(100, Math.round(bal / ref * 100)));
+
+    const card = document.createElement('div');
+    card.className = 'cap-card';
+    card.id = 'sms-cap-card';
+    card.innerHTML = `
+        <div class="cap-head">
+            <span style="color:${low?'#EF4444':'var(--muted)'};flex-shrink:0;">${SMS_ICON}</span>
+            <span class="cap-name">پیامک</span>
+        </div>
+        <div class="cap-usage" style="${low?'color:#EF4444;':''}">${bal.toLocaleString('en-US')} <span style="font-size:11px;font-weight:400;color:var(--muted);">پیامک باقی‌مانده</span></div>
+        <div class="cap-bar"><i class="${empty?'full':''}" style="width:${pct}%;"></i></div>
+        <div class="cap-sub">${
+            (Number(d.used_30d)||0).toLocaleString('en-US')} مصرف ۳۰ روز · هر پیامک ${
+            Number(d.unit_price).toLocaleString('en-US')} تومان</div>
+        ${low ? `<div style="font-size:10.5px;color:#EF4444;font-weight:700;">${
+            empty ? 'اعتبار تمام شد — ارسال متوقف است' : 'اعتبار رو به اتمام است'}</div>` : ''}
+        <button class="cap-buy-btn" onclick="openSmsBuy()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            شارژ پیامک
+        </button>`;
+    const old = document.getElementById('sms-cap-card');
+    if(old) old.remove();
+    grid.appendChild(card);
+    const wrap = document.getElementById('capacity-wrap');
+    if(wrap) wrap.style.display = 'block';
+}
+
+function openSmsBuy(){
+    if(!SMS_INFO) return;
+    let modal = document.getElementById('sms-buy-modal');
+    if(!modal){
+        modal = document.createElement('div');
+        modal.id = 'sms-buy-modal';
+        modal.className = 'modal-bg';
+        document.body.appendChild(modal);
+    }
+    const presets = (SMS_INFO.presets || [500,1000,2000,5000])
+        .map(n => `<button type="button" class="sms-pre" onclick="setSmsCount(${n})">${Number(n).toLocaleString('en-US')}</button>`).join('');
+
+    modal.innerHTML = `
+      <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+          <div class="modal-title" style="display:flex;align-items:center;gap:8px;">${SMS_ICON} شارژ پیامک</div>
+          <button class="modal-close" onclick="closeSmsBuy()">✕</button>
+        </div>
+        <div style="padding:6px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:14px;">
+            <span>باقی‌مانده: <b style="color:var(--text);">${Number(SMS_INFO.remaining).toLocaleString('en-US')}</b> پیامک</span>
+            <span>هر پیامک: <b style="color:var(--text);">${Number(SMS_INFO.unit_price).toLocaleString('en-US')}</b> ت</span>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${presets}</div>
+
+          <div class="form-group">
+            <label class="form-label">تعداد پیامک</label>
+            <input type="tel" inputmode="numeric" id="sms-count" class="form-input" dir="ltr"
+                   value="1000" oninput="recalcSms()">
+            <div style="font-size:11px;color:var(--muted);margin-top:5px;">حداقل ۱۰۰ عدد</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;
+                      background:rgba(255,255,255,.03);border-radius:10px;padding:12px;margin-bottom:16px;">
+            <span style="font-size:12.5px;color:var(--muted);">مبلغ قابل پرداخت</span>
+            <b id="sms-total" style="font-size:15px;color:var(--text);">—</b>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;">
+            <button class="btn btn-ghost" onclick="closeSmsBuy()">انصراف</button>
+            <button class="btn btn-primary" id="sms-btn" onclick="confirmSmsBuy()">پرداخت و شارژ</button>
+          </div>
+        </div>
+      </div>`;
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+    recalcSms();
+}
+
+function setSmsCount(n){
+    const el = document.getElementById('sms-count');
+    if(el){ el.value = n; recalcSms(); }
+}
+
+function recalcSms(){
+    const el = document.getElementById('sms-count');
+    if(!el || !SMS_INFO) return;
+    el.value = (el.value || '').replace(/[^\d]/g, '');
+    const n = parseInt(el.value) || 0;
+    const t = document.getElementById('sms-total');
+    if(t) t.textContent = n >= 100
+        ? Number(n * SMS_INFO.unit_price).toLocaleString('en-US') + ' تومان'
+        : 'حداقل ۱۰۰ پیامک';
+}
+
+function closeSmsBuy(){
+    const m = document.getElementById('sms-buy-modal');
+    if(m){ m.classList.remove('active'); m.style.display='none'; }
+}
+
+async function confirmSmsBuy(){
+    const n = parseInt((document.getElementById('sms-count').value||'').replace(/[^\d]/g,'')) || 0;
+    if(n < 100){ if(typeof showToast==='function') showToast('حداقل ۱۰۰ پیامک','error'); return; }
+
+    const btn = document.getElementById('sms-btn');
+    if(btn){ btn.disabled=true; btn.textContent='در حال اتصال به درگاه...'; }
+
+    const d = await api('/payment/buy','POST',{ kind:'sms', count:n });
+    if(d?.success && d.redirect){ location.href = d.redirect; return; }
+
+    if(typeof showToast==='function') showToast(d?.error||'اتصال به درگاه ناموفق بود','error');
+    if(btn){ btn.disabled=false; btn.textContent='پرداخت و شارژ'; }
+}
+
+
+// ═══ supervise-v1 — نظارت مدیرکل ═══
+const SV_ICON = {
+    // supervise-users-v1
+    visitor:    '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    driver:     '<path d="M5 17h14M5 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm14 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/><path d="M3 17V7a1 1 0 0 1 1-1h9v11"/><path d="M13 9h4l3 4v4"/>',
+    marketing:  '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+    dispatcher: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    warehouse:  '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+    supervisor: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+    accountant: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+};
+
+async function svLoad(){
+    const el = document.getElementById('sv-grid');
+    if (!el) return;
+
+    const d = await api('/supervise/panels');
+    if (!d?.success) { el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--muted);font-size:12px;">'+(d?.error||'خطا')+'</div>'; return; }
+
+    // ═══ supervise-users-v1 ═══
+    // فهرست کاربران نگه داشته می‌شود تا هنگام انتخاب، بدون
+    // درخواست دوباره بتوانیم گزینه‌ها را نشان دهیم.
+    SV_DATA = {};
+    (d.panels||[]).forEach(p => { SV_DATA[p.role] = p; });
+
+    let h = (d.panels||[]).map(p =>
+        '<div class="sv-card' + (p.ready ? '' : ' off') + '" id="sv-c-' + p.role + '"' +
+          (p.ready ? ' onclick="svOpen(\'' + p.role + '\')"' : '') + '>' +
+          '<div class="sv-head">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" ' +
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            (SV_ICON[p.role]||'') + '</svg>' +
+            '<span class="sv-name">پنل ' + svEsc(p.label.replace('سرپرست ','')) + '</span>' +
+          '</div>' +
+          '<div class="sv-sub">' + (p.ready
+            ? p.users + ' کاربر فعال'
+            : 'کاربری تعریف نشده') + '</div>' +
+          '<button class="sv-go"' + (p.ready ? '' : ' disabled') + '>' +
+            (p.users > 1 ? 'انتخاب کاربر' : 'ورود به پنل') + '</button>' +
+        '</div>').join('');
+
+    el.innerHTML = h;
+}
+
+
+
+// ═══ supervise-users-v1 ═══
+let SV_DATA = {};
+
+// با کلیک روی کارت: اگر یک کاربر بود مستقیم وارد می‌شویم،
+// اگر چند تا بود فهرستشان را در همان کارت نشان می‌دهیم.
+function svOpen(role){
+    const p = SV_DATA[role];
+    if (!p || !p.ready) return;
+
+    const list = p.list || [];
+    if (list.length <= 1) { svEnter(role, list.length ? list[0].id : 0); return; }
+
+    const card = document.getElementById('sv-c-' + role);
+    if (!card) { svEnter(role, 0); return; }
+
+    // کلیک روی خود کارت دیگر وارد نشود؛ انتخاب از دکمه‌هاست
+    card.onclick = null;
+
+    card.innerHTML =
+        '<div class="sv-head"><span class="sv-name">' +
+          svEsc(p.label.replace('سرپرست ','')) + ' — کدام کاربر؟</span></div>' +
+        list.map(u =>
+            '<button class="sv-go" style="margin-top:6px;text-align:right;" ' +
+            'onclick="event.stopPropagation();svEnter(\'' + role + '\',' + u.id + ')">' +
+              svEsc(u.full_name) +
+              (u.phone ? ' <span style="opacity:.6;">' + svEsc(u.phone) + '</span>' : '') +
+            '</button>').join('') +
+        '<button class="sv-go" style="margin-top:8px;opacity:.7;" ' +
+        'onclick="event.stopPropagation();svLoad()">انصراف</button>';
+}
+
+async function svEnter(role, userId){
+    const p = SV_DATA[role];
+    let who = '';
+    if (p && p.list) {
+        const u = p.list.find(x => x.id === userId);
+        if (u) who = ' («' + u.full_name + '»)';
+    }
+    if (!confirm('وارد پنل این کاربر' + who + ' می‌شوید. ادامه؟')) return;
+
+    const body = { role };
+    if (userId) body.user_id = userId;
+
+    const d = await api('/supervise/enter', 'POST', body);
+    if (!d?.success) { showToast(d?.error || 'خطا', 'error'); return; }
+
+    // توکن مدیرکل نگه داشته شود تا بازگشت ممکن باشد
+    try {
+        sessionStorage.setItem('sv_back_token', localStorage.getItem('kcrm_panel_token'));
+        sessionStorage.setItem('sv_back_user',  localStorage.getItem('kcrm_panel_user'));
+        sessionStorage.setItem('sv_label', d.label || '');
+    } catch(e){}
+
+    // کلیدها را سرور تعیین می‌کند: پنل، اپ ویزیتور یا اپ راننده
+    const st = d.store || { token: 'kcrm_panel_token',
+                            user:  'kcrm_panel_user',
+                            company: 'kcrm_panel_company' };
+
+    // ═══ supervise-banner-v1 ═══
+    // نشست قبلی همان اپ نگه داشته می‌شود تا با بازگشت برگردد.
+    // بدون این، اگر ویزیتور واقعی با همین مرورگر کار کند،
+    // نشستش با نشست نظارتی جایگزین می‌شد و برنمی‌گشت.
+    try {
+        // supervise-name-v1 — نام کاربر برای نوار نظارت
+        sessionStorage.setItem('sv_user', (d.user && d.user.full_name) || '');
+        sessionStorage.setItem('sv_app_token_key', st.token);
+        sessionStorage.setItem('sv_app_user_key',  st.user);
+        const pt = localStorage.getItem(st.token);
+        const pu = localStorage.getItem(st.user);
+        if (pt) sessionStorage.setItem('sv_prev_token', pt);
+        else    sessionStorage.removeItem('sv_prev_token');
+        if (pu) sessionStorage.setItem('sv_prev_user', pu);
+        else    sessionStorage.removeItem('sv_prev_user');
+    } catch(e){}
+
+    localStorage.setItem(st.token, d.token);
+    localStorage.setItem(st.user,  JSON.stringify(d.user));
+
+    // اطلاعات شرکت از نشست مدیرکل کپی می‌شود تا اپ مقصد
+    // نام و رنگ شرکت را داشته باشد.
+    try {
+        const comp = localStorage.getItem('kcrm_panel_company');
+        if (comp && st.company) localStorage.setItem(st.company, comp);
+    } catch(e){}
+
+    // بارگذاری کامل تا currentUser از نو خوانده شود
+    window.location.replace(d.dash + '?sv=' + Date.now());
+}
+
+async function svApp(apk, web, label){
+    if (!apk) { showToast('فایل نصبی هنوز آپلود نشده است', 'error'); return; }
+
+    // بررسی وجود فایل پیش از دانلود
+    try {
+        const r = await fetch(apk, { method: 'HEAD' });
+        if (!r.ok) { showToast('فایل نصبی در دسترس نیست', 'error'); return; }
+    } catch(e) {
+        showToast('خطا در دسترسی به فایل', 'error'); return;
+    }
+
+    const a = document.createElement('a');
+    a.href = apk;
+    a.download = apk.split('/').pop();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('دانلود آغاز شد');
+}
+
+function svEsc(x){
+    return String(x==null?'':x).replace(/[&<>"']/g,
+        c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+
+// ═══ dl-block-v1 — بلوک دانلود ═══
+async function dlLoad(){
+    const el = document.getElementById('dl-grid');
+    if (!el) return;
+
+    const d = await api('/supervise/apps');
+    if (!d?.success) {
+        el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;' +
+                       'color:var(--muted);font-size:12px;">' + (d?.error||'خطا') + '</div>';
+        return;
+    }
+
+    el.innerHTML = (d.apps||[]).map(x =>
+        '<div class="sv-card app">' +
+          '<div class="sv-head">' +
+            '<img class="sv-appic" src="/assets/img/app-' + x.key + '-192.png" alt="">' +
+            '<span class="sv-name">' + svEsc(x.label) + '</span>' +
+          '</div>' +
+          '<div class="sv-sub">' + svEsc(x.desc) + '</div>' +
+          '<button class="sv-go dl"' + (x.apk ? '' : ' disabled') + ' onclick="svApp(' +
+            JSON.stringify(x.apk||'').replace(/"/g,'&quot;') + ',' +
+            JSON.stringify(x.web).replace(/"/g,'&quot;') + ',' +
+            JSON.stringify(x.label).replace(/"/g,'&quot;') + ')">' +
+            /* woo-dl-label-v1 */ (x.apk ? (x.key === 'woo' ? 'دانلود افزونه' : 'دانلود فایل نصبی') : 'هنوز آپلود نشده') + '</button>' +
+        '</div>').join('');
+}
+
+
+// ═══ visitor-track-v1 — خلاصهٔ فعالیت ویزیتورها ═══
+async function trkSummary(){
+    const el = document.getElementById('trk-grid');
+    if (!el) return;
+
+    const d = await api('/track/summary');
+    if (!d?.success) {
+        el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;' +
+                       'color:var(--muted);font-size:12px;">' + (d?.error||'خطا') + '</div>';
+        return;
+    }
+
+    const F = n => Number(n||0).toLocaleString('en-US');
+    const items = [
+        ['مسافت طی‌شده', (d.distance_km||0).toFixed(1) + ' km', 'var(--blue)'],
+        ['کل بازدید',     F(d.visits),  'var(--green)'],
+        ['کل سفارش',      F(d.orders),  'var(--green)'],
+        ['ویزیتور فعال',  F(d.actives), 'var(--text)'],
+    ];
+
+    el.innerHTML = items.map(([label, val, color]) =>
+        '<div class="cap-card" style="gap:6px;">' +
+          '<div class="cap-usage" style="color:' + color + ';font-size:19px;font-weight:900;">' +
+            val + '</div>' +
+          '<div class="cap-sub" style="font-size:11px;">' + label + '</div>' +
+        '</div>').join('');
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ثبت‌نام و خرید اشتراک — کاراسانی CRM</title>
+<meta name="description" content="ثبت‌نام شرکت، انتخاب پلن اشتراک و پرداخت آنلاین در سامانه کاراسانی CRM.">
+<link rel="icon" type="image/png" href="/assets/img/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/site.css?v=1786650593">
+<style>
+  .steps-bar{display:flex;gap:8px;margin:0 0 32px}
+  .steps-bar div{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);padding-bottom:10px;border-bottom:3px solid var(--border)}
+  .steps-bar div.on{color:var(--brand-dark);border-bottom-color:var(--brand)}
+  .steps-bar div.done{color:var(--brand-dark);border-bottom-color:var(--brand)}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:16px;padding:28px}
+  .fld{margin-bottom:17px}
+  .fld label{display:block;font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:7px}
+  .fld input,.fld select,.fld textarea{
+    width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--border);border-radius:11px;
+    font-family:inherit;font-size:14.5px;color:var(--text);background:#fff;transition:border-color .18s}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .fld .hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .fld .err{font-size:12px;color:#B42318;margin-top:5px;display:none}
+  .fld.invalid input,.fld.invalid select{border-color:#B42318}
+  .fld.invalid .err{display:block}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+  .plan-opt{display:flex;gap:13px;align-items:flex-start;border:1.5px solid var(--border);border-radius:13px;padding:16px 18px;margin-bottom:12px;cursor:pointer;transition:border-color .18s,background .18s}
+  .plan-opt:hover{border-color:var(--brand)}
+  .plan-opt.sel{border-color:var(--brand);background:var(--brand-soft)}
+  .plan-opt input{margin-top:4px;width:18px;height:18px;accent-color:var(--brand);flex-shrink:0}
+  .plan-opt .nm{font-size:15.5px;font-weight:800;color:var(--ink)}
+  .plan-opt .ds{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.75}
+  .plan-opt .pr{margin-inline-start:auto;text-align:left;flex-shrink:0}
+  .plan-opt .pr b{display:block;font-size:16px;color:var(--ink)}
+  .plan-opt .pr span{font-size:11.5px;color:var(--muted)}
+  .addon-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .addon-row:last-child{border-bottom:none}
+  .addon-row .t{flex:1;font-size:14px}
+  .addon-row .t small{display:block;font-size:11.5px;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:6px}
+  .qty button{width:34px;height:34px;border:1.5px solid var(--border);background:#fff;border-radius:9px;font-size:17px;cursor:pointer;color:var(--ink);line-height:1}
+  .qty button:hover{border-color:var(--brand);color:var(--brand-dark)}
+  .qty input{width:52px;text-align:center;min-height:34px;padding:4px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px}
+  .summary{position:sticky;top:90px;background:var(--bg-alt);border:1px solid var(--border);border-radius:16px;padding:24px}
+  .summary h3{font-size:16px;margin-bottom:16px}
+  .sum-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:9px 0;color:var(--muted);border-bottom:1px dashed var(--border)}
+  .sum-row b{color:var(--ink);font-weight:700}
+  .sum-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding-top:16px;border-top:2px solid var(--border)}
+  .sum-total span{font-size:14px;font-weight:700}
+  .sum-total b{font-size:22px;color:var(--brand-dark);font-weight:800}
+  .layout2{display:grid;grid-template-columns:1.55fr .95fr;gap:24px;align-items:start}
+  .actions{display:flex;gap:11px;margin-top:24px;flex-wrap:wrap}
+  .ok-box{background:var(--brand-soft);border:1px solid rgba(16,185,129,.3);border-radius:14px;padding:26px;text-align:center}
+  .ok-box .ic{display:inline-flex;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;align-items:center;justify-content:center;margin-bottom:14px}
+  .msg{display:none;padding:12px 15px;border-radius:11px;font-size:13.5px;margin-bottom:18px}
+  .msg.err{display:block;background:#FEF3F2;border:1px solid #FDA29B;color:#B42318}
+  @media (max-width:900px){.layout2{grid-template-columns:1fr}.two{grid-template-columns:1fr}.summary{position:static}}
+</style>
+<style>
+/* signup-form-full-v1 */
+.type-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;}
+.type-card{display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:16px 12px;border:1.5px solid #DDE4E9;border-radius:14px;background:#fff;
+  color:#64748B;font-family:inherit;cursor:pointer;transition:.18s;}
+.type-card:hover{border-color:#B9C4CC;}
+.type-card b{font-size:14px;font-weight:700;color:#0F172A;}
+.type-card small{font-size:11.5px;color:#94A3B8;}
+.type-card.is-on{border-color:#10B981;background:rgba(16,185,129,.05);color:#10B981;}
+.type-card.is-on b{color:#10B981;}
+@media(max-width:520px){.type-cards{grid-template-columns:1fr;}}
+</style>
+<style>
+/* signup-wire-v1 */
+.fld.bad input, .fld.bad textarea, .fld.bad select{
+  border-color:#EF4444 !important;
+  box-shadow:0 0 0 3px rgba(239,68,68,.10) !important;
+}
+.fld .err{display:none;color:#EF4444;font-size:11.5px;margin-top:5px;line-height:1.8;}
+</style>
+<style>
+/* signup-dark-v1 — سازگاری با تم تیره */
+.panel{background:var(--surface) !important;box-shadow:var(--shadow)}
+.fld input,.fld select,.fld textarea{
+  background:var(--bg-alt) !important;color:var(--ink) !important;}
+.fld input::placeholder,.fld textarea::placeholder{color:var(--muted);opacity:.75}
+.fld select option{background:var(--surface);color:var(--ink)}
+.qty button{background:var(--bg-alt) !important;color:var(--ink) !important}
+.qty button:hover{border-color:var(--brand);color:var(--brand-dark) !important}
+.type-card{background:var(--bg-alt) !important;color:var(--text)}
+.type-card:hover{border-color:rgba(16,185,129,.45)}
+.type-card.on,.type-card.active,.type-card[aria-checked="true"]{
+  background:var(--brand-soft) !important;border-color:var(--brand) !important;color:var(--brand-dark)}
+.fld label,.panel h2,.panel h3{color:var(--ink)}
+.hint,.muted,.steps-bar div{color:var(--muted)}
+.steps-bar div.active,.steps-bar div.on{color:var(--brand-dark);border-bottom-color:var(--brand)}
+table th{background:var(--bg-alt);color:var(--ink)}
+table td{border-color:var(--border);color:var(--text)}
+hr{border-color:var(--border)}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">رفتن به محتوای اصلی</a>
+
+<header class="nav scrolled">
+  <div class="wrap nav-in">
+    <a href="/" class="brand" aria-label="کاراسانی CRM — صفحه اصلی">
+      <span class="brand-mark" aria-hidden="true"><img src="/assets/img/logo-mark.svg" alt="" width="300" height="300" style="width:30px;height:30px;object-fit:contain;"></span>
+      <span class="brand-text">کاراسانی <b>CRM</b></span>
+    </a>
+    <nav class="nav-links" aria-label="ناوبری اصلی">
+      <a href="/#features">قابلیت‌ها</a><a href="/#pricing">تعرفه</a><a href="/contact.html">تماس با ما</a>
+    </nav>
+    <div class="nav-cta"><a href="/panel/login-otp.html" class="btn btn-ghost">ورود مشترکان</a></div>
+  </div>
+</header>
+
+<main id="main" class="legal">
+<div class="wrap">
+
+  <h1>ثبت‌نام و خرید اشتراک</h1>
+  <p class="updated">در سه گام، اشتراک شرکت خود را فعال کنید.</p>
+
+  <div class="steps-bar" role="list">
+    <div id="sb1" class="on" role="listitem">۱. اطلاعات شرکت</div>
+    <div id="sb2" role="listitem">۲. انتخاب پلن</div>
+    <div id="sb3" role="listitem">۳. تأیید و پرداخت</div>
+  </div>
+
+  <div id="msg" class="msg"></div>
+
+  <!-- گام ۱ -->
+  <section id="step1" class="panel">
+    <!-- signup-form-full-v1 -->
+    <h2 style="margin-top:0;font-size:19px;">اطلاعات شرکت</h2>
+
+    <!-- نوع شخصیت -->
+    <div class="fld">
+      <label>نوع شخصیت <span aria-hidden="true">*</span></label>
+      <div class="type-cards">
+        <button type="button" class="type-card is-on" data-t="legal" onclick="pickType('legal')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+          <b>شخص حقوقی</b><small>شرکت ثبت‌شده</small>
+        </button>
+        <button type="button" class="type-card" data-t="real" onclick="pickType('real')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <b>شخص حقیقی</b><small>کسب‌وکار فردی</small>
+        </button>
+      </div>
+      <input id="f-type" type="hidden" value="legal">
+    </div>
+
+    <!-- نام و آدرس اختصاصی -->
+    <div class="two">
+      <div class="fld">
+        <label for="f-company">نام شرکت / کسب‌وکار <span aria-hidden="true">*</span></label>
+        <input id="f-company" type="text" autocomplete="organization" required>
+        <div class="err">نام شرکت را وارد کنید.</div>
+      </div>
+      <div class="fld">
+        <label for="f-slug">آدرس اختصاصی پنل <span aria-hidden="true">*</span></label>
+        <input id="f-slug" type="text" dir="ltr" style="text-align:left;font-family:monospace;"
+               placeholder="mycompany" maxlength="30" oninput="slugClean(this)">
+        <div class="err">۳ تا ۳۰ نویسه؛ فقط حروف انگلیسی کوچک، عدد و خط تیره.</div>
+        <div class="hint">آدرس ورود شما: <span dir="ltr" id="slug-prev">karasanicrm.ir/…</span></div>
+      </div>
+    </div>
+
+    <!-- ═══ فقط حقوقی ═══ -->
+    <div class="only-legal">
+      <div class="two">
+        <div class="fld">
+          <label for="f-cnid">شناسه ملی شرکت <span aria-hidden="true">*</span></label>
+          <input id="f-cnid" type="tel" inputmode="numeric" dir="ltr" maxlength="11" oninput="numOnly(this)">
+          <div class="err">شناسه ملی باید ۱۱ رقم معتبر باشد.</div>
+        </div>
+        <div class="fld">
+          <label for="f-reg">شماره ثبت <span aria-hidden="true">*</span></label>
+          <input id="f-reg" type="tel" inputmode="numeric" dir="ltr" maxlength="20" oninput="numOnly(this)">
+          <div class="err">شماره ثبت را وارد کنید.</div>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="f-eco">کد اقتصادی</label>
+        <input id="f-eco" type="tel" inputmode="numeric" dir="ltr" maxlength="20" oninput="numOnly(this)">
+        <div class="hint">اختیاری</div>
+      </div>
+
+      <h3 style="font-size:15px;margin:22px 0 12px;">اطلاعات مدیرعامل</h3>
+      <div class="two">
+        <div class="fld">
+          <label for="f-ceo">نام و نام خانوادگی <span aria-hidden="true">*</span></label>
+          <input id="f-ceo" type="text" autocomplete="name">
+          <div class="err">نام مدیرعامل را وارد کنید.</div>
+        </div>
+        <div class="fld">
+          <label for="f-ceonid">کد ملی مدیرعامل <span aria-hidden="true">*</span></label>
+          <input id="f-ceonid" type="tel" inputmode="numeric" dir="ltr" maxlength="10" oninput="numOnly(this)">
+          <div class="err">کد ملی باید ۱۰ رقم معتبر باشد.</div>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="f-ceomob">موبایل مدیرعامل <span aria-hidden="true">*</span></label>
+        <input id="f-ceomob" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxxx" maxlength="11" oninput="numOnly(this)">
+        <div class="err">شماره موبایل ۱۱ رقمی و با ۰۹ شروع شود.</div>
+        <div class="hint">ورود به پنل با همین شماره و کد پیامکی انجام می‌شود.</div>
+      </div>
+    </div>
+
+    <!-- ═══ فقط حقیقی ═══ -->
+    <div class="only-real" hidden>
+      <div class="two">
+        <div class="fld">
+          <label for="f-name">نام و نام خانوادگی <span aria-hidden="true">*</span></label>
+          <input id="f-name" type="text" autocomplete="name">
+          <div class="err">نام خود را وارد کنید.</div>
+        </div>
+        <div class="fld">
+          <label for="f-nid">کد ملی <span aria-hidden="true">*</span></label>
+          <input id="f-nid" type="tel" inputmode="numeric" dir="ltr" maxlength="10" oninput="numOnly(this)">
+          <div class="err">کد ملی باید ۱۰ رقم معتبر باشد.</div>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="f-phone">شماره موبایل <span aria-hidden="true">*</span></label>
+        <input id="f-phone" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxxx" maxlength="11" oninput="numOnly(this)">
+        <div class="err">شماره موبایل ۱۱ رقمی و با ۰۹ شروع شود.</div>
+        <div class="hint">ورود به پنل با همین شماره و کد پیامکی انجام می‌شود.</div>
+      </div>
+    </div>
+
+    <!-- ═══ تماس و نشانی ═══ -->
+    <h3 style="font-size:15px;margin:22px 0 12px;">تماس و نشانی</h3>
+    <div class="two">
+      <div class="fld">
+        <label for="f-email">ایمیل</label>
+        <input id="f-email" type="email" autocomplete="email" dir="ltr" style="text-align:left;">
+        <div class="err">ایمیل معتبر نیست.</div>
+      </div>
+      <div class="fld">
+        <label for="f-tel">تلفن ثابت</label>
+        <input id="f-tel" type="tel" inputmode="numeric" dir="ltr" maxlength="15" oninput="numOnly(this)">
+      </div>
+    </div>
+    <div class="two">
+      <div class="fld">
+        <label for="f-city">شهر</label>
+        <input id="f-city" type="text" autocomplete="address-level2">
+      </div>
+      <div class="fld">
+        <label for="f-postal">کد پستی</label>
+        <input id="f-postal" type="tel" inputmode="numeric" dir="ltr" maxlength="10" oninput="numOnly(this)">
+        <div class="err">کد پستی باید ۱۰ رقم معتبر باشد.</div>
+      </div>
+    </div>
+    <div class="fld">
+      <label for="f-addr">نشانی کامل</label>
+      <textarea id="f-addr" rows="2"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" onclick="goStep(2)">ادامه</button>
+      <a href="/#pricing" class="btn btn-outline btn-lg">بازگشت به تعرفه</a>
+    </div>
+  </section>
+
+<!-- گام ۲ -->
+  <section id="step2" class="panel" hidden>
+    <div class="layout2">
+      <div>
+        <h2 style="margin-top:0;font-size:19px;">پلن پایه</h2>
+        <div id="basePlan"></div>
+
+        <h2 style="font-size:19px;margin-top:30px;">ماژول‌های افزودنی</h2>
+        <div id="modules"></div>
+
+        <h2 style="font-size:19px;margin-top:30px;">ظرفیت‌های اضافه</h2>
+        <div id="addons"></div>
+      </div>
+      <aside class="summary" aria-live="polite">
+        <h3>خلاصه سفارش</h3>
+        <div id="sum"></div>
+      </aside>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" onclick="goStep(3)">ادامه</button>
+      <button class="btn btn-outline btn-lg" onclick="goStep(1)">بازگشت</button>
+    </div>
+  </section>
+
+  <!-- گام ۳ -->
+  <section id="step3" class="panel" hidden>
+    <div class="layout2">
+      <div>
+        <h2 style="margin-top:0;font-size:19px;">تأیید نهایی</h2>
+        <div id="review"></div>
+        <div class="fld" style="margin-top:22px;">
+          <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:500;">
+            <input id="f-terms" type="checkbox" style="width:18px;height:18px;margin-top:3px;accent-color:var(--brand);">
+            <span style="font-size:13.5px;color:var(--muted);line-height:1.85;">
+              <a href="/terms.html" target="_blank" style="color:var(--brand-dark);text-decoration:underline;">قوانین و مقررات</a>
+              و <a href="/privacy.html" target="_blank" style="color:var(--brand-dark);text-decoration:underline;">سیاست حریم خصوصی</a>
+              را مطالعه کرده و می‌پذیرم.
+            </span>
+          </label>
+          <div class="err" id="terms-err">پذیرش قوانین الزامی است.</div>
+        </div>
+      </div>
+      <aside class="summary" aria-live="polite">
+        <h3>مبلغ قابل پرداخت</h3>
+        <div id="sum2"></div>
+      </aside>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" id="payBtn" onclick="submitOrder()">پرداخت آنلاین</button>
+      <button class="btn btn-outline btn-lg" onclick="goStep(2)">بازگشت</button>
+    </div>
+  </section>
+
+  <!-- نتیجه -->
+  <section id="done" class="panel" hidden>
+    <div class="ok-box">
+      <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <h2 style="font-size:20px;margin-bottom:10px;">درخواست شما ثبت شد</h2>
+      <p id="doneMsg" style="color:var(--muted);font-size:14.5px;line-height:2;"></p>
+      <div class="actions" style="justify-content:center;margin-top:20px;">
+        <a href="/" class="btn btn-outline">بازگشت به صفحه اصلی</a>
+        <a href="/panel/login-otp.html" class="btn btn-primary">ورود به پنل</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-bottom" style="border-top:none;">
+    <span>© <span id="yr"></span> — تمامی حقوق برای شرکت آینده‌نگاران کارآسانی محفوظ است.</span>
+    <span><a href="/terms.html">قوانین</a> · <a href="/privacy.html">حریم خصوصی</a> · <a href="/contact.html">تماس</a></span>
+  </div>
+</footer>
+
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+var PRICING = null;
+var state = { modules:{}, qty:{}, step:1 };
+var EN = function(n){ return Number(n||0).toLocaleString('en-US'); };
+
+async function loadPricing(){
+  try{
+    var r = await fetch('/api/pricing');
+    var d = await r.json();
+    if(d && d.success) PRICING = d;
+  }catch(e){ PRICING = null; }
+}
+
+function renderBase(){
+  var el = document.getElementById('basePlan');
+  if(!PRICING || !PRICING.base){ el.innerHTML = '<p style="color:var(--muted);font-size:13.5px;">دریافت تعرفه ممکن نشد.</p>'; return; }
+  var b = PRICING.base;
+  el.innerHTML = '<div class="plan-opt sel" style="cursor:default;">'
+    + '<span style="flex:1"><span class="nm">' + b.name + '</span>'
+    + '<span class="ds">' + (b.description || 'پلن پایه سامانه — برای همه مشترکان الزامی است.') + '</span></span>'
+    + '<span class="pr"><b>' + EN(b.activation_price) + '</b><span>راه‌اندازی · ماهانه ' + EN(b.monthly_price) + '</span></span></div>';
+}
+
+function renderModules(){
+  var el = document.getElementById('modules');
+  var mods = (PRICING && PRICING.modules) || [];
+  if(!mods.length){ el.innerHTML = '<p style="color:var(--muted);font-size:13.5px;">ماژول افزودنی ثبت نشده است.</p>'; return; }
+  el.innerHTML = mods.map(function(m){
+    var hasPrice = (Number(m.activation_price) > 0) || (Number(m.monthly_price) > 0);
+    var soon = !hasPrice || (m.status !== 'available');
+    var on = !!state.modules[m.bkey];
+    if(soon){
+      return '<div class="plan-opt" style="opacity:.6;cursor:not-allowed;">'
+        + '<span style="width:18px;flex-shrink:0;"></span>'
+        + '<span style="flex:1"><span class="nm">' + m.name
+        + ' <span style="font-size:10.5px;background:var(--accent);color:#fff;padding:2px 8px;border-radius:6px;font-weight:700;">به‌زودی</span></span>'
+        + '<span class="ds">' + (m.description||'') + '</span></span>'
+        + '<span class="pr"><b>' + EN(m.activation_price) + '</b><span>ماهانه ' + EN(m.monthly_price) + '</span></span></div>';
+    }
+    return '<label class="plan-opt' + (on?' sel':'') + '">'
+      + '<input type="checkbox"' + (on?' checked':'') + ' onchange="toggleModule(\'' + m.bkey + '\')">'
+      + '<span style="flex:1"><span class="nm">' + m.name + '</span>'
+      + '<span class="ds">' + (m.description||'') + '</span></span>'
+      + '<span class="pr"><b>' + EN(m.activation_price) + '</b><span>ماهانه ' + EN(m.monthly_price) + '</span></span></label>';
+  }).join('');
+}
+function toggleModule(k){ state.modules[k] = !state.modules[k]; renderModules(); renderSum(); }
+
+function renderAddons(){
+  var el = document.getElementById('addons');
+  var caps = (PRICING && PRICING.capacities) || [];
+  if(!caps.length){ el.innerHTML = '<p style="color:var(--muted);font-size:13.5px;">ظرفیت افزودنی ثبت نشده است.</p>'; return; }
+  el.innerHTML = caps.map(function(c){
+    var step = c.quota_step && c.quota_step > 1 ? ('هر ' + EN(c.quota_step) + ' واحد') : 'هر واحد';
+    var inc  = Number(c.base_included) > 0 ? (' — ' + EN(c.base_included) + ' عدد در پلن پایه رایگان') : '';
+    state.qty[c.fkey] = state.qty[c.fkey] || 0;
+    if(Number(c.base_price) <= 0){
+      return '<div class="addon-row" style="opacity:.6;"><div class="t">' + c.name
+        + '<small>به‌زودی — قیمت‌گذاری نشده است</small></div>'
+        + '<span style="font-size:10.5px;background:var(--accent);color:#fff;padding:3px 9px;border-radius:6px;font-weight:700;">به‌زودی</span></div>';
+    }
+    return '<div class="addon-row"><div class="t">' + c.name
+      + '<small>' + step + ' · ' + EN(c.base_price) + ' تومان' + inc + '</small></div>'
+      + '<div class="qty">'
+      + '<button type="button" aria-label="کاهش" onclick="chQty(\'' + c.fkey + '\',-1)">−</button>'
+      + '<input type="text" inputmode="numeric" id="q-' + c.fkey + '" value="' + state.qty[c.fkey] + '" aria-label="تعداد ' + c.name + '" onchange="setQty(\'' + c.fkey + '\',this.value)">'
+      + '<button type="button" aria-label="افزایش" onclick="chQty(\'' + c.fkey + '\',1)">+</button>'
+      + '</div></div>';
+  }).join('');
+}
+function chQty(k,d){ state.qty[k]=Math.max(0,(state.qty[k]||0)+d); document.getElementById('q-'+k).value=state.qty[k]; renderSum(); }
+function setQty(k,v){ state.qty[k]=Math.max(0,parseInt(v)||0); document.getElementById('q-'+k).value=state.qty[k]; renderSum(); }
+
+function calc(){
+  var setup=0, monthly=0, lines=[];
+  if(PRICING && PRICING.base){
+    setup += Number(PRICING.base.activation_price)||0;
+    monthly += Number(PRICING.base.monthly_price)||0;
+    lines.push({name: PRICING.base.name, amount: Number(PRICING.base.activation_price)||0});
+  }
+  ((PRICING && PRICING.modules)||[]).forEach(function(m){
+    if(state.modules[m.bkey]){
+      setup += Number(m.activation_price)||0;
+      monthly += Number(m.monthly_price)||0;
+      lines.push({name: m.name, amount: Number(m.activation_price)||0});
+    }
+  });
+  ((PRICING && PRICING.capacities)||[]).forEach(function(c){
+    var q = state.qty[c.fkey]||0;
+    if(q>0){ var sub=q*(Number(c.base_price)||0); setup+=sub; lines.push({name:c.name+' × '+EN(q), amount:sub}); }
+  });
+  return {setup:setup, monthly:monthly, lines:lines, payable:setup};
+}
+function sumHTML(){
+  var c=calc(), h='';
+  c.lines.forEach(function(l){ h += '<div class="sum-row"><span>'+l.name+'</span><b>'+EN(l.amount)+'</b></div>'; });
+  h += '<div class="sum-row"><span>شارژ ماهانه (از دوره بعد)</span><b>'+EN(c.monthly)+'</b></div>';
+  h += '<div class="sum-total"><span>پرداخت امروز</span><b>'+EN(c.payable)+' تومان</b></div>';
+  h += '<p style="font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.9;">مبالغ به تومان و بدون احتساب مالیات بر ارزش افزوده است. شارژ ماهانه از دوره بعد و هر ۳۰ روز دریافت می‌شود.</p>';
+  return h;
+}
+function renderSum(){
+  var h=sumHTML();
+  document.getElementById('sum').innerHTML=h;
+  document.getElementById('sum2').innerHTML=h;
+}
+
+function val(id){ return (document.getElementById(id).value||'').trim(); }
+function mark(id, bad){ document.getElementById(id).closest('.fld').classList.toggle('invalid', bad); }
+
+function validateStep1(){
+  // signup-wire-v1
+  var t = document.getElementById('f-type').value;
+  var bad = [];
+
+  function mark(id, ok){
+    var el = document.getElementById(id);
+    if (!el) return;
+    var fld = el.closest('.fld');
+    if (fld) fld.classList.toggle('bad', !ok);
+    var err = fld && fld.querySelector('.err');
+    if (err) err.style.display = ok ? 'none' : 'block';
+    if (!ok) bad.push(id);
+  }
+
+  mark('f-company', val('f-company').length >= 2);
+
+  var sl = val('f-slug');
+  mark('f-slug', /^[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]$/.test(sl));
+
+  if (t === 'legal') {
+    mark('f-cnid',   okCid(val('f-cnid')));
+    mark('f-reg',    val('f-reg').length >= 1);
+    mark('f-ceo',    val('f-ceo').length >= 2);
+    mark('f-ceonid', okNid(val('f-ceonid')));
+    mark('f-ceomob', okMobile(val('f-ceomob')));
+  } else {
+    mark('f-name',  val('f-name').length >= 2);
+    mark('f-nid',   okNid(val('f-nid')));
+    mark('f-phone', okMobile(val('f-phone')));
+  }
+
+  var em = val('f-email');
+  mark('f-email', em === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
+
+  var pc = val('f-postal');
+  mark('f-postal', pc === '' || okPostal(pc));
+
+  if (bad.length) {
+    var first = document.getElementById(bad[0]);
+    if (first) {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { first.focus(); } catch (e) {}
+    }
+    return false;
+  }
+  return true;
+}
+
+function goStep(n){
+  if(n===2 && state.step===1 && !validateStep1()) return;
+  state.step = n;
+  [1,2,3].forEach(function(i){
+    document.getElementById('step'+i).hidden = (i!==n);
+    var sb = document.getElementById('sb'+i);
+    sb.classList.toggle('on', i===n);
+    sb.classList.toggle('done', i<n);
+  });
+  document.getElementById('done').hidden = true;
+  if(n===2){ renderBase(); renderModules(); renderAddons(); renderSum(); }
+  if(n===3){ renderSum(); renderReview(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderReview(){
+  var rows = [
+    ['نام شرکت', val('f-company')],
+    ['نوع شخصیت', document.getElementById('f-type').selectedOptions[0].text],
+    ['مدیر', val('f-name')],
+    ['موبایل', val('f-phone')],
+    ['ایمیل', val('f-email') || '—'],
+    ['شهر', val('f-city') || '—'],
+    ['نشانی', val('f-addr') || '—']
+  ];
+  document.getElementById('review').innerHTML =
+    '<div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:13px;padding:18px 20px;">'
+    + rows.map(function(r){ return '<div class="sum-row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join('')
+    + '</div>';
+}
+
+function showMsg(t){
+  var m = document.getElementById('msg');
+  m.className = 'msg err'; m.textContent = t;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function submitOrder(){
+  var terms = document.getElementById('f-terms');
+  document.getElementById('terms-err').style.display = terms.checked ? 'none' : 'block';
+  if(!terms.checked) return;
+
+  var c = calc();
+  var body = {
+    // signup-wire-v1
+    company:      val('f-company'),
+    company_type: document.getElementById('f-type').value,
+    slug:         val('f-slug'),
+    email:        val('f-email'),
+    city:         val('f-city'),
+    address:      val('f-addr'),
+    postal_code:  val('f-postal'),
+
+    // حقوقی
+    company_national_id: val('f-cnid'),
+    reg_number:          val('f-reg'),
+    economic_code:       val('f-eco'),
+    ceo_name:            val('f-ceo'),
+    ceo_national_id:     val('f-ceonid'),
+    ceo_mobile:          val('f-ceomob'),
+
+    // حقیقی
+    manager_name: val('f-name'),
+    national_id:  val('f-nid'),
+    phone:        (document.getElementById('f-type').value === 'legal')
+                    ? val('f-ceomob') : val('f-phone'),
+
+    plan: 'base',
+    modules: Object.keys(state.modules).filter(function(k){ return state.modules[k]; }),
+    addons: state.qty
+  };
+  var btn = document.getElementById('payBtn');
+  btn.disabled = true; btn.textContent = 'در حال ثبت…';
+  try{
+    var res = await fetch('/api/signup', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    var data = await res.json();
+    if(data && data.success){
+      if(data.payment_url){ window.location.href = data.payment_url; return; }
+      document.getElementById('step3').hidden = true;
+      document.getElementById('done').hidden = false;
+      document.getElementById('doneMsg').textContent =
+        data.message || ('درخواست شما با شماره پیگیری ' + (data.ref||'—') + ' ثبت شد. کارشناسان ما برای تکمیل فرایند پرداخت و فعال‌سازی با شما تماس می‌گیرند.');
+      window.scrollTo({top:0,behavior:'smooth'});
+    } else {
+      showMsg((data && data.error) || 'خطا در ثبت درخواست. لطفاً دوباره تلاش کنید یا با ۰۲۱۳۱۰۰۸۶۹۴ تماس بگیرید.');
+    }
+  }catch(e){
+    showMsg('ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید یا با ۰۲۱۳۱۰۰۸۶۹۴ تماس بگیرید.');
+  }
+  btn.disabled = false; btn.textContent = 'پرداخت آنلاین';
+}
+
+loadPricing().then(function(){ renderBase(); renderModules(); renderAddons(); renderSum(); });
+
+// ═══ signup-form-full-v1 ═══
+function pickType(t){
+  document.getElementById('f-type').value = t;
+  document.querySelectorAll('.type-card').forEach(function(b){
+    b.classList.toggle('is-on', b.dataset.t === t);
+  });
+  document.querySelectorAll('.only-legal').forEach(function(e){ e.hidden = (t !== 'legal'); });
+  document.querySelectorAll('.only-real').forEach(function(e){  e.hidden = (t !== 'real'); });
+}
+
+function numOnly(el){
+  var fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+  var ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  var v = el.value;
+  for (var i = 0; i < 10; i++) {
+    v = v.split(fa[i]).join(String(i)).split(ar[i]).join(String(i));
+  }
+  el.value = v.replace(/\D+/g, '');
+}
+
+function slugClean(el){
+  el.value = el.value.toLowerCase().replace(/[^a-z0-9\-]/g, '').replace(/-+/g, '-');
+  var p = document.getElementById('slug-prev');
+  if (p) p.textContent = 'karasanicrm.ir/' + (el.value || '…');
+}
+
+// کد ملی — الگوریتم رسمی ثبت احوال
+function okNid(c){
+  if (!/^\d{10}$/.test(c)) return false;
+  if (/^(\d)\1{9}$/.test(c)) return false;
+  var s = 0;
+  for (var i = 0; i < 9; i++) s += parseInt(c[i]) * (10 - i);
+  var r = s % 11, ch = parseInt(c[9]);
+  return r < 2 ? ch === r : ch === 11 - r;
+}
+
+// شناسه ملی اشخاص حقوقی
+function okCid(c){
+  if (!/^\d{11}$/.test(c)) return false;
+  if (/^(\d)\1{10}$/.test(c)) return false;
+  var d = parseInt(c[9]) + 2;
+  var w = [29,27,23,19,17,29,27,23,19,17];
+  var s = 0;
+  for (var i = 0; i < 10; i++) s += (d + parseInt(c[i])) * w[i];
+  var r = s % 11;
+  if (r === 10) r = 0;
+  return r === parseInt(c[10]);
+}
+
+function okMobile(m){ return /^09\d{9}$/.test(m); }
+function okPostal(p){ return /^\d{10}$/.test(p) && p[4] !== '0' && !/^(\d)\1{9}$/.test(p); }
+
+</script>
+</body>
+</html>

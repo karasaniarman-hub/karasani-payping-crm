@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سفارشات — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>
+  .dblocks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  @media(max-width:1200px){.dblocks{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:600px){.dblocks{grid-template-columns:1fr;}}
+  .dblock{background:var(--card);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;height:460px;overflow:hidden;}
+  .dblock-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:3px solid var(--bc);}
+  .dblock-hd .t{font-size:12.5px;font-weight:800;color:var(--text);}
+  .dblock-hd .c{background:var(--bc);color:#fff;border-radius:20px;padding:1px 9px;font-size:11px;font-weight:700;}
+  .dblock-body{flex:1;overflow-y:auto;padding:8px 10px;}
+  .dcard{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:8px;cursor:pointer;transition:border-color .12s,transform .12s;}
+  .dcard:hover{border-color:var(--bc);transform:translateY(-1px);}
+  .dcard .dno{font-size:12px;font-weight:800;color:var(--text);direction:ltr;text-align:right;}
+  .dcard .dstore{font-size:12px;color:var(--muted);margin-top:3px;}
+  .dcard .dtime{font-size:10.5px;color:var(--bc);margin-top:8px;display:flex;align-items:center;gap:4px;}
+  .dblock-empty{text-align:center;color:var(--muted);font-size:11px;padding:20px 0;}
+  .dcard-row{display:flex;align-items:flex-start;gap:8px;}
+  .dcard-row .dchk{margin-top:2px;width:17px;height:17px;flex-shrink:0;cursor:pointer;accent-color:var(--bc);}
+  .dcard-row .dcard-body{flex:1;cursor:pointer;}
+  .dblock-bar{padding:8px 10px;border-top:1px solid var(--border);}
+  .dblock-bar button{width:100%;background:var(--bc);color:#fff;border:none;border-radius:9px;padding:9px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;}
+  .batch-opt{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:9px;margin-bottom:6px;cursor:pointer;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>مدیریت سفارشات</div>
+        <div class="page-sub">سفارشات ثبت شده توسط تیم فروش</div>
+    </div>
+    <input type="date" id="filter-date" class="form-input" style="width:160px;" onchange="loadOrders()">
+</div>
+
+<!-- نوار خلاصه -->
+<div class="summary-bar">
+    <div class="s-item"><span class="s-val" id="k-total">—</span><span class="s-label">کل سفارش</span></div>
+    <div class="s-item"><span class="s-val green" id="k-confirmed">—</span><span class="s-label">تایید شده</span></div>
+    <div class="s-item"><span class="s-val orange" id="k-draft">—</span><span class="s-label">در انتظار</span></div>
+    <div class="s-item"><span class="s-val red" id="k-cancelled">—</span><span class="s-label">لغو شده</span></div>
+    <div class="s-item"><span class="s-val" id="k-revenue">—</span><span class="s-label">مجموع فروش (T)</span></div>
+</div>
+
+<!-- Filters -->
+<div class="card-sm" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="search" class="form-input" placeholder="شماره سفارش یا فروشگاه..." style="flex:1;min-width:180px;" oninput="filterOrders()">
+        <select id="filter-status" class="form-input form-select" style="width:160px;" onchange="filterOrders()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="draft">در انتظار تأیید</option>
+            <option value="confirmed">تأیید شده</option>
+            <option value="delivered">تحویل داده شده</option>
+            <option value="cancelled">لغو شده</option>
+        </select>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card" id="orders-table-card">
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>شماره سفارش</th>
+                <th>فروشگاه</th>
+                <th>ویزیتور</th>
+                <th>تعداد اقلام</th>
+                <th>مجموع</th>
+                <th>تخفیف</th>
+                <th>مبلغ نهایی</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="orders-body">
+            <tr><td colspan="9" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div id="ship-tabs" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+<div class="dblocks" id="dispatch-blocks" style="display:none;"></div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Detail -->
+<div class="modal-bg" id="modal-detail">
+<div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+        <div class="modal-title">جزئیات سفارش</div>
+        <button class="modal-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div id="order-detail-content"><div class="spinner"></div></div>
+    <div id="dispatch-panel"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;" id="order-actions"></div>
+</div>
+</div>
+
+<!-- مودال آماده ارسال (انتخاب نحوه ارسال) -->
+<div class="modal-bg" id="modal-ready">
+<div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+        <div class="modal-title">آماده ارسال — انتخاب نحوه ارسال</div>
+        <button class="modal-close" onclick="closeModal('modal-ready')">✕</button>
+    </div>
+    <div id="ready-methods" style="margin-bottom:10px;"></div>
+    <div id="ready-driver-wrap" style="display:none;margin-bottom:10px;">
+        <label style="font-size:12px;color:var(--muted);">راننده</label>
+        <select id="ready-driver" class="form-input"></select>
+    </div>
+    <div id="ready-ext-wrap" style="display:none;">
+        <label style="font-size:12px;color:var(--muted);">کد رهگیری (اختیاری)</label>
+        <input type="text" id="ready-ref" class="form-input" style="direction:ltr;text-align:right;margin-bottom:8px;">
+        <label style="font-size:12px;color:var(--muted);">هزینه ارسال (تومان، اختیاری)</label>
+        <input type="number" id="ready-cost" class="form-input" style="direction:ltr;text-align:right;">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-ready')">انصراف</button>
+        <button class="btn btn-primary" id="ready-btn" onclick="doReady()">ثبت آماده ارسال</button>
+    </div>
+</div>
+</div>
+
+<!-- مودال تأیید گروهی -->
+<div class="modal-bg" id="modal-batch">
+<div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+        <div class="modal-title" id="batch-title">تأیید گروهی</div>
+        <button class="modal-close" onclick="closeModal('modal-batch')">✕</button>
+    </div>
+    <div id="batch-list" style="max-height:200px;overflow:auto;margin-bottom:12px;"></div>
+    <div id="batch-ship" style="display:none;">
+        <label style="font-size:12px;color:var(--muted);">نحوه ارسال (برای کل دسته)</label>
+        <div id="batch-methods" style="margin:8px 0;"></div>
+        <div id="batch-driver-wrap" style="display:none;margin-bottom:8px;">
+            <label style="font-size:12px;color:var(--muted);">راننده</label>
+            <select id="batch-driver" class="form-input"></select>
+        </div>
+        <div id="batch-ext-wrap" style="display:none;">
+            <input type="text" id="batch-ref" class="form-input" placeholder="کد رهگیری (اختیاری)" style="direction:ltr;text-align:right;margin-bottom:8px;">
+            <input type="number" id="batch-cost" class="form-input" placeholder="هزینه ارسال (اختیاری)" style="direction:ltr;text-align:right;">
+        </div>
+    </div>
+    <button class="btn btn-primary" id="batch-btn" style="width:100%;justify-content:center;margin-top:6px;" onclick="doBatch()">تأیید و مرحله بعد</button>
+</div>
+</div>
+
+<!-- مودال تحویل به پخش (انبار) -->
+<div class="modal-bg" id="modal-whprep">
+<div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+        <div class="modal-title" id="wh-title">تحویل به پخش</div>
+        <button class="modal-close" onclick="closeModal('modal-whprep')">✕</button>
+    </div>
+    <div id="wh-list" style="max-height:220px;overflow:auto;margin-bottom:10px;"></div>
+    <div id="wh-warn" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#EF4444;font-size:11.5px;border-radius:8px;padding:8px 10px;margin-bottom:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> بعضی اقلام کسری موجودی دارند؛ موجودی تا صفر کم می‌شود و کسری ثبت می‌گردد.</div>
+    <button class="btn btn-primary" id="wh-btn" style="width:100%;justify-content:center;" onclick="doWhPrepare()">تأیید و تحویل به پخش</button>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('orders');
+document.getElementById('topbar').innerHTML  = renderTopbar('سفارشات','مدیریت سفارشات تیم فروش');
+
+let allOrders = [];
+
+function renderOrderInvoiceButton(o) {
+    const paymentStyles = {
+        cash:        {label:'فاکتور نقدی', bg:'#D1FAE5', fg:'#065F46'},
+        credit:      {label:'فاکتور اعتباری', bg:'#FEE2E2', fg:'#991B1B'},
+        consignment: {label:'فاکتور امانی', bg:'#EDE9FE', fg:'#5B21B6'},
+        check:       {label:'فاکتور چکی', bg:'#DBEAFE', fg:'#1E40AF'}
+    };
+
+    const payment = paymentStyles[o.payment_type];
+
+    if (!payment) {
+        return `<button class="btn btn-ghost btn-sm" onclick="openInvoice(${o.id})">فاکتور</button>`;
+    }
+
+    return `<button class="btn btn-ghost btn-sm"
+        style="background:${payment.bg};color:${payment.fg};border:1px solid ${payment.bg};"
+        onclick="openInvoice(${o.id})">${payment.label}</button>`;
+}
+const color   = currentComp?.color||'#10B981';
+// فیلتر تاریخ پیش‌فرض خالی است تا همه سفارش‌های در انتظار دیده شوند
+
+async function loadOrders(){
+    if(currentUser?.role === 'warehouse') return loadWarehouse();
+    const date = document.getElementById('filter-date').value;
+    const data = await api('/orders'+(date?`?date=${date}`:''));
+    if(!data) return;
+    let raw = data.orders||[];
+    const role = currentUser?.role;
+    if(role==='warehouse'){
+        allOrders = raw.filter(o=>o.status==='confirmed' && ['pending','packed'].includes(o.delivery_status));
+    } else if(role==='dispatcher'){
+        allOrders = raw.filter(o=>o.status==='confirmed' && ['pending','voucher_sent','received','packed','ready','dispatched'].includes(o.delivery_status));
+    } else {
+        allOrders = raw;
+    }
+
+    const confirmed  = allOrders.filter(o=>o.status==='confirmed'||o.status==='delivered').length;
+    const draft      = allOrders.filter(o=>o.status==='draft').length;
+    const cancelled  = allOrders.filter(o=>o.status==='cancelled').length;
+    const totalRev   = allOrders.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+(parseInt(o.final_amount)||0),0);
+
+    document.getElementById('k-total').textContent     = allOrders.length;
+    document.getElementById('k-confirmed').textContent = confirmed;
+    document.getElementById('k-draft').textContent     = draft;
+    document.getElementById('k-cancelled').textContent = cancelled;
+    document.getElementById('k-revenue').textContent   = formatNum(totalRev);
+
+    renderTable(allOrders);
+}
+
+async function renderShipEditor(o){
+  const box=document.getElementById('dispatch-panel');
+  if(!box) return;
+  if(!SHIP_LIST.length){ const d=await api('/shipping-methods'); SHIP_LIST=(d&&d.methods)||[]; }
+  box.innerHTML=`<div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:14px;">
+      <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:8px;">روش ارسال</div>
+      <select id="ship-sel" class="form-input" onchange="saveShipping(${o.id},this.value)">
+        <option value="">تعیین‌نشده</option>
+        ${SHIP_LIST.map(m=>`<option value="${m.id}"${String(m.id)===String(o.shipping_method_id||'')?' selected':''}>${m.name}</option>`).join('')}
+      </select>
+      <div style="font-size:10px;color:var(--muted);margin-top:6px;">ترجیح ثبت‌شده توسط ویزیتور — در صورت نیاز قابل تغییر است.</div>
+    </div>`;
+}
+async function saveShipping(oid,mid){
+  const d=await api('/orders/'+oid,'PUT',{action:'set_shipping',shipping_method_id:parseInt(mid)||0});
+  if(d?.success){ showToast(d.message||'ذخیره شد'); loadOrders(); }
+  else showToast(d?.error||'خطا','error');
+}
+let SHIP_LIST=[];
+
+function dispatchBadge(ds){
+    const M={
+        pending:['در انتظار حواله','#10B981'],
+        voucher_sent:['حواله ارسال‌شده','#EAB308'],
+        received:['دریافت از انبار','#3B82F6'],
+        packed:['بسته‌بندی‌شده','#A855F7'],
+        ready:['آماده ارسال','#06B6D4'],
+        dispatched:['ارسال‌شده','#22C55E'],
+        delivered:['تحویل‌شده','#16A34A'],
+        returned:['برگشت به فروش','#EF4444'],
+        failed:['ناموفق','#EF4444']
+    };
+    const x=M[ds]||['—','#9B98A8'];
+    return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;color:${x[1]};background:${x[1]}1a;border:1px solid ${x[1]}40;"><span style="width:6px;height:6px;border-radius:50%;background:${x[1]};"></span>${x[0]}</span>`;
+}
+
+// woo-connect-v2 — نشان سفارش‌های سایت
+// سفارش وب با آیکن کره مشخص می‌شود: سبز = پرداخت‌شده، نارنجی = پرداخت در محل
+function webIcon(o){
+    if((o.source||'app') !== 'web') return '';
+    const paid  = Number(o.woo_paid) === 1;
+    const col   = paid ? '#10B981' : '#F59E0B';
+    const title = 'سفارش از سایت اینترنتی' + (paid ? ' — پرداخت‌شده' : ' — پرداخت در محل');
+    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="' + col +
+           '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+           'style="vertical-align:-2px;margin-left:4px;"><title>' + title + '</title>' +
+           '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/>' +
+           '<path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+}
+
+function renderTable(list){
+    if(currentUser?.role === 'dispatcher'){
+        document.getElementById('orders-table-card').style.display='none';
+        document.getElementById('dispatch-blocks').style.display='grid';
+        renderShipTabs(list);
+        renderDispatchBlocks(list);
+        return;
+    }
+    const tbody = document.getElementById('orders-body');
+    if(!list.length){
+        tbody.innerHTML='<tr><td colspan="9"><div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></div><p>هنوز سفارشی ثبت نشده</p></div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(o=>`<tr class="fade-in">
+        <td><span style="font-family:monospace;font-size:11px;color:${color};">${webIcon(o)}${o.order_no}</span></td>
+        <td><div style="display:flex;align-items:center;gap:6px;">${avatar(o.store_name||'?',color,'sm')}<div><strong>${o.store_name||'—'}</strong>${o.shipping_name?`<div style="font-size:10px;color:#3B82F6;">${o.shipping_name}</div>`:''}</div></div></td>
+        <td style="font-size:12px;color:#9B98A8;">${o.visitor_name||'—'}</td>
+        <td style="text-align:center;font-weight:700;color:var(--text);">${o.items?.length||'—'}</td>
+        <td style="font-size:12px;color:#9B98A8;">${formatNum(o.total_amount)} ت</td>
+        <td style="font-size:12px;color:#EF4444;">${o.discount?'-'+formatNum(o.discount)+' ت':'—'}</td>
+        <td style="font-weight:700;color:#22C55E;">${formatNum(o.final_amount)} ت</td>
+        <td>${o.status==='confirmed'?dispatchBadge(o.delivery_status):statusBadge(o.status)}</td>
+        <td>
+            <div style="display:flex;gap:6px;">
+                ${renderOrderInvoiceButton(o)}
+                ${o.status==='draft'?`<button class="btn btn-sm" style="background:rgba(34,197,94,0.1);color:#22C55E;border:1px solid rgba(34,197,94,0.25);" onclick="doAction(${o.id},'confirm')">تأیید</button>`:''}
+                ${o.status==='draft'?`<button class="btn btn-sm btn-danger" onclick="doAction(${o.id},'reject')">رد</button>`:''}
+            </div>
+        </td>
+    </tr>`).join('');
+}
+
+function filterOrders(){
+    const q  = document.getElementById('search').value.toLowerCase();
+    const st = document.getElementById('filter-status').value;
+    renderTable(allOrders.filter(o=>
+        (!q||( (o.order_no||'').toLowerCase().includes(q)||(o.store_name||'').toLowerCase().includes(q) ))&&
+        (!st||o.status===st)
+    ));
+}
+
+async function openInvoice(id){
+    const invoiceTab = window.open('about:blank', '_blank');
+    if(!invoiceTab){
+        showToast('مرورگر اجازه باز کردن تب جدید را نداد؛ پنجره‌های بازشو را فعال کنید.','error');
+        return;
+    }
+
+    invoiceTab.opener = null;
+
+    try {
+        const data = await api(`/invoices/${encodeURIComponent(id)}/link`);
+
+        if(data?.success && data?.url){
+            invoiceTab.location.href = data.url;
+        } else {
+            invoiceTab.close();
+            showToast(data?.error || 'دریافت لینک فاکتور ناموفق بود','error');
+        }
+    } catch(e) {
+        invoiceTab.close();
+        showToast('خطا در باز کردن فاکتور','error');
+    }
+}
+
+let currentOrder = null;
+async function showDetail(id){
+    openModal('modal-detail');
+    document.getElementById('order-detail-content').innerHTML='<div class="spinner"></div>';
+    document.getElementById('order-actions').innerHTML='';
+    document.getElementById('dispatch-panel').innerHTML='';
+    const data=await api(`/orders/${id}`);
+    if(!data?.order){document.getElementById('order-detail-content').innerHTML='<p style="color:#EF4444;">خطا در دریافت اطلاعات</p>';return;}
+    const o=data.order;
+    currentOrder=o;
+    document.getElementById('order-detail-content').innerHTML=`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+            <div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">شماره سفارش</div>
+                <div style="font-family:monospace;color:${color};font-weight:700;">${webIcon(o)}${o.order_no}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">فروشگاه</div>
+                <div style="font-weight:700;color:var(--text);">${o.store_name}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">ویزیتور</div>
+                <div style="color:var(--text);">${o.visitor_name}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">وضعیت</div>
+                ${o.status==='confirmed'?dispatchBadge(o.delivery_status):statusBadge(o.status)}
+            </div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;">اقلام سفارش</div>
+        <div style="background:rgba(255,255,255,0.02);border-radius:10px;overflow:hidden;margin-bottom:14px;">
+            ${(o.items||[]).map(item=>`
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <div>
+                        <div style="font-size:13px;color:var(--text);font-weight:600;">${item.product_name}</div>
+                        <div style="font-size:10px;color:var(--muted);">${item.sku||''} · ${item.unit||'عدد'}</div>
+                    </div>
+                    <div style="text-align:left;">
+                        <div style="font-size:12px;color:#9B98A8;">${item.qty} × ${formatNum(item.unit_price)} ت</div>
+                        <div style="font-size:13px;font-weight:700;color:#22C55E;">${formatNum(item.total_price)} ت</div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+        <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.22);border-radius:10px;padding:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;"><span style="color:var(--muted);">جمع کل:</span><span style="color:var(--text);">${formatNum(o.total_amount)} تومان</span></div>
+            ${o.discount?`<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;"><span style="color:var(--muted);">تخفیف:</span><span style="color:#EF4444;">-${formatNum(o.discount)} تومان</span></div>`:''}
+            <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;border-top:1px solid rgba(16,185,129,.22);padding-top:8px;margin-top:6px;"><span style="color:var(--text);">مبلغ نهایی:</span><span style="color:${color};">${formatNum(o.final_amount)} تومان</span></div>
+        </div>
+        ${o.note?`<div style="margin-top:12px;background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;font-size:12px;color:#9B98A8;"><strong style="color:var(--text);">یادداشت:</strong> ${o.note}</div>`:''}
+    `;
+    const paymentButton = ({
+        cash:        {label:'نقدی', bg:'#D1FAE5', fg:'#065F46'},
+        credit:      {label:'اعتباری', bg:'#FEE2E2', fg:'#991B1B'},
+        consignment: {label:'امانی', bg:'#EDE9FE', fg:'#5B21B6'},
+        check:       {label:'چکی', bg:'#DBEAFE', fg:'#1E40AF'}
+    })[o.payment_type] || {label:'', bg:'#F3F4F6', fg:'#374151'};
+    const role = currentUser?.role;
+    let actBtns = `<button class="btn btn-ghost" onclick="printInvoice(${id})" style="background:${paymentButton.bg};color:${paymentButton.fg};border:1px solid ${paymentButton.bg};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> ${paymentButton.label ? `فاکتور ${paymentButton.label}` : "فاکتور"}</button>`;
+    // سرپرست فروش/مدیر: تأیید یا رد سفارش draft
+    if(o.status==='draft' && ['manager','superadmin','marketing'].includes(role)){
+        actBtns += `<button class="btn btn-danger btn-sm" onclick="doAction(${id},'reject')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:4px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>رد سفارش</button>
+                    <button class="btn btn-primary" onclick="doAction(${id},'confirm')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:4px;"><polyline points="20 6 9 17 4 12"/></svg>تأیید و ارسال به انبار</button>`;
+    }
+    // سرپرست انبار/مدیر: بسته‌بندی سفارش تأییدشده
+    else if(o.status==='confirmed' && o.delivery_status==='pending' && role==='warehouse'){
+        actBtns += `<button class="btn btn-primary" onclick="doAction(${id},'pack')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:4px;"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>تأیید و بسته‌بندی</button>`;
+    }
+    // سرپرست پخش/مدیر: ارسال سفارش بسته‌بندی‌شده
+    else if(false && o.delivery_status==='packed' && ['manager','superadmin','dispatcher'].includes(role)){
+        actBtns += `<button class="btn btn-primary" onclick="doAction(${id},'dispatch')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:4px;"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>ارسال</button>`;
+    }
+    // سرپرست پخش/مدیر: تحویل سفارش ارسال‌شده
+    else if(false && o.delivery_status==='dispatched' && ['manager','superadmin','dispatcher'].includes(role)){
+        actBtns += `<button class="btn btn-primary" onclick="doAction(${id},'deliver')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:4px;"><polyline points="20 6 9 17 4 12"/></svg>تحویل شد</button>`;
+    }
+    document.getElementById('order-actions').innerHTML = actBtns;
+    if(['marketing','manager','superadmin','dispatcher'].includes(role)) renderShipEditor(o);
+}
+
+function printInvoice(id){
+    const o=currentOrder; if(!o) return;
+    const comp=currentComp?.name||'';
+    const paymentLabels = {
+        cash:        {label:'نقدی', cls:'paid'},
+        credit:      {label:'نسیه', cls:'credit'},
+        check:       {label:'چک صیادی', cls:'check'},
+        consignment: {label:'امانی', cls:'consignment'}
+    };
+    const payment = paymentLabels[o.payment_type] || paymentLabels.cash;
+    const dueDate = o.payment_due_date
+        ? new Date(`${o.payment_due_date}T00:00:00`).toLocaleDateString('fa-IR-u-nu-latn')
+        : '';
+    const rows=(o.items||[]).map((it,i)=>`<tr><td style="text-align:center;">${i+1}</td><td>${it.product_name}</td><td style="text-align:center;">${it.qty}</td><td style="text-align:left;">${formatNum(it.unit_price)}</td><td style="text-align:left;">${formatNum(it.total_price)}</td></tr>`).join('');
+    const win=window.open('','_blank');
+    win.document.write(`<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="UTF-8"><title>فاکتور ${o.order_no}</title>
+    <style>
+    body{font-family:Tahoma,sans-serif;padding:30px;color:#222;direction:rtl;}
+    .head{display:flex;justify-content:space-between;border-bottom:3px solid #F5820A;padding-bottom:14px;margin-bottom:20px;}
+    .head h1{margin:0;font-size:22px;color:var(--green);} .head .sub{font-size:12px;color:#666;margin-top:4px;}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;font-size:13px;}
+    .meta div{padding:6px 0;} .meta b{color:#555;}
+    .inv-badge{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+    .inv-badge.paid{background:#D1FAE5;color:#065F46;}
+    .inv-badge.credit{background:#FEE2E2;color:#991B1B;}
+    .inv-badge.consignment{background:#EDE9FE;color:#5B21B6;}
+    .inv-badge.check{background:#DBEAFE;color:#1E40AF;}
+    table{width:100%;border-collapse:collapse;margin-bottom:20px;font-size:13px;}
+    th{background:var(--green);color:#fff;padding:10px;text-align:center;}
+    td{padding:9px;border-bottom:1px solid #eee;}
+    .total{text-align:left;font-size:16px;font-weight:bold;border-top:2px solid #F5820A;padding-top:12px;}
+    .total span{color:var(--green);}
+    .ft{margin-top:40px;text-align:center;font-size:11px;color:#999;border-top:1px solid #eee;padding-top:14px;}
+    @media print{button{display:none;}}
+    </style></head><body>
+    <div class="head"><div><h1>${comp}</h1><div class="sub">فاکتور فروش</div></div>
+    <div style="text-align:left;"><div style="font-size:18px;font-weight:bold;">${o.order_no}</div><div class="sub">${new Date(o.created_at).toLocaleDateString('fa-IR-u-nu-latn')}</div></div></div>
+    <div class="meta">
+        <div><b>فروشگاه:</b> ${o.store_name||'—'}</div>
+        <div><b>ویزیتور:</b> ${o.visitor_name||'—'}</div>
+        <div><b>تلفن:</b> ${o.store_phone||o.buyer_phone||'—'}</div>
+        <div><b>آدرس:</b> ${o.store_address||'—'}</div>
+        <div><b>نوع پرداخت:</b> <span class="inv-badge ${payment.cls}">${payment.label}</span></div>
+        ${dueDate?`<div><b>سررسید:</b> ${dueDate}</div>`:''}
+    </div>
+    <div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>کالا</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="total">جمع کل: <span>${formatNum(o.final_amount)} تومان</span></div>
+    <div class="ft">${comp} · سیستم مدیریت فروش کاراسانی</div>
+    <button onclick="window.print()" style="display:block;margin:20px auto;padding:10px 30px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> چاپ</button>
+    </body></html>`);
+    win.document.close();
+}
+
+async function doAction(id, action){
+    const data=await api(`/orders/${id}`,'PUT',{action});
+    if(data?.success){showToast(data.message||'انجام شد');closeModal('modal-detail');loadOrders();}
+    else showToast(data?.error||'خطا','error');
+}
+
+// ═══════════ نمای بلوکی سرپرست پخش ═══════════
+const DBLOCKS = [
+  {l:'در انتظار کالا',   sub:'منتظر تأمین از انبار', c:'#EF4444', states:['pending','voucher_sent'], next:{a:'receive', to:'در حال بسته‌بندی'}},
+  {l:'در حال بسته‌بندی', sub:'کالا از انبار رسیده',  c:'#EAB308', states:['received','packed'], next:{a:'ready', to:'آماده ارسال', ship:true}},
+  {l:'آماده ارسال',      sub:'',                     c:'#3B82F6', states:['ready'], next:{a:'ship', to:'ارسال شده'}},
+  {l:'ارسال شده',        sub:'',                     c:'#22C55E', states:['dispatched'], next:null},
+];
+function statusTs(o){
+  return ({pending:o.created_at, voucher_sent:o.voucher_sent_at, received:o.received_at,
+           packed:o.packed_at, ready:o.ready_at, dispatched:o.dispatched_at, returned:o.returned_at
+          })[o.delivery_status] || o.created_at;
+}
+function faD(s){ return String(s).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]); }
+function timeInStatus(ts){
+  if(!ts) return '—';
+  let sec=Math.floor((Date.now()-new Date(String(ts).replace(' ','T')).getTime())/1000);
+  if(sec<0) sec=0;
+  const d=Math.floor(sec/86400); sec-=d*86400;
+  const h=Math.floor(sec/3600); sec-=h*3600;
+  const m=Math.floor(sec/60);
+  let out;
+  if(d>0) out=d+' روز'+(h>0?' و '+h+' ساعت':'');
+  else if(h>0) out=h+' ساعت'+(m>0?' و '+m+' دقیقه':'');
+  else if(m>0) out=m+' دقیقه';
+  else out='لحظاتی';
+  return faD(out);
+}
+let shipFilter='all';
+function shipLabel(o){
+  if(!o.shipping_name) return 'تعیین‌نشده';
+  return o.shipping_name;
+}
+function renderShipTabs(list){
+  const box=document.getElementById('ship-tabs');
+  box.style.display='flex';
+  const groups={};
+  list.forEach(o=>{ const k=shipLabel(o); groups[k]=(groups[k]||0)+1; });
+  const tabs=[['all','همه',list.length]].concat(Object.keys(groups).map(k=>[k,k,groups[k]]));
+  box.innerHTML=tabs.map(([v,l,c])=>{
+    const on=shipFilter===v;
+    return `<button onclick="setShipFilter('${v.replace(/'/g,"\\'")}')" style="background:${on?'#10B981':'transparent'};border:1px solid ${on?'#10B981':'var(--border)'};color:${on?'#fff':'var(--muted)'};border-radius:8px;padding:5px 12px;font-family:inherit;font-size:11.5px;font-weight:${on?'800':'400'};cursor:pointer;">${l} (${faD(c)})</button>`;
+  }).join('');
+}
+function setShipFilter(v){ shipFilter=v; renderDispatchBlocks(allOrders.filter(o=>o.status==='confirmed')); }
+
+function renderDispatchBlocks(list){
+  document.getElementById('dispatch-blocks').innerHTML = DBLOCKS.map((b,bi)=>{
+    let items=list.filter(o=>b.states.includes(o.delivery_status));
+    if(shipFilter!=='all') items=items.filter(o=>shipLabel(o)===shipFilter);
+    const cards = items.length ? items.map(o=>{
+      const since=timeInStatus(statusTs(o));
+      const chk = b.next ? `<input type="checkbox" class="dchk" data-b="${bi}" data-oid="${o.id}" onchange="updateBar(${bi})">` : '';
+      return `<div class="dcard" style="--bc:${b.c}"><div class="dcard-row">${chk}
+        <div class="dcard-body" onclick="showDetail(${o.id})">
+          <div class="dno">${o.order_no}</div>
+          <div class="dstore">${o.store_name||'—'}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">${[o.store_city,o.store_district].filter(Boolean).join(' › ')||'—'}</div>
+        <div style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;margin-top:5px;padding:2px 7px;border-radius:6px;background:${o.shipping_name?'rgba(59,130,246,.14)':'rgba(255,255,255,.06)'};color:${o.shipping_name?'#3B82F6':'var(--muted)'};">${shipLabel(o)}</div>
+          <div class="dtime"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${since} در این وضعیت</div>
+        </div></div></div>`;
+    }).join('') : '<div class="dblock-empty">—</div>';
+    const bar = b.next ? `<div class="dblock-bar" id="bar-${bi}" style="display:none;"><button onclick="openBatch(${bi})">تأیید و مرحله بعد (<span id="barc-${bi}">۰</span>)</button></div>` : '';
+    return `<div class="dblock" style="--bc:${b.c}">
+      <div class="dblock-hd"><div><span class="t">${b.l}</span>${b.sub?`<div style="font-size:9.5px;color:var(--muted);font-weight:400;margin-top:2px;">${b.sub}</div>`:''}</div><span class="c">${faD(items.length)}</span></div>
+      <div class="dblock-body">${cards}</div>
+      ${bar}
+    </div>`;
+  }).join('');
+}
+function updateBar(bi){
+  const n=document.querySelectorAll(`input.dchk[data-b="${bi}"]:checked`).length;
+  const bar=document.getElementById('bar-'+bi); if(!bar) return;
+  if(n){ bar.style.display='block'; document.getElementById('barc-'+bi).textContent=faD(n); }
+  else bar.style.display='none';
+}
+
+// تأیید گروهی: باز کردن مودال دسته
+let batchBi=null, batchMethodId=null;
+async function openBatch(bi){
+  const b=DBLOCKS[bi];
+  const ids=[...document.querySelectorAll(`input.dchk[data-b="${bi}"]:checked`)].map(c=>parseInt(c.dataset.oid));
+  if(!ids.length){ showToast('سفارشی انتخاب نشده','error'); return; }
+  batchBi=bi; batchMethodId=null;
+  document.getElementById('batch-title').textContent=`${b.next.to} — ${faD(ids.length)} سفارش`;
+  const orders=allOrders.filter(o=>ids.includes(o.id));
+  document.getElementById('batch-list').innerHTML=orders.map(o=>`<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--border);font-size:12px;"><span style="direction:ltr;">${o.order_no}</span><span style="color:var(--muted);">${o.store_name||''}</span></div>`).join('');
+  const needShip=!!b.next.ship;
+  document.getElementById('batch-ship').style.display=needShip?'block':'none';
+  document.getElementById('batch-btn').textContent='تأیید و '+b.next.to;
+  if(needShip){
+    if(!DISP_METHODS.length) await loadDispMeta();
+    document.getElementById('batch-driver-wrap').style.display='none';
+    document.getElementById('batch-ext-wrap').style.display='none';
+    document.getElementById('batch-ref').value=''; document.getElementById('batch-cost').value='';
+    const active=DISP_METHODS.filter(m=>m.active==1);
+    document.getElementById('batch-methods').innerHTML=active.map(m=>`<div class="batch-opt" id="bopt-${m.id}" onclick="selBatchMethod(${m.id},'${m.kind}')"><span>${m.kind==='driver'?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 17h2v-3.3a2 2 0 0 0-.6-1.4L18 10H6l-2.4 2.3a2 2 0 0 0-.6 1.4V17h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>'}</span><span style="font-size:12.5px;font-weight:700;color:var(--text);">${m.name}</span></div>`).join('')||'<div style="color:var(--muted);font-size:12px;padding:8px;">روشی تعریف نشده</div>';
+    document.getElementById('batch-driver').innerHTML='<option value="">انتخاب راننده...</option>'+DISP_DRIVERS.map(d=>`<option value="${d.id}">${d.full_name||''}</option>`).join('');
+  }
+  openModal('modal-batch');
+}
+function selBatchMethod(id,kind){
+  batchMethodId=id;
+  document.querySelectorAll('#batch-methods .batch-opt').forEach(e=>e.style.borderColor='var(--border)');
+  document.getElementById('bopt-'+id).style.borderColor='#22C55E';
+  document.getElementById('batch-driver-wrap').style.display=kind==='driver'?'block':'none';
+  document.getElementById('batch-ext-wrap').style.display=kind==='driver'?'none':'block';
+}
+async function doBatch(){
+  const b=DBLOCKS[batchBi];
+  const ids=[...document.querySelectorAll(`input.dchk[data-b="${batchBi}"]:checked`)].map(c=>parseInt(c.dataset.oid));
+  if(!ids.length) return;
+  const body={ids, action:b.next.a};
+  if(b.next.ship){
+    if(!batchMethodId){ showToast('نحوه ارسال را انتخاب کنید','error'); return; }
+    body.shipping_method_id=batchMethodId;
+    body.driver_id=parseInt(document.getElementById('batch-driver').value)||0;
+    body.shipping_ref=document.getElementById('batch-ref').value.trim();
+    body.shipping_cost=parseInt(document.getElementById('batch-cost').value)||0;
+  }
+  const btn=document.getElementById('batch-btn'); btn.disabled=true;
+  const data=await api('/dispatch/bulk','POST',body); btn.disabled=false;
+  if(data?.success){ showToast(data.message||'انجام شد'); closeModal('modal-batch'); loadOrders(); }
+  else showToast(data?.error||'خطا','error');
+}
+
+// ═══════════ نمای سرپرست انبار ═══════════
+let whBoard=null, whIds=[];
+async function loadWarehouse(){
+  document.getElementById('orders-table-card').style.display='none';
+  const cont=document.getElementById('dispatch-blocks');
+  cont.style.display='grid'; cont.style.gridTemplateColumns='repeat(2,1fr)';
+  const data=await api('/warehouse/board');
+  if(!data?.success){ cont.innerHTML='<div class="dblock-empty">خطا در بارگذاری</div>'; return; }
+  whBoard=data;
+  allOrders=[...(data.awaiting||[]), ...(data.done||[])];
+  renderWarehouseBlocks(data);
+}
+function renderWarehouseBlocks(data){
+  const blocks=[
+    {l:'در انتظار آماده‌سازی', sub:'حواله‌های رسیده از فروش', c:'#10B981', items:data.awaiting||[], canPrep:true},
+    {l:'تحویل‌شده به پخش',     sub:'آماده و ارسال‌شده به پخش', c:'#22C55E', items:data.done||[], canPrep:false},
+  ];
+  document.getElementById('dispatch-blocks').innerHTML=blocks.map((b,bi)=>{
+    const cards=b.items.length?b.items.map(o=>{
+      const chk=b.canPrep?`<input type="checkbox" class="dchk" data-b="${bi}" data-oid="${o.id}" onchange="updateBar(${bi})">`:'';
+      const short=(o.short_count>0)?`<span style="font-size:9px;font-weight:800;color:#EF4444;background:rgba(239,68,68,.12);border-radius:6px;padding:1px 6px;margin-right:4px;">کسری</span>`:'';
+      return `<div class="dcard" style="--bc:${b.c}"><div class="dcard-row">${chk}
+        <div class="dcard-body" onclick="showWhDetail(${o.id})">
+          <div class="dno">${o.order_no} ${short}</div>
+          <div class="dstore">${o.store_name||'—'} · ${o.city||''}</div>
+          <div class="dtime">${faD(o.items_count)} قلم / ${faD(o.units_count)} عدد${o.voucher_no?' · حواله '+o.voucher_no:''}</div>
+        </div></div></div>`;
+    }).join(''):'<div class="dblock-empty">—</div>';
+    const bar=b.canPrep?`<div class="dblock-bar" id="bar-${bi}" style="display:none;"><button onclick="openWhBatch(${bi})">تحویل به پخش (<span id="barc-${bi}">۰</span>)</button></div>`:'';
+    return `<div class="dblock" style="--bc:${b.c}">
+      <div class="dblock-hd"><div><span class="t">${b.l}</span><div style="font-size:9.5px;color:var(--muted);font-weight:400;margin-top:2px;">${b.sub}</div></div><span class="c">${faD(b.items.length)}</span></div>
+      <div class="dblock-body">${cards}</div>${bar}
+    </div>`;
+  }).join('');
+}
+function openWhBatch(bi){
+  const ids=[...document.querySelectorAll(`input.dchk[data-b="${bi}"]:checked`)].map(c=>parseInt(c.dataset.oid));
+  if(!ids.length){ showToast('سفارشی انتخاب نشده','error'); return; }
+  const orders=allOrders.filter(o=>ids.includes(o.id));
+  const anyShort=orders.some(o=>o.short_count>0);
+  document.getElementById('wh-title').textContent=`تحویل به پخش — ${faD(ids.length)} سفارش`;
+  document.getElementById('wh-list').innerHTML=orders.map(o=>`<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--border);font-size:12px;"><span style="direction:ltr;">${o.order_no}${o.short_count>0?' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>':''}</span><span style="color:var(--muted);">${o.store_name||''}</span></div>`).join('');
+  document.getElementById('wh-warn').style.display=anyShort?'block':'none';
+  whIds=ids;
+  openModal('modal-whprep');
+}
+async function doWhPrepare(){
+  if(!whIds||!whIds.length) return;
+  const btn=document.getElementById('wh-btn'); if(btn) btn.disabled=true;
+  const data=await api('/warehouse/prepare','POST',{ids:whIds}); if(btn) btn.disabled=false;
+  if(data?.success){ showToast(data.message||'انجام شد'); closeModal('modal-whprep'); closeModal('modal-detail'); loadWarehouse(); }
+  else showToast(data?.error||'خطا','error');
+}
+async function showWhDetail(id){
+  openModal('modal-detail');
+  document.getElementById('order-detail-content').innerHTML='<div class="spinner"></div>';
+  document.getElementById('order-actions').innerHTML='';
+  const dp=document.getElementById('dispatch-panel'); if(dp) dp.innerHTML='';
+  const data=await api('/warehouse/order/'+id);
+  if(!data?.order){ document.getElementById('order-detail-content').innerHTML='<p style="color:#EF4444;">خطا در دریافت</p>'; return; }
+  const o=data.order;
+  const itemsHtml=(o.items||[]).map(it=>{
+    const stockTxt=it.unlimited?'نامحدود':faD(it.stock);
+    const stockColor=it.short?'#EF4444':'var(--muted)';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <div><div style="font-size:13px;color:var(--text);font-weight:600;">${it.product_name}${it.short?' <span style="color:#EF4444;font-size:10px;">(کسری موجودی)</span>':''}</div>
+        <div style="font-size:10px;color:var(--muted);">${it.sku||''} · موجودی: <span style="color:${stockColor};">${stockTxt}</span></div></div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);">${faD(it.qty)} ${it.unit||'عدد'}</div></div>`;
+  }).join('');
+  const canPrep=['pending','voucher_sent'].includes(o.delivery_status);
+  document.getElementById('order-detail-content').innerHTML=`
+    <div style="margin-bottom:14px;">
+      <div style="font-family:monospace;font-weight:800;color:var(--text);font-size:15px;">${o.order_no}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px;">${o.store_name} · ${o.city||''}</div>
+      ${o.voucher_no?`<div style="font-size:11px;color:var(--muted);margin-top:2px;">حواله: ${o.voucher_no}</div>`:''}
+    </div>
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;">اقلام برای آماده‌سازی</div>
+    <div style="background:rgba(255,255,255,0.02);border-radius:10px;overflow:hidden;">${itemsHtml}</div>`;
+  document.getElementById('order-actions').innerHTML=canPrep
+    ? `<button class="btn btn-primary" onclick="whIds=[${o.id}];doWhPrepare();">تحویل به پخش</button>`
+    : `<span style="font-size:12px;color:#22C55E;font-weight:700;">✓ تحویل‌شده به پخش</span>`;
+}
+
+// ═══════════ بخش پخش (وضعیت + منوی گردش‌کار) ═══════════
+let DISP_METHODS=[], DISP_DRIVERS=[];
+const STAGES = [
+  {k:'pending',l:'تأیید فروش'},{k:'voucher_sent',l:'حواله'},{k:'received',l:'دریافت'},
+  {k:'packed',l:'بسته‌بندی'},{k:'ready',l:'آماده'},{k:'dispatched',l:'ارسال'}
+];
+const NEXT = {
+  pending:{a:'send_voucher',l:'ارسال حواله دریافت از انبار'},
+  voucher_sent:{a:'receive',l:'دریافت از انبار'},
+  received:{a:'pack',l:'بسته‌بندی'},
+  packed:{a:'ready',l:'آماده ارسال (انتخاب نحوه)'},
+  ready:{a:'ship',l:'ارسال شد'}
+};
+
+async function renderDispatchPanel(id){
+  const panel=document.getElementById('dispatch-panel');
+  panel.innerHTML='<div style="text-align:center;padding:10px;"><div class="spinner"></div></div>';
+  const data=await api('/dispatch/order/'+id);
+  if(!data?.order){ panel.innerHTML=''; return; }
+  const o=data.order, cur=o.delivery_status, isReturned=cur==='returned';
+  const idx=STAGES.findIndex(s=>s.k===cur);
+  const stepper=STAGES.map((s,i)=>{
+    const done=idx>=0&&i<idx, active=i===idx;
+    const bg=active?'#10B981':done?'#22C55E':'rgba(255,255,255,0.06)', col=(active||done)?'#fff':'var(--muted)';
+    return `<div style="flex:1;text-align:center;"><div style="width:26px;height:26px;border-radius:50%;background:${bg};color:${col};display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">${done?'✓':(i+1)}</div><div style="font-size:9px;color:${active?'#10B981':'var(--muted)'};margin-top:3px;">${s.l}</div></div>`;
+  }).join('<div style="flex:0 0 10px;height:2px;background:rgba(255,255,255,0.06);align-self:flex-start;margin-top:13px;"></div>');
+  const info=[];
+  if(o.voucher_no) info.push('حواله: '+o.voucher_no);
+  if(o.packaging) info.push('بسته‌بندی: '+o.packaging);
+  if(o.method_name) info.push('ارسال: '+o.method_name+(o.driver_name?' · '+o.driver_name:''));
+  if(o.shipping_ref) info.push('رهگیری: '+o.shipping_ref);
+  const ALL=[
+    {a:'send_voucher',l:'۱. ارسال حواله دریافت از انبار',k:'voucher_sent'},
+    {a:'receive',l:'۲. دریافت از انبار',k:'received'},
+    {a:'pack',l:'۳. بسته‌بندی',k:'packed'},
+    {a:'ready',l:'۴. آماده ارسال',k:'ready'},
+    {a:'ship',l:'۵. ارسال شده',k:'dispatched'}
+  ];
+  let opts='<option value="">تغییر وضعیت...</option>';
+  ALL.forEach(s=>{ const isCur=s.k===cur; opts+=`<option value="${s.a}"${isCur?' disabled':''}>${s.l}${isCur?' ✓ (فعلی)':''}</option>`; });
+  if(!isReturned) opts+='<option value="reject">رد سفارش و برگشت به سرپرست فروش</option>';
+  const menu = isReturned ? '' : `<select class="form-input" style="margin-top:12px;" onchange="onDispAct(this,${id})">${opts}</select>`;
+  panel.innerHTML=`<div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px;">
+      <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:12px;">وضعیت پخش</div>
+      ${isReturned?`<div style="color:#EF4444;font-size:12px;">رد و به سرپرست فروش برگشت داده شد${o.return_reason?' — دلیل: '+o.return_reason:''}</div>`
+        :`<div style="display:flex;align-items:flex-start;">${stepper}</div>`}
+      ${info.length?`<div style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.9;">${info.join(' · ')}</div>`:''}
+      ${menu}
+    </div>`;
+}
+
+function onDispAct(sel, oid){
+  const v=sel.value; sel.value='';
+  if(!v) return;
+  if(v==='ready'){ openReady(oid); return; }
+  if(v==='pack'){ const p=prompt('نوع بسته‌بندی (اختیاری):','کارتن'); if(p===null) return; doDispAction(oid,'pack',{packaging:(p||'').trim()}); return; }
+  if(v==='reject'){ const r=prompt('دلیل رد سفارش (اختیاری):',''); if(r===null) return; doDispAction(oid,'reject',{reason:(r||'').trim()}); return; }
+  doDispAction(oid,v,{});
+}
+async function doDispAction(oid, action, body){
+  const data=await api('/dispatch/order/'+oid+'/'+action,'POST',body);
+  if(data?.success){ showToast(data.message||'انجام شد'); showDetail(oid); loadOrders(); }
+  else showToast(data?.error||'خطا','error');
+}
+
+let readyMethodId=null, readyOid=null;
+async function openReady(oid){
+  readyOid=oid; readyMethodId=null;
+  if(!DISP_METHODS.length) await loadDispMeta();
+  document.getElementById('ready-ref').value=''; document.getElementById('ready-cost').value='';
+  document.getElementById('ready-driver-wrap').style.display='none';
+  document.getElementById('ready-ext-wrap').style.display='none';
+  const active=DISP_METHODS.filter(m=>m.active==1);
+  document.getElementById('ready-methods').innerHTML = active.map(m=>
+    `<div class="m-opt" id="rmo-${m.id}" onclick="selReady(${m.id},'${m.kind}')" style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;"><span>${m.kind==='driver'?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 17h2v-3.3a2 2 0 0 0-.6-1.4L18 10H6l-2.4 2.3a2 2 0 0 0-.6 1.4V17h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>'}</span><span style="font-size:12.5px;font-weight:700;color:var(--text);">${m.name}</span></div>`
+  ).join('') || '<div style="color:var(--muted);font-size:12px;text-align:center;padding:10px;">روشی تعریف نشده</div>';
+  document.getElementById('ready-driver').innerHTML='<option value="">انتخاب راننده...</option>'+DISP_DRIVERS.map(d=>`<option value="${d.id}">${d.full_name||''}</option>`).join('');
+  openModal('modal-ready');
+}
+function selReady(id, kind){
+  readyMethodId=id;
+  document.querySelectorAll('#ready-methods .m-opt').forEach(e=>e.style.borderColor='var(--border)');
+  document.getElementById('rmo-'+id).style.borderColor='#22C55E';
+  document.getElementById('ready-driver-wrap').style.display = kind==='driver'?'block':'none';
+  document.getElementById('ready-ext-wrap').style.display    = kind==='driver'?'none':'block';
+}
+async function doReady(){
+  if(!readyMethodId){ showToast('نحوه ارسال را انتخاب کنید','error'); return; }
+  const body={shipping_method_id:readyMethodId,driver_id:parseInt(document.getElementById('ready-driver').value)||0,shipping_ref:document.getElementById('ready-ref').value.trim(),shipping_cost:parseInt(document.getElementById('ready-cost').value)||0};
+  const btn=document.getElementById('ready-btn'); btn.disabled=true;
+  const data=await api('/dispatch/order/'+readyOid+'/ready','POST',body); btn.disabled=false;
+  if(data?.success){ showToast(data.message||'انجام شد'); closeModal('modal-ready'); showDetail(readyOid); loadOrders(); }
+  else showToast(data?.error||'خطا','error');
+}
+async function loadDispMeta(){
+  const m=await api('/dispatch/methods'); DISP_METHODS=(m&&m.methods)||[];
+  const d=await api('/dispatch/drivers'); DISP_DRIVERS=(d&&d.drivers)||[];
+}
+
+loadOrders();
+</script>
+</body>
+</html>

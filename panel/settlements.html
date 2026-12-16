@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وصولی و بدهی — حسابداری</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- finance-panel-v1 -->
+<style>
+.st-tabs{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;}
+.st-tab{padding:9px 16px;border-radius:10px;border:1px solid var(--border2);
+  background:var(--card2);color:var(--muted);font-size:12.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;}
+.st-tab.on{background:#10B981;border-color:#10B981;color:#fff;}
+.st-tab .badge{display:inline-block;min-width:18px;padding:1px 6px;margin-right:5px;
+  border-radius:9px;background:rgba(239,68,68,.9);color:#fff;font-size:10.5px;}
+
+.st-row{display:flex;align-items:center;gap:13px;padding:13px 15px;
+  border-bottom:1px solid var(--border);}
+.st-row:last-child{border-bottom:none;}
+.st-idx{min-width:26px;text-align:center;font-size:11.5px;color:var(--muted);
+  font-weight:700;direction:ltr;flex-shrink:0;}
+.st-nm{flex:1;min-width:0;}
+.st-nm b{display:block;font-size:13.5px;color:var(--text);font-weight:700;}
+.st-nm small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.8;}
+.st-amt{text-align:center;min-width:110px;flex-shrink:0;}
+.st-amt b{display:block;font-size:16px;font-weight:900;direction:ltr;}
+.st-amt small{font-size:10.5px;color:var(--muted);}
+.owe b{color:#EF4444;} .ok b{color:#10B981;}
+.st-tag{font-size:10.5px;padding:3px 9px;border-radius:7px;white-space:nowrap;flex-shrink:0;}
+.t-over{background:rgba(239,68,68,.14);color:#EF4444;}
+.t-today{background:rgba(245,130,10,.15);color:#F5820A;}
+.t-soon{background:rgba(59,130,246,.13);color:#3B82F6;}
+.t-check{background:rgba(168,85,247,.13);color:#A855F7;}
+.t-cash{background:rgba(34,197,94,.14);color:#10B981;}
+
+.sum-bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.sum-box{flex:1;min-width:130px;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:13px 15px;border-top:2px solid var(--c,#10B981);}
+.sum-box .v{font-size:19px;font-weight:900;color:var(--text);direction:ltr;}
+.sum-box .l{font-size:10.5px;color:var(--muted);margin-top:3px;}
+
+.pay-kind{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.pk{border:1.5px solid var(--border2);border-radius:11px;padding:11px 8px;
+  cursor:pointer;text-align:center;font-size:12px;font-weight:700;
+  color:var(--muted);background:var(--l3);transition:all .15s;}
+.pk.on{border-color:#10B981;background:rgba(34,197,94,.09);color:var(--text);}
+
+@media print{
+  .sidebar,#sidebar,#topbar,.st-tabs,.no-print,.btn{display:none !important;}
+  .content{padding:0 !important;}
+  body{background:#fff !important;color:#000 !important;}
+  .st-row,.card{border-color:#ccc !important;background:#fff !important;}
+  .st-nm b,.st-amt b,.sum-box .v{color:#000 !important;}
+}
+@media(max-width:640px){
+  .st-row{flex-wrap:wrap;gap:10px;padding:12px;}
+  .st-nm{flex:1 1 calc(100% - 60px);}
+  .st-amt{min-width:auto;text-align:start;}
+  .pay-kind{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title">وصولی و بدهی</div>
+        <div class="page-sub">دفتر وصولی فروشگاه‌ها و پیگیری تسویه</div>
+    </div>
+    <div style="display:flex;gap:9px;" class="no-print">
+        <button class="btn btn-ghost" onclick="window.print()">پرینت</button>
+        <button class="btn btn-primary" onclick="openPay()">+ ثبت وصولی</button>
+    </div>
+</div>
+
+<div class="st-tabs no-print">
+    <button class="st-tab on" id="tb-due"    onclick="go('due')">سررسید تسویه</button>
+    <button class="st-tab"    id="tb-debts"  onclick="go('debts')">بدهی فروشگاه‌ها</button>
+    <button class="st-tab"    id="tb-checks" onclick="go('checks')">چک‌ها</button>
+    <button class="st-tab"    id="tb-list"   onclick="go('list')">وصولی‌های ثبت‌شده</button>
+</div>
+
+<div id="sum" class="sum-bar"></div>
+<div id="filters" class="no-print" style="margin-bottom:14px;"></div>
+
+<div class="card" style="padding:0;overflow:hidden;" id="body">
+    <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+</div>
+
+</div></div></div>
+
+
+<!-- ══════ ثبت وصولی ══════ -->
+<div class="modal-bg" id="modal-pay">
+<div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+        <div class="modal-title">ثبت وصولی</div>
+        <button class="modal-close" onclick="closeModal('modal-pay')">✕</button>
+    </div>
+    <div class="alert alert-error" id="pay-alert" style="display:none;"></div>
+
+    <div class="form-group">
+        <label class="form-label">فروشگاه <b style="color:#EF4444;">*</b></label>
+        <select id="pay-store" class="form-input" onchange="loadStoreOrders()"></select>
+        <div id="pay-debt" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">بابت فاکتور</label>
+        <select id="pay-order" class="form-input"></select>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:5px;">
+            اگر پرداخت بابت فاکتور مشخصی نیست، «پرداخت کلی» را بگذارید.
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">روش <b style="color:#EF4444;">*</b></label>
+        <div class="pay-kind">
+            <div class="pk on" data-m="cash"        onclick="pickM('cash')">نقدی</div>
+            <div class="pk"    data-m="card"        onclick="pickM('card')">کارتخوان</div>
+            <div class="pk"    data-m="transfer"    onclick="pickM('transfer')">حواله</div>
+            <div class="pk"    data-m="check"       onclick="pickM('check')">چک</div>
+            <div class="pk"    data-m="credit_note" onclick="pickM('credit_note')">مرجوعی</div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">مبلغ (تومان) <b style="color:#EF4444;">*</b></label>
+        <input id="pay-amount" class="form-input" type="tel" inputmode="numeric"
+               style="direction:ltr;text-align:left;" oninput="fmtA(this)">
+        <div id="pay-neg" style="font-size:10.5px;color:#F5820A;margin-top:5px;display:none;">
+            مرجوعی از بدهی کم می‌کند؛ مبلغ را مثبت وارد کنید.
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">تاریخ وصول</label>
+        <input id="pay-date" class="form-input" type="date">
+    </div>
+
+    <div id="chk-fields" style="display:none;">
+        <div class="form-group">
+            <label class="form-label">شمارهٔ چک <b style="color:#EF4444;">*</b></label>
+            <input id="pay-cnum" class="form-input" type="text" maxlength="50" style="direction:ltr;">
+        </div>
+        <div class="form-group">
+            <label class="form-label">سررسید چک <b style="color:#EF4444;">*</b></label>
+            <input id="pay-cdate" class="form-input" type="date">
+        </div>
+        <div class="form-group">
+            <label class="form-label">بانک</label>
+            <input id="pay-cbank" class="form-input" type="text" maxlength="100">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">شمارهٔ فیش یا تراکنش</label>
+        <input id="pay-ref" class="form-input" type="text" maxlength="100" style="direction:ltr;">
+    </div>
+    <div class="form-group">
+        <label class="form-label">توضیح</label>
+        <input id="pay-note" class="form-input" type="text" maxlength="200">
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-pay')">انصراف</button>
+        <button class="btn btn-primary" id="pay-save" onclick="savePay()">ثبت وصولی</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('settlements');
+document.getElementById('topbar').innerHTML  = renderTopbar('وصولی و بدهی','حسابداری');
+
+// ═══ finance-panel-v1 ═══
+// سرور مستقل نقش و مالکیت را می‌سنجد؛ این صفحه فقط رابط است.
+let TAB='due', STORES=[], curM='cash';
+
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>Number(n||0).toLocaleString('en-US');
+const el=i=>document.getElementById(i);
+
+function fmtA(inp){
+  const v=inp.value.replace(/[^\d]/g,'');
+  inp.value = v ? Number(v).toLocaleString('en-US') : '';
+}
+const numOf=i=>Number(String(el(i).value||'').replace(/[^\d]/g,''))||0;
+
+function go(t){
+  TAB=t;
+  ['due','debts','checks','list'].forEach(x=>el('tb-'+x).classList.toggle('on',x===t));
+  load();
+}
+
+function box(v,l,c){ return '<div class="sum-box" style="--c:'+c+'"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
+
+async function load(){
+  el('body').innerHTML='<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+  el('sum').innerHTML=''; el('filters').innerHTML='';
+  if(TAB==='due')    return loadDue();
+  if(TAB==='debts')  return loadDebts();
+  if(TAB==='checks') return loadChecks();
+  return loadList();
+}
+
+// ── سررسید تسویه ──
+async function loadDue(){
+  const days = el('f-days') ? el('f-days').value : '1';
+  el('filters').innerHTML =
+    '<label style="font-size:12px;color:var(--muted);margin-left:8px;">بازه:</label>'
+    + '<select id="f-days" class="form-input" style="width:auto;display:inline-block;" onchange="loadDue()">'
+    + [['0','سررسید گذشته و امروز'],['1','تا فردا'],['7','تا یک هفته'],['30','تا یک ماه']]
+        .map(o=>'<option value="'+o[0]+'"'+(o[0]===days?' selected':'')+'>'+o[1]+'</option>').join('')
+    + '</select>';
+
+  const d = await api('/settlements/due?days='+encodeURIComponent(days));
+  if(!d?.success){ el('body').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>'; return; }
+
+  el('sum').innerHTML =
+      box(N(d.overdue),'سررسید گذشته','#EF4444')
+    + box(N(d.today),'امروز','#F5820A')
+    + box(N(d.soon),'پیش‌رو','#3B82F6')
+    + box(N(d.total),'مجموع مانده (T)','#10B981');
+
+  if(!d.items.length){
+    el('body').innerHTML='<div style="padding:44px;text-align:center;color:var(--muted);font-size:13px;line-height:2.2;">'
+      +'در این بازه تسویه‌ای سررسید نمی‌شود.<br>فقط فاکتورهای تحویل‌شدهٔ اعتباری، چکی و امانی اینجا می‌آیند.</div>';
+    return;
+  }
+
+  el('body').innerHTML = d.items.map((r,i)=>{
+    const dl=Number(r.days_left);
+    const tag = dl<0 ? '<span class="st-tag t-over">'+Math.abs(dl)+' روز گذشته</span>'
+              : dl===0 ? '<span class="st-tag t-today">امروز</span>'
+              : '<span class="st-tag t-soon">'+dl+' روز مانده</span>';
+    const pt = {credit:'اعتباری',check:'چکی',consignment:'امانی'}[r.payment_type]||r.payment_type;
+    return '<div class="st-row">'
+      +'<span class="st-idx">'+(i+1)+'</span>'
+      +'<div class="st-nm"><b>'+E(r.store_name)+'</b><small>'
+        +E(r.order_no)+' · '+pt+' · سررسید '+E(r.payment_due_date)
+        +(r.phone?' · '+E(r.phone):'')
+        +(r.visitor_name?' · ویزیتور: '+E(r.visitor_name):'')
+        +(r.check_number?' · چک '+E(r.check_number):'')
+      +'</small></div>'
+      +tag
+      +'<div class="st-amt owe"><b>'+N(r.remaining)+'</b><small>مانده از '+N(r.final_amount)+'</small></div>'
+      +'<button class="btn btn-ghost btn-sm no-print" onclick="openPay('+Number(r.store_id)+','+Number(r.id)+','+Number(r.remaining)+')">وصول</button>'
+    +'</div>';
+  }).join('');
+}
+
+// ── بدهی فروشگاه‌ها ──
+async function loadDebts(){
+  const only = el('f-only') ? el('f-only').value : 'debtors';
+  el('filters').innerHTML =
+    '<select id="f-only" class="form-input" style="width:auto;display:inline-block;" onchange="loadDebts()">'
+    + '<option value="debtors"'+(only==='debtors'?' selected':'')+'>فقط بدهکارها</option>'
+    + '<option value=""'+(only===''?' selected':'')+'>همهٔ فروشگاه‌ها</option></select>';
+
+  const d = await api('/settlements/debts'+(only?'?only=debtors':''));
+  if(!d?.success){ el('body').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>'; return; }
+
+  el('sum').innerHTML = box(N(d.count),'فروشگاه','#3B82F6') + box(N(d.total_debt),'مجموع بدهی (T)','#EF4444');
+
+  if(!d.stores.length){ el('body').innerHTML='<div style="padding:44px;text-align:center;color:var(--muted);">فروشگاه بدهکاری نیست.</div>'; return; }
+
+  el('body').innerHTML = d.stores.map((r,i)=>{
+    const debt=Number(r.debt);
+    return '<div class="st-row">'
+      +'<span class="st-idx">'+(i+1)+'</span>'
+      +'<div class="st-nm"><b>'+E(r.name)+'</b><small>'
+        +(r.owner_name?E(r.owner_name)+' · ':'')+(r.phone?E(r.phone)+' · ':'')
+        +'فاکتور '+N(r.invoiced)+' · وصولی '+N(r.collected)
+        +(r.oldest_due?' · قدیمی‌ترین سررسید '+E(r.oldest_due):'')
+      +'</small></div>'
+      +'<div class="st-amt '+(debt>0?'owe':'ok')+'"><b>'+N(debt)+'</b><small>'+(debt>0?'بدهکار':(debt<0?'بستانکار':'تسویه'))+'</small></div>'
+      +'<button class="btn btn-ghost btn-sm no-print" onclick="openPay('+Number(r.id)+')">وصول</button>'
+    +'</div>';
+  }).join('');
+}
+
+// ── چک‌ها ──
+async function loadChecks(){
+  const st = el('f-cs') ? el('f-cs').value : 'pending';
+  el('filters').innerHTML =
+    '<select id="f-cs" class="form-input" style="width:auto;display:inline-block;" onchange="loadChecks()">'
+    + [['pending','در جریان'],['cleared','وصول‌شده'],['bounced','برگشتی'],['all','همه']]
+        .map(o=>'<option value="'+o[0]+'"'+(o[0]===st?' selected':'')+'>'+o[1]+'</option>').join('')
+    + '</select>';
+
+  const d = await api('/settlements/checks?status='+encodeURIComponent(st));
+  if(!d?.success){ el('body').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>'; return; }
+
+  el('sum').innerHTML = box(N(d.count),'چک','#A855F7') + box(N(d.total),'مجموع مبلغ (T)','#10B981');
+  if(!d.checks.length){ el('body').innerHTML='<div style="padding:44px;text-align:center;color:var(--muted);">چکی در این وضعیت نیست.</div>'; return; }
+
+  el('body').innerHTML = d.checks.map((r,i)=>{
+    const dl=r.days_left===null?null:Number(r.days_left);
+    const lbl={pending:'در جریان',cleared:'وصول‌شده',bounced:'برگشتی'}[r.check_status]||'';
+    return '<div class="st-row">'
+      +'<span class="st-idx">'+(i+1)+'</span>'
+      +'<div class="st-nm"><b>'+E(r.store_name)+'</b><small>'
+        +'چک '+E(r.check_number||'—')+(r.check_bank?' · '+E(r.check_bank):'')
+        +' · سررسید '+E(r.check_date||'—')
+        +(dl!==null&&r.check_status==='pending'?(dl<0?' · '+Math.abs(dl)+' روز گذشته':' · '+dl+' روز مانده'):'')
+        +(r.order_no?' · '+E(r.order_no):'')
+      +'</small></div>'
+      +'<span class="st-tag t-check">'+lbl+'</span>'
+      +'<div class="st-amt"><b>'+N(r.amount)+'</b></div>'
+      +(r.check_status==='pending'
+        ? '<div style="display:flex;gap:6px;" class="no-print">'
+          +'<button class="btn btn-ghost btn-sm" onclick="setChk('+Number(r.id)+",'cleared')\">وصول شد</button>"
+          +'<button class="btn btn-ghost btn-sm" onclick="setChk('+Number(r.id)+",'bounced')\">برگشت</button>"
+          +'</div>' : '')
+    +'</div>';
+  }).join('');
+}
+
+async function setChk(id,st){
+  if(st==='bounced' && !confirm('چک برگشتی ثبت شود؟\n\nمبلغ آن از وصولی کسر و به بدهی فروشگاه اضافه می‌شود.')) return;
+  const d=await api('/settlements/'+id+'/check','PUT',{check_status:st});
+  if(!d?.success){ showToast(d?.error||'تغییر نشد','error'); return; }
+  showToast(d.message||'ثبت شد'); loadChecks();
+}
+
+// ── وصولی‌های ثبت‌شده ──
+async function loadList(){
+  const d = await api('/settlements');
+  if(!d?.success){ el('body').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>'; return; }
+  el('sum').innerHTML = box(N(d.count),'وصولی','#3B82F6') + box(N(d.total),'مجموع (T)','#10B981');
+  if(!d.items.length){ el('body').innerHTML='<div style="padding:44px;text-align:center;color:var(--muted);">وصولی ثبت نشده است.</div>'; return; }
+
+  const ML={cash:'نقدی',card:'کارتخوان',transfer:'حواله',check:'چک',credit_note:'مرجوعی'};
+  el('body').innerHTML = d.items.map((r,i)=>{
+    const dead = r.method==='check' && r.check_status==='bounced';
+    return '<div class="st-row"'+(dead?' style="opacity:.55;"':'')+'>'
+      +'<span class="st-idx">'+(i+1)+'</span>'
+      +'<div class="st-nm"><b>'+E(r.store_name)+'</b><small>'
+        +E(r.paid_at)+' · '+(ML[r.method]||E(r.method))
+        +(r.order_no?' · '+E(r.order_no):' · پرداخت کلی')
+        +(r.reference?' · فیش '+E(r.reference):'')
+        +(r.created_by_name?' · ثبت: '+E(r.created_by_name):'')
+        +(dead?' · چک برگشتی، از وصولی کسر شده':'')
+      +'</small></div>'
+      +'<span class="st-tag '+(r.method==='check'?'t-check':'t-cash')+'">'+(ML[r.method]||'')+'</span>'
+      +'<div class="st-amt"><b>'+N(r.amount)+'</b></div>'
+    +'</div>';
+  }).join('');
+}
+
+// ── ثبت وصولی ──
+function pickM(m){
+  curM=m;
+  document.querySelectorAll('.pk').forEach(x=>x.classList.toggle('on',x.dataset.m===m));
+  el('chk-fields').style.display = m==='check' ? 'block' : 'none';
+  el('pay-neg').style.display    = m==='credit_note' ? 'block' : 'none';
+}
+
+async function openPay(storeId, orderId, amount){
+  el('pay-alert').style.display='none';
+  el('pay-amount').value = amount ? Number(amount).toLocaleString('en-US') : '';
+  el('pay-date').value = new Date().toISOString().split('T')[0];
+  el('pay-cnum').value=''; el('pay-cdate').value=''; el('pay-cbank').value='';
+  el('pay-ref').value=''; el('pay-note').value='';
+  pickM('cash');
+
+  if(!STORES.length){
+    const d=await api('/settlements/debts');
+    STORES = d?.success ? d.stores : [];
+  }
+  el('pay-store').innerHTML = STORES.map(s=>
+    '<option value="'+Number(s.id)+'">'+E(s.name)+(Number(s.debt)>0?' — بدهی '+N(s.debt):'')+'</option>').join('');
+  if(storeId) el('pay-store').value=String(storeId);
+
+  await loadStoreOrders(orderId);
+  openModal('modal-pay');
+}
+
+async function loadStoreOrders(preselect){
+  const sid=Number(el('pay-store').value)||0;
+  el('pay-order').innerHTML='<option value="">پرداخت کلی</option>';
+  el('pay-debt').textContent='';
+  if(!sid) return;
+  const d=await api('/settlements/store/'+sid);
+  if(!d?.success) return;
+  el('pay-debt').textContent = 'بدهی فعلی: '+N(d.debt)+' تومان';
+  const open=(d.orders||[]).filter(o=>Number(o.remaining)>0);
+  el('pay-order').innerHTML='<option value="">پرداخت کلی</option>'
+    + open.map(o=>'<option value="'+Number(o.id)+'">'+E(o.order_no)+' — مانده '+N(o.remaining)+'</option>').join('');
+  if(preselect) el('pay-order').value=String(preselect);
+}
+
+async function savePay(){
+  const sid=Number(el('pay-store').value)||0;
+  let amt=numOf('pay-amount');
+  if(!sid){ showAlert('pay-alert','فروشگاه را انتخاب کنید'); return; }
+  if(!amt){ showAlert('pay-alert','مبلغ را وارد کنید'); return; }
+  if(curM==='check'){
+    if(!el('pay-cnum').value.trim()){ showAlert('pay-alert','شمارهٔ چک الزامی است'); return; }
+    if(!el('pay-cdate').value){ showAlert('pay-alert','سررسید چک الزامی است'); return; }
+  }
+  // مرجوعی از بدهی کم می‌کند، پس منفی ذخیره می‌شود
+  if(curM==='credit_note') amt = -Math.abs(amt);
+
+  const btn=el('pay-save'); btn.disabled=true; btn.textContent='در حال ثبت…';
+  const d=await api('/settlements','POST',{
+    store_id:sid,
+    order_id:Number(el('pay-order').value)||0,
+    amount:amt, method:curM, paid_at:el('pay-date').value,
+    check_number:el('pay-cnum').value.trim(),
+    check_date:el('pay-cdate').value,
+    check_bank:el('pay-cbank').value.trim(),
+    reference:el('pay-ref').value.trim(),
+    note:el('pay-note').value.trim()
+  });
+  btn.disabled=false; btn.textContent='ثبت وصولی';
+
+  if(!d?.success){ showAlert('pay-alert', d?.error||'ثبت نشد'); return; }
+  closeModal('modal-pay');
+  showToast(d.data?.duplicate ? 'این وصولی قبلاً ثبت شده بود'
+    : 'وصولی ثبت شد — بدهی جدید: '+N(d.debt)+' تومان');
+  STORES=[];   // بدهی‌ها عوض شد، دوباره خوانده شود
+  load();
+}
+
+load();
+</script>
+</body>
+</html>

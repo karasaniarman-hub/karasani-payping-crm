@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F5820A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CRM Karasani</title>
+<link rel="manifest" href="/visitor/manifest.json">
+<link rel="apple-touch-icon" href="/visitor/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/visitor/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="کاراسانی">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.css">
+<script src="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.js"></script>
+<script src="/assets/map-tiles.js"></script>
+<link rel="stylesheet" href="/visitor/style.css?v=1787025323">
+<style>
+/* kcrm-login-brand-v1 — رنگ‌بندی ناحیهٔ ورود: سبز غالب، نارنجی فقط تأکید */
+.login-card .btn-primary{
+  background:#10B981 !important;
+  border-color:#10B981 !important;
+  color:var(--fg) !important;
+  box-shadow:0 6px 20px rgba(16,185,129,.28) !important;
+}
+.login-card .btn-primary:hover:not(:disabled){background:#0D9668 !important;}
+.login-card .btn-primary:disabled{opacity:.62;}
+.login-card .form-input:focus{
+  border-color:#10B981 !important;
+  box-shadow:0 0 0 3px rgba(16,185,129,.16) !important;
+}
+.login-card .form-label{color:var(--sub);}
+.login-card #l-resend{color:#10B981 !important;}
+.login-card .btn-ghost{
+  background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--muted);
+}
+.login-card .btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.22);}
+</style>
+<!-- theme-all-v1 -->
+<!-- header-buttons-v1 -->
+<!-- gallery-v1 -->
+</head>
+<body>
+<div id="app">
+
+<!-- ════ LOGIN ════ -->
+<div class="screen active" id="s-login">
+  <div class="login-wrap">
+    <div class="login-orb" style="width:320px;height:320px;background:radial-gradient(circle,rgba(16,185,129,0.20),transparent 70%);top:-100px;right:-80px;"></div>
+    <div class="login-orb" style="width:200px;height:200px;background:radial-gradient(circle,rgba(245,130,10,0.07),transparent 70%);bottom:-60px;left:-50px;"></div>
+
+    <div class="login-card scale-in">
+      <!-- Logo — kcrm-login-brand-v1 -->
+      <div style="text-align:center;margin-bottom:26px;">
+        <img id="visitor-login-brand-logo" src="/assets/img/logo-full-light.png" alt="کاراسانی"
+             style="width:100%;max-width:196px;height:auto;margin:0 auto 16px;display:block;
+                    object-fit:contain;">
+        <div style="font-size:21px;font-weight:900;color:var(--text);margin-bottom:5px;">خوش آمدید</div>
+        <div style="font-size:12px;color:var(--muted);">اپلیکیشن ویزیتور فروش</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="alert alert-error" id="l-alert" style="display:none;"></div>
+
+      <!-- kcrm-otp-login-v1 -->
+      <div id="lg-step1">
+        <div class="form-group fade">
+          <label class="form-label">شماره موبایل</label>
+          <input type="tel" id="l-phone" class="form-input" inputmode="numeric" maxlength="11"
+                 placeholder="09xxxxxxxxx" autocomplete="tel"
+                 style="font-size:17px;direction:ltr;text-align:left;letter-spacing:1px;"
+                 onkeydown="if(event.key==='Enter')requestOtp()">
+        </div>
+        <button class="btn btn-primary btn-lg fade-3" id="l-btn" onclick="requestOtp()">
+          دریافت کد ورود ←
+        </button>
+      </div>
+
+      <div id="lg-step2" style="display:none;">
+        <div class="form-group fade">
+          <label class="form-label">کد پیامک‌شده</label>
+          <input type="tel" id="l-code" class="form-input" inputmode="numeric" maxlength="6"
+                 placeholder="------" autocomplete="one-time-code"
+                 style="font-size:21px;direction:ltr;text-align:center;letter-spacing:10px;"
+                 onkeydown="if(event.key==='Enter')verifyOtp()">
+        </div>
+        <button class="btn btn-primary btn-lg fade-3" id="l-btn2" onclick="verifyOtp()">
+          ورود به سیستم ←
+        </button>
+        <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:9px;"
+                onclick="backToPhone()">تغییر شماره</button>
+        <div style="text-align:center;margin-top:12px;font-size:11.5px;color:var(--muted);">
+          <span id="l-timer"></span>
+          <a href="#" id="l-resend" style="color:var(--orange);display:none;"
+             onclick="event.preventDefault();requestOtp()">ارسال دوباره کد</a>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:18px;font-size:10px;color:var(--d12);line-height:1.8;">
+        آینده نگاران کاراسانی<br>karasanicrm.ir
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MAIN ════ -->
+<div class="screen" id="s-main">
+
+  <!-- Topbar -->
+  <div class="topbar" id="main-topbar">
+    <div style="flex:1;">
+      <div class="topbar-sub" id="biz-name">KARASANI CRM</div>
+      <div class="topbar-title" id="user-greet">سلام <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div id="gps-dot" style="width:8px;height:8px;border-radius:50%;background:var(--muted);" title="GPS"></div>
+      <span class="badge badge-green"><span class="dot blink"></span>آنلاین</span>
+    </div>
+  </div>
+
+  <!-- Tab contents -->
+  <div style="flex:1;overflow:hidden;position:relative;">
+
+    <!-- ── HOME ── -->
+    <div id="tab-home" class="fg-home" style="display:flex;">
+      <div class="fg-scroll-top">
+        <!-- Header -->
+        <div class="fg-header">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="fg-pavatar" id="fg-avatar">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:700;line-height:1.3;color:var(--fg);" id="fg-greet">—</div>
+              <div style="font-size:12px;color:#10B981;">موفق باشی</div>
+            </div>
+          </div>
+          <!-- header-buttons-v1 -->
+          <div style="display:flex;align-items:center;gap:6px;">
+
+            <button class="thm-btn" onclick="thmToggle()" title="تغییر تم"
+                    style="background:none;border:none;padding:0;width:32px;height:32px;
+                           display:flex;align-items:center;justify-content:center;
+                           color:var(--sub);cursor:pointer;flex-shrink:0;"></button>
+
+            <button id="vt-bell" onclick="vtOpen()" title="تیکت‌ها"
+                    style="position:relative;background:none;border:none;padding:0;
+                           width:32px;height:32px;display:flex;align-items:center;
+                           justify-content:center;color:var(--sub);cursor:pointer;flex-shrink:0;">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+              </svg>
+              <span id="vt-badge" style="display:none;position:absolute;top:-2px;right:-2px;
+                    min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+                    background:var(--red);color:#fff;font-size:10px;font-weight:800;
+                    line-height:16px;text-align:center;">0</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Balance -->
+        <div class="fg-balance">
+          <div style="font-size:13px;font-weight:700;color:#10B981;margin-bottom:8px;text-align:left;">فروش امروز</div>
+          <div style="font-size:33px;font-weight:800;letter-spacing:-0.5px;line-height:1;margin-bottom:14px;direction:ltr;text-align:left;color:var(--fg);"><span id="k-sales">0</span><span style="margin-left:8px;">T</span></div>
+          <div style="font-size:13px;color:#F97316;margin-bottom:14px;"><span id="k-orders">0</span> سفارش امروز · <span id="k-visits">0</span> بازدید<span class="fg-hidden" id="k-conv"></span><span class="fg-hidden" id="k-visits-sub"></span></div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+            <button class="fg-action" onclick="navTo('map')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>مسیر</span></button>
+            <button class="fg-action" onclick="openGallery()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>محصول</span></button>
+            <button class="fg-action" onclick="showSheet('sheet-visit-report');loadVisitReport()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>بازدید</span></button>
+            <button class="fg-action" onclick="openCatalog()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg><span>سفارش</span></button>
+          </div>
+        </div>
+
+        <!-- Goal -->
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <div style="font-size:12px;color:var(--fg);margin-bottom:3px;">پیشرفت بازدید</div>
+            <div style="font-size:19px;font-weight:700;direction:ltr;text-align:right;color:var(--fg);"><span id="visit-count">0/20</span></div>
+          </div>
+          <div style="text-align:left;">
+            <div style="font-size:12px;color:var(--fg);margin-bottom:3px;">هدف ماه</div>
+            <div style="font-size:19px;font-weight:700;direction:ltr;" id="visit-pct-wrap"><span id="visit-pct" style="color:#EF4444;">0%</span></div>
+          </div>
+        </div>
+        <div style="position:relative;height:8px;background:var(--d11);border-radius:99px;overflow:hidden;margin-bottom:14px;">
+          <div id="visit-progress" style="position:absolute;right:0;top:0;height:100%;width:0%;border-radius:99px;background:linear-gradient(to left,#F97316,#FFB347);"></div>
+        </div>
+
+        <!-- AI tip -->
+        <div id="ai-tip" style="display:none;margin-bottom:22px;padding:14px;border-radius:16px;background:linear-gradient(135deg,var(--d7),var(--d10));box-shadow:0 4px 16px rgba(0,0,0,0.5);">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <div style="width:32px;height:32px;background:#F97316;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--fg);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></div>
+            <div><div style="font-size:11px;color:#F97316;font-weight:700;margin-bottom:4px;">پیشنهاد هوشمند</div><div style="font-size:13px;color:#d1d5db;line-height:1.7;" id="ai-tip-text"></div></div>
+          </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div style="font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;color:var(--fg);margin-bottom:12px;">ویزیتورهای برتر ماه</div>
+        <div id="home-leaderboard" style="display:flex;align-items:flex-start;justify-content:center;gap:26px;margin-bottom:12px;"></div>
+      </div>
+
+      <!-- Orders (scrollable) -->
+      <div class="fg-orders-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-shrink:0;">
+          <span style="font-size:16px;font-weight:700;color:var(--fg);">آخرین سفارشات</span>
+          <span style="font-size:11px;color:var(--fg);" id="home-orders-count"></span>
+        </div>
+        <div id="home-visits" class="fg-orders-list"><div class="spinner"></div></div>
+      </div>
+
+      <!-- home-stats-v1 -->
+      <div class="hs-section">
+        <div class="hs-title">خلاصه عملکرد</div>
+        <div class="hs-grid">
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(16,185,129,0.12);color:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div><div class="hs-val" id="hs-sales">—</div><div class="hs-lbl">مجموع فروش</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(16,185,129,0.12);color:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></div><div class="hs-val" id="hs-orders">—</div><div class="hs-lbl">تعداد سفارش</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(16,185,129,0.12);color:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="hs-val" id="hs-visits">—</div><div class="hs-lbl">تعداد بازدید</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(16,185,129,0.12);color:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div><div class="hs-val" id="hs-conv">—</div><div class="hs-lbl">نرخ تبدیل</div></div>
+        </div>
+      </div>
+      <div class="hs-section hs-last">
+        <div class="hs-title">وضعیت فعالیت</div>
+        <div class="hs-grid">
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(16,185,129,0.12);color:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="hs-val" id="ha-success">—</div><div class="hs-lbl">بازدید موفق</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(249,115,22,0.12);color:#F97316;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="hs-val" id="ha-pending">—</div><div class="hs-lbl">در انتظار</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(59,130,246,0.12);color:#3B82F6;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div class="hs-val" id="ha-distance">—</div><div class="hs-lbl">مسافت طی شده</div></div>
+          <div class="hs-card"><div class="hs-ico" style="background:rgba(168,85,247,0.12);color:#A855F7;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="hs-val" id="ha-days">—</div><div class="hs-lbl">روزهای فعالیت</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-visit" class="tab-content content content-pad" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="sec-title" style="margin-bottom:0;">انتخاب فروشگاه</div><button onclick="addNewStore()" class="btn btn-ghost btn-sm" style="width:auto;padding:7px 14px;font-size:12px;">+ فروشگاه جدید</button></div>
+      <div style="position:relative;margin-bottom:12px;">
+        <input type="text" class="form-input" id="store-search" placeholder="جستجوی نام یا منطقه..." oninput="searchStores()" style="padding-right:14px;">
+      </div>
+      <div id="store-list"><div class="spinner"></div></div>
+    </div>
+
+    <!-- ── ORDERS ── -->
+    <div id="tab-orders" class="tab-content content content-pad" style="display:none;">
+      <div class="highlight" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">مجموع فروش من</div>
+          <div style="font-size:24px;font-weight:900;color:var(--orange);" id="my-orders-total">—</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">تعداد سفارش</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);" id="my-orders-count">—</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tab-ord-all" onclick="filterMyOrders('all')">همه</button>
+        <button class="tab" id="tab-ord-confirmed" onclick="filterMyOrders('confirmed')">تأیید شده</button>
+        <button class="tab" id="tab-ord-draft" onclick="filterMyOrders('draft')">در انتظار</button>
+      </div>
+      <div id="my-orders-list"><div class="spinner"></div></div>
+    </div>
+
+    <!-- ── AI ── -->
+    <div id="tab-ai" class="tab-content" style="display:none;flex-direction:column;height:100%;">
+      <div style="padding:10px 14px 6px;background:var(--surface);border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--orange),#e07000);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div>
+          <div>
+            <div style="font-size:13px;font-weight:800;color:var(--text);">دستیار فروش هوشمند</div>
+            <div style="display:flex;align-items:center;gap:4px;"><span class="dot blink" style="color:#22C55E;"></span><span style="font-size:10px;color:#22C55E;">آنلاین · Karasani AI</span></div>
+          </div>
+        </div>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="quickAsk('چطور مذاکره رو شروع کنم؟')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> شروع مذاکره</button>
+          <button class="quick-btn" onclick="quickAsk('گفت قیمتش گرونه چیکار کنم؟')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> اعتراض قیمت</button>
+          <button class="quick-btn" onclick="quickAsk('از رقیب می‌خرم گفت')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg> رقیب</button>
+          <button class="quick-btn" onclick="quickAsk('چطور سفارش رو ببندم؟')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> بستن فروش</button>
+          <button class="quick-btn" onclick="quickAsk('فعلاً جا ندارم گفت')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg> بهانه جا</button>
+        </div>
+      </div>
+      <div id="ai-msgs" style="flex:1;overflow-y:auto;padding:14px 14px 0;display:flex;flex-direction:column;"></div>
+      <div style="padding:10px 12px;padding-bottom:calc(76px + var(--safe-bottom));border-top:1px solid var(--border);display:flex;gap:8px;background:var(--surface);">
+        <input type="text" id="ai-input" class="form-input" placeholder="سوالت را بنویس..." style="flex:1;border-radius:20px;padding:11px 16px;" onkeydown="if(event.key==='Enter')sendAI()">
+        <button onclick="sendAI()" id="ai-send" style="background:var(--orange);border:none;border-radius:50%;width:44px;height:44px;color:var(--d0);font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(245,130,10,0.4);">↑</button>
+      </div>
+    </div>
+
+    <!-- ── PROFILE ── -->
+    <div id="tab-me" class="tab-content content content-pad" style="display:none;">
+      <!-- Header card -->
+      <div class="card" style="text-align:center;padding:24px 16px;margin-bottom:14px;position:relative;overflow:hidden;">
+        <div style="position:absolute;inset:0;background:linear-gradient(135deg,var(--orange-dim),transparent);pointer-events:none;"></div>
+        <div id="prof-avatar" class="avatar avatar-lg" style="margin:0 auto 12px;">V</div>
+        <div style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:3px;" id="prof-name">—</div>
+        <div style="font-size:12px;color:var(--orange);margin-bottom:12px;" id="prof-username">—</div>
+        <div style="display:flex;justify-content:center;gap:8px;">
+          <span class="badge badge-orange" id="prof-role">ویزیتور</span>
+          <span class="badge badge-blue" id="prof-company">—</span>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div style="display:flex;gap:10px;margin-bottom:14px;" id="prof-stats">
+        <div class="prof-stat fade"><div class="val" id="ps-visits">—</div><div class="lbl">بازدید ماه</div></div>
+        <div class="prof-stat fade-2"><div class="val" id="ps-orders">—</div><div class="lbl">سفارش ماه</div></div>
+        <div class="prof-stat fade-3"><div class="val" id="ps-conv">—</div><div class="lbl">نرخ تبدیل</div></div>
+      </div>
+
+      <!-- License -->
+      <div class="card fade">
+        <div class="sec-title">اطلاعات اشتراک</div>
+        <div class="list-item">
+          <span style="font-size:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);font-weight:600;">وضعیت اشتراک</div></div>
+          <span class="badge badge-green">فعال</span>
+        </div>
+        <div class="list-item">
+          <span style="font-size:20px;">⏰</span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);font-weight:600;">زمان باقیمانده</div></div>
+          <span style="font-size:13px;font-weight:700;" id="prof-license">—</span>
+        </div>
+        <div class="list-item">
+          <span style="font-size:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></svg></span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);font-weight:600;">شرکت</div></div>
+          <span style="font-size:12px;color:var(--muted);" id="prof-comp">—</span>
+        </div>
+      </div>
+
+      <!-- App info -->
+      <div class="card fade-2">
+        <div class="sec-title">درباره اپ</div>
+        <div class="list-item">
+          <span style="font-size:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);">نسخه اپ</div></div>
+          <span style="font-size:12px;color:var(--muted);">v1.0.0</span>
+        </div>
+        <div class="list-item">
+          <span style="font-size:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg></span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);">وب‌سایت</div></div>
+          <span style="font-size:12px;color:var(--orange);">karasanicrm.ir</span>
+        </div>
+        <div class="list-item" style="border:none;">
+          <span style="font-size:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>‍<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="2" y1="21" x2="22" y2="21"/></svg></span>
+          <div style="flex:1;"><div style="font-size:13px;color:var(--text);">توسعه‌دهنده</div></div>
+          <span style="font-size:12px;color:var(--muted);">آرمان ایرانمهر</span>
+        </div>
+      </div>
+
+      <button class="btn btn-danger fade-3" onclick="doLogout()" style="margin-top:4px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5.562 20.2A1 1 0 0 1 5 19.28V4.72a1 1 0 0 1 .758-.97l6-1.5A1 1 0 0 1 13 3.28Z"/></svg> خروج از حساب
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Bottom Nav (Figma floating) -->
+  <div class="fg-bottomnav">
+    <div class="fg-nav-btn active" data-tab="home" onclick="navTo('home')" title="خانه">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <!-- ═══ visitor-stores-tab-v1 ═══
+         صفحهٔ tab-visit از قبل ساخته شده بود و navTo هم آن را
+         می‌شناخت، ولی هیچ دکمه‌ای به آن نمی‌رفت. -->
+    <div class="fg-nav-btn" data-tab="visit" onclick="navTo('visit')" title="فروشگاه‌ها">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5.5a1 1 0 0 0-1-.5h-13a1 1 0 0 0-1 .5z"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg>
+    </div>
+    <div class="fg-nav-btn" data-tab="ai" onclick="navTo('ai')" title="دستیار">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+    </div>
+    <div class="fg-nav-btn" data-tab="orders" onclick="navTo('orders')" title="سفارشات">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+    </div>
+    <div class="fg-nav-btn" data-tab="me" onclick="navTo('me')" title="من">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <div class="fg-nav-btn fg-nav-logout" onclick="doLogout()" title="خروج">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+    </div>
+  </div>
+</div>
+
+<div id="tab-map" class="tab-content" style="display:none;flex-direction:column;height:100%;position:relative;padding-bottom:calc(64px + var(--safe-bottom));box-sizing:border-box;">
+  <!-- Toolbar -->
+  <div style="padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <div style="font-size:14px;font-weight:700;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg> نقشه فروشگاه‌ها</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="map-store-count" style="font-size:11px;color:var(--muted);"></span>
+      <button id="map-route-btn" onclick="startRouting()" class="btn btn-primary btn-sm" style="display:none;width:auto;padding:6px 14px;font-size:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> مسیریابی</button>
+      <button onclick="clearMapSelection()" id="map-clear-btn" class="btn btn-ghost btn-sm" style="display:none;width:auto;padding:6px 12px;font-size:12px;">✕ لغو انتخاب</button>
+    </div>
+  </div>
+  <!-- Map container (map-frame-v1) -->
+  <div class="map-frame">
+    <div id="map-container" style="width:100%;height:100%;"></div>
+  </div>
+  <!-- route-week-v1 -->
+  <div class="route-panel" id="route-panel">
+    <div class="route-week" id="route-week"></div>
+    <div class="route-daylist" id="route-daylist"></div>
+  </div>
+  <!-- Selected stores bar -->
+  <div id="map-selected-bar" style="display:none;padding:10px 14px;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0;">
+    <div style="font-size:12px;color:var(--orange);font-weight:700;margin-bottom:6px;" id="map-selected-label"></div>
+    <div id="map-selected-list" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
+</div>
+
+<!-- ════ SHEET: Visit ════ -->
+<div class="sheet-bg" id="sheet-visit">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="width:40px;height:40px;background:var(--orange-dim);border:1px solid var(--orange-border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M3 9h18l-1-5H4L3 9z"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg></div>
+      <div>
+        <div style="font-size:16px;font-weight:900;color:var(--text);" id="visit-store-name"></div>
+        <div style="font-size:12px;color:var(--muted);" id="visit-store-area"></div>
+      </div>
+    </div>
+    <div id="gps-status" class="gps-loading">
+      <span class="spin" style="display:inline-block;width:14px;height:14px;border:2px solid rgba(245,130,10,0.3);border-top-color:var(--orange);border-radius:50%;flex-shrink:0;"></span>
+      <div style="font-size:12px;color:var(--orange);">در حال دریافت موقعیت GPS...</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">نوع بازدید</label>
+      <select id="visit-type" class="form-input">
+        <option value="sale"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> فروش</option>
+        <option value="marketing"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> فروش</option>
+        <option value="collection"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg> وصول مطالبات</option>
+        <option value="other"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg> سایر</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">یادداشت (اختیاری)</label>
+      <textarea id="visit-note" class="form-input" rows="2" placeholder="نکات مهم این بازدید..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-neutral" onclick="hideSheet('sheet-store-info')"><span style="font-size:16px;">←</span> بازگشت به لیست</button>
+      <button class="btn btn-primary" onclick="startVisit()" style="flex:2;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> شروع بازدید ←</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SHEET: Order (Full Screen Catalog) ════ -->
+<div class="sheet-bg" id="sheet-order" style="align-items:stretch;">
+  <div style="background:var(--surface);width:100%;height:100%;display:flex;flex-direction:column;position:relative;">
+
+    <!-- Header (Figma) -->
+    <div style="padding:24px 22px 0;flex-shrink:0;background:transparent;">
+      <span id="order-store-name" style="display:none;"></span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <button onclick="switchOrderTab('cart')" style="width:44px;height:44px;border-radius:50%;border:none;position:relative;background:linear-gradient(135deg,#3a3a3a,var(--d11));box-shadow:0 4px 12px rgba(0,0,0,0.5),inset 0 1px 0 var(--l5);color:#d1d5db;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span id="cart-badge" style="position:absolute;top:-3px;left:-3px;width:18px;height:18px;border-radius:50%;background:#F97316;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--fg);border:2px solid var(--d1);">0</span>
+        </button>
+        <div style="text-align:right;">
+          <div style="font-size:18px;font-weight:700;color:var(--fg);">گالری محصولات</div>
+          <div style="font-size:12px;color:#9ca3af;"><span id="prod-count">0</span> محصول</div>
+        </div>
+      </div>
+      <!-- Goal bar (ثابت فعلاً) -->
+      <div style="border-radius:16px;padding:13px 16px;margin-bottom:16px;background:linear-gradient(135deg,var(--d8),var(--d11));box-shadow:0 4px 16px rgba(0,0,0,0.4),inset 0 1px 0 var(--l5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:12px;color:#9ca3af;">تا هدف ماهانه</span>
+          <span style="font-size:14px;font-weight:700;color:#F97316;direction:ltr;">8,300,000 <span style="font-size:11px;">T</span></span>
+        </div>
+        <div style="position:relative;height:6px;background:var(--d12);border-radius:99px;overflow:hidden;">
+          <div style="position:absolute;right:0;top:0;height:100%;width:63%;border-radius:99px;background:linear-gradient(to left,#10B981,#34d399);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category tabs -->
+    <div id="cat-tabs" style="display:flex;gap:8px;overflow-x:auto;padding:0 22px 8px;background:transparent;flex-shrink:0;">
+      <button class="cat-tab active" onclick="filterByCat('')" id="cat-all">همه</button>
+    </div>
+
+    <!-- Search (Figma) -->
+    <div style="padding:0 22px 16px;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:var(--d7);box-shadow:0 4px 12px rgba(0,0,0,0.4),inset 0 1px 0 var(--l5);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="product-search" placeholder="جستجو محصول..." oninput="filterProducts()" dir="rtl" style="flex:1;background:transparent;border:none;outline:none;color:var(--fg);font-size:13px;font-family:inherit;text-align:right;">
+      </div>
+    </div>
+
+    <!-- Products tab -->
+    <div id="order-products-tab" style="flex:1;overflow-y:auto;padding:12px 14px 100px;">
+      <div id="product-list"></div>
+    </div>
+    <!-- Bottom Nav (Figma) داخل صفحه سفارش -->
+    <div class="fg-bottomnav"  id="order-bottomnav">
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-order');navTo('home')" title="خانه">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-order');navTo('ai')" title="دستیار">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+      </div>
+      <div class="fg-nav-btn active" title="سفارش‌گیری">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+      </div>
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-order');navTo('me')" title="من">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="fg-nav-btn fg-nav-logout" onclick="hideSheet('sheet-order')" title="خروج">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+      </div>
+    </div>
+
+    <!-- Cart tab -->
+    <div id="order-cart-tab" style="display:none;flex:1;overflow-y:auto;padding:16px;">
+      <div style="font-size:15px;font-weight:800;color:var(--fg);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        سبد خرید
+      </div>
+      <div id="cart-items"></div>
+      <div style="background:linear-gradient(135deg,var(--d7),var(--d9));border:1px solid var(--l6);border-radius:16px;padding:16px;margin:14px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:20px;font-weight:900;color:#10B981;direction:ltr;" id="cart-total">0 T</span>
+          <span style="font-size:13px;color:#9ca3af;">جمع کل</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--l6);">
+          <span style="font-size:14px;font-weight:700;color:#F97316;direction:ltr;" id="cart-commission">0 T</span>
+          <span style="font-size:12px;color:var(--dim);">پورسانت شما</span>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">یادداشت سفارش</label>
+        <textarea id="order-note" rows="2" placeholder="یادداشت اختیاری..." style="width:100%;box-sizing:border-box;background:var(--l4);border:1.5px solid var(--l10);border-radius:14px;padding:12px 14px;color:var(--fg);font-size:14px;outline:none;font-family:inherit;resize:none;"></textarea>
+      </div>
+      <button onclick="showPaymentSheet()" id="submit-order-btn" style="width:100%;border:none;border-radius:16px;padding:16px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;color:var(--fg);background:linear-gradient(135deg,#10B981,#0d9668);box-shadow:0 6px 20px rgba(16,185,129,0.4);display:flex;align-items:center;justify-content:center;gap:8px;">
+        ادامه و پرداخت (<span id="cart-count">0</span> قلم)
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+
+
+  </div>
+</div>
+
+</div>
+<script src="/visitor/locations.js?v=1787025323"></script>
+<script src="/visitor/jdate.js?v=1787025323"></script>
+<script src="/visitor/app.js?v=1787025323"></script>
+<!-- نمای تمام‌صفحه محصول -->
+<div class="fg-prod-fullscreen" id="fg-prod-fs">
+  <button class="fg-fs-close" onclick="closeProductView()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>
+  <div class="fg-fs-img" id="fg-fs-img"></div>
+  <div class="fg-fs-body">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:12px;background:rgba(251,191,36,0.12);color:#fbbf24;"><svg width="13" height="13" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span id="fg-fs-rating">4.5</span></div>
+      <span style="font-size:12px;color:var(--dim);"><span id="fg-fs-sold">0</span> فروش</span>
+    </div>
+    <div style="font-size:23px;font-weight:800;margin-bottom:8px;color:var(--fg);" id="fg-fs-name">—</div>
+    <div style="font-size:13px;color:#9ca3af;margin-bottom:20px;" id="fg-fs-meta">—</div>
+    <div style="display:flex;flex-direction:column;gap:11px;margin-bottom:24px;" id="fg-fs-prices"></div>
+    <div style="margin-top:auto;display:flex;align-items:center;justify-content:center;padding-bottom:20px;">
+      <button class="fg-fs-cartbtn" id="fg-fs-cartbtn">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="sheet-visit-report" style="align-items:stretch;">
+  <div style="background:var(--sheet-bg);width:100%;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;">
+    <div style="padding:18px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid var(--l8);">
+      <button onclick="hideSheet('sheet-visit-report')" style="background:none;border:none;color:var(--fg);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;width:36px;height:36px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div style="text-align:right;">
+        <div style="font-size:17px;font-weight:800;color:var(--fg);">گزارش بازدید</div>
+        <div style="font-size:12px;color:var(--dim);">این هفته</div>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:16px 0 110px;">
+      <div class="visit-stats">
+        <div class="visit-stat-card"><div class="visit-stat-number" id="vr-total">0</div><div class="visit-stat-label">کل بازدید</div></div>
+        <div class="visit-stat-card"><div class="visit-stat-number" id="vr-today">0</div><div class="visit-stat-label">امروز</div></div>
+        <div class="visit-stat-card"><div class="visit-stat-number" id="vr-avg">0</div><div class="visit-stat-label">میانگین</div></div>
+      </div>
+
+      <div style="margin:0 16px 16px;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.5);border:0.5px solid var(--l8);position:relative;">
+        <div style="position:absolute;top:10px;right:12px;z-index:500;display:flex;align-items:center;gap:10px;background:rgba(10,10,10,0.75);padding:5px 10px;border-radius:99px;font-size:11px;">
+          <span style="display:flex;align-items:center;gap:4px;color:#22C55E;"><span style="width:8px;height:8px;border-radius:50%;background:#22C55E;"></span>سفارش</span>
+          <span style="display:flex;align-items:center;gap:4px;color:#EF4444;"><span style="width:8px;height:8px;border-radius:50%;background:#EF4444;"></span>بازدید</span>
+        </div>
+        <div id="vr-map" style="width:100%;height:200px;background:var(--d7);"></div>
+      </div>
+      <div class="visit-chart-container">
+        <div class="visit-chart-title">
+          <span>بازدید هفتگی</span>
+          <svg class="visit-chart-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 3v6"/><path d="M15 3v6"/></svg>
+        </div>
+        <div class="visit-chart-bars" id="vr-chart"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 16px 18px;">
+        <span style="font-size:13px;font-weight:700;color:var(--fg);">ثبت فروشگاه</span>
+        <button onclick="hideSheet('sheet-visit-report');addNewStore()" title="ثبت فروشگاه" style="width:56px;height:56px;border-radius:50%;background:#10B981;border:none;color:var(--fg);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(16,185,129,0.45);padding:0;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
+      </div>
+
+      <div class="visit-search">
+        <div class="visit-search-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <span style="flex:1;">جستجوی فروشگاه...</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#10B981;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+      </div>
+
+      <div style="padding:0 16px 10px;text-align:right;">
+        <span style="font-size:15px;font-weight:700;color:var(--fg);">رتبه‌بندی بازدید</span>
+      </div>
+
+      <div class="visit-list" id="vr-list"></div>
+    </div>
+
+    <div class="fg-bottomnav" style="position:absolute;bottom:calc(16px + var(--safe-bottom));left:50%;transform:translateX(-50%);">
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-visit-report');navTo('home')" title="خانه">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div class="fg-nav-btn active" title="بازدید">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-visit-report');navTo('orders')" title="سفارشات">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+      </div>
+      <div class="fg-nav-btn" onclick="hideSheet('sheet-visit-report');navTo('ai')" title="دستیار">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+      </div>
+      <div class="fg-nav-btn fg-nav-logout" onclick="hideSheet('sheet-visit-report')" title="خروج">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/visitor/install-prompt.js?v=1784909372"></script>
+
+<!-- visitor-tickets-v1 -->
+<div class="sheet-bg" id="sheet-tickets" style="align-items:stretch;">
+  <div style="background:var(--sheet-bg);width:100%;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;">
+
+    <div style="padding:18px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid var(--l8);">
+      <button onclick="vtBack()" id="vt-close" style="background:none;border:none;color:var(--fg);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;width:36px;height:36px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div style="text-align:right;">
+        <div style="font-size:17px;font-weight:800;color:var(--fg);" id="vt-title">تیکت‌ها</div>
+        <div style="font-size:12px;color:#6b7280;" id="vt-sub">ارتباط با تیم</div>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:14px 14px 110px;" id="vt-body">
+      <div style="text-align:center;padding:40px;color:#6b7280;font-size:13px;">در حال بارگذاری…</div>
+    </div>
+
+    <div id="vt-foot" style="flex-shrink:0;padding:12px 14px;border-top:1px solid var(--l8);background:var(--l4);">
+      <button class="btn btn-primary" onclick="vtNew()" style="width:100%;">تیکت جدید</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- gallery-v1 — گالری محصولات -->
+<div class="sheet-bg" id="sheet-gallery" style="align-items:stretch;">
+  <div style="background:var(--sheet-bg);width:100%;height:100%;display:flex;
+              flex-direction:column;overflow:hidden;">
+
+    <div style="padding:16px 14px;display:flex;align-items:center;
+                justify-content:space-between;flex-shrink:0;
+                border-bottom:1px solid var(--border);">
+      <button onclick="hideSheet('sheet-gallery')"
+              style="background:none;border:none;color:var(--text);cursor:pointer;
+                     padding:0;width:36px;height:36px;display:flex;
+                     align-items:center;justify-content:center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div style="text-align:right;">
+        <div style="font-size:17px;font-weight:800;color:var(--text);">کاتالوگ محصولات</div>
+        <div style="font-size:12px;color:var(--muted);" id="gl-count">—</div>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;">
+      <div class="gl-top">
+        <div style="position:relative;">
+          <input type="text" class="gl-search" id="gl-q" placeholder="جستجوی محصول..."
+                 oninput="glFilter()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+               style="position:absolute;right:13px;top:12px;color:var(--muted);pointer-events:none;">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <div class="gl-cats" id="gl-cats"></div>
+      </div>
+      <div class="gl-grid" id="gl-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- gallery-v1 — جزئیات محصول -->
+<div class="sheet-bg" id="sheet-gdetail" style="align-items:stretch;">
+  <div style="background:var(--sheet-bg);width:100%;height:100%;display:flex;
+              flex-direction:column;overflow:hidden;">
+
+    <div style="padding:16px 14px;display:flex;align-items:center;
+                justify-content:space-between;flex-shrink:0;
+                border-bottom:1px solid var(--border);">
+      <button onclick="hideSheet('sheet-gdetail')"
+              style="background:none;border:none;color:var(--text);cursor:pointer;
+                     padding:0;width:36px;height:36px;display:flex;
+                     align-items:center;justify-content:center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <div style="font-size:16px;font-weight:800;color:var(--text);" id="gd-title">محصول</div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:16px 16px 100px;" id="gd-body"></div>
+  </div>
+</div>
+
+</body>
+</html>
+<!-- ════ SHEET: Store Info Form (طرح جدید) ════ -->
+
+<!-- ════ SHEET: Payment ════ -->
+<div class="sheet-bg" id="sheet-payment">
+  <div style="background:var(--sheet-bg);border-radius:22px 22px 0 0;width:100%;max-height:92vh;overflow-y:auto;font-family:'Vazirmatn','IRANSans',Tahoma,sans-serif;">
+    <div style="width:36px;height:4px;background:var(--l12);border-radius:2px;margin:14px auto 18px;"></div>
+    <div style="padding:0 18px 24px;">
+
+      <div style="font-size:18px;font-weight:800;color:var(--fg);margin-bottom:4px;">روش پرداخت</div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:18px;">نحوه تسویه این سفارش را انتخاب کنید</div>
+
+      <div style="background:linear-gradient(135deg,var(--d7),var(--d9));border:1px solid var(--l6);border-radius:16px;padding:18px;margin-bottom:20px;text-align:center;">
+        <div style="font-size:12px;color:#9ca3af;margin-bottom:6px;">مبلغ قابل پرداخت</div>
+        <div style="font-size:27px;font-weight:900;color:#10B981;direction:ltr;" id="pay-total">0 T</div>
+        <div style="font-size:12px;color:#F97316;margin-top:6px;direction:ltr;">پورسانت: <span id="pay-commission">0 T</span></div>
+      </div>
+
+      <div style="font-size:13px;color:#9ca3af;font-weight:600;margin-bottom:14px;">روش پرداخت</div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:20px;">
+        <div class="pay-opt" id="pay-cash" onclick="selectPayment('cash')" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;cursor:pointer;">
+          <div class="pay-circle" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--d11),var(--d5));display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(0,0,0,0.55),inset 0 1px 0 var(--l6);transition:all .2s;">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          </div>
+          <span class="pay-label" style="font-size:12px;font-weight:700;">نقدی</span>
+        </div>
+        <div class="pay-opt" id="pay-credit" onclick="selectPayment('credit')" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;cursor:pointer;">
+          <div class="pay-circle" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--d11),var(--d5));display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(0,0,0,0.55),inset 0 1px 0 var(--l6);transition:all .2s;">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <span class="pay-label" style="font-size:12px;font-weight:700;">اعتباری</span>
+        </div>
+        <div class="pay-opt" id="pay-check" onclick="selectPayment('check')" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;cursor:pointer;">
+          <div class="pay-circle" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--d11),var(--d5));display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(0,0,0,0.55),inset 0 1px 0 var(--l6);transition:all .2s;">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
+          </div>
+          <span class="pay-label" style="font-size:12px;font-weight:700;">چک</span>
+        </div>
+        <div class="pay-opt" id="pay-consignment" onclick="selectPayment('consignment')" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;cursor:pointer;">
+          <div class="pay-circle" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--d11),var(--d5));display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgba(0,0,0,0.55),inset 0 1px 0 var(--l6);transition:all .2s;">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <span class="pay-label" style="font-size:12px;font-weight:700;">امانی</span>
+        </div>
+      </div>
+
+      <div id="pay-info-cash" class="pay-fields" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:12px;padding:12px 14px;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+        <span style="font-size:12px;color:#10B981;">پرداخت نقدی — بدون نیاز به اطلاعات اضافه</span>
+      </div>
+
+      <div id="credit-fields" class="pay-fields" style="display:none;margin-bottom:20px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">تاریخ تسویه *</label>
+        <input type="hidden" id="credit-date">
+        <div onclick="openJDatePicker('credit-date','credit-date-disp')" style="background:var(--l4);border:1.5px solid var(--l10);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+          <span id="credit-date-disp" style="font-size:14px;color:#9ca3af;flex:1;">انتخاب تاریخ</span>
+        </div>
+      </div>
+
+      <div id="consignment-fields" class="pay-fields" style="display:none;margin-bottom:20px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">کالا تا چه تاریخی امانت می‌ماند؟ *</label>
+        <input type="hidden" id="consignment-date">
+        <div onclick="openJDatePicker('consignment-date','consignment-date-disp')" style="background:var(--l4);border:1.5px solid var(--l10);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+          <span id="consignment-date-disp" style="font-size:14px;color:#9ca3af;flex:1;">انتخاب تاریخ</span>
+        </div>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px;">تا تاریخ مشخص‌شده، کالا نزد فروشگاه امانت است و سپس تسویه می‌شود.</div>
+      </div>
+
+      <div id="check-fields" class="pay-fields" style="display:none;margin-bottom:20px;">
+        <div style="background:rgba(245,130,10,0.06);border:1px solid rgba(245,130,10,0.2);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+          <span style="font-size:12px;color:#F97316;">پرداخت چک — مشخصات چک هنگام تسویه ثبت می‌شود</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:9px;">روش ارسال مورد نظر مشتری</label>
+        <div id="ship-opts" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <button id="confirm-order-btn" onclick="confirmOrder()" style="width:100%;background:linear-gradient(135deg,#10B981,#0d9668);border:none;border-radius:16px;padding:16px;color:var(--fg);font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 20px rgba(16,185,129,0.4);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        تأیید و ثبت سفارش
+      </button>
+      <button onclick="hideSheet('sheet-payment')" style="width:100%;background:transparent;border:none;border-radius:12px;padding:12px;margin-top:8px;color:var(--dim);font-size:13px;cursor:pointer;font-family:inherit;">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheet-store-info">
+  <div style="background:var(--sheet-bg);border-radius:22px 22px 0 0;padding:0;width:100%;max-height:95vh;overflow-y:auto;font-family:'Vazirmatn','IRANSans',Tahoma,sans-serif;">
+    <div style="width:36px;height:4px;background:var(--l12);border-radius:2px;margin:14px auto 18px;"></div>
+    <div style="padding:0 18px 24px;">
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div style="width:46px;height:46px;background:linear-gradient(135deg,#10B981,#0d9668);border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(16,185,129,0.4);flex-shrink:0;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:var(--fg);" id="sif-is-new">ثبت فروشگاه جدید</div>
+          <div style="font-size:12px;font-weight:700;color:#10B981;" id="sif-store-name"></div>
+        </div>
+      </div>
+
+      <div style="background:rgba(245,130,10,0.08);border:1px solid rgba(245,130,10,0.25);border-radius:12px;padding:10px 13px;margin-bottom:16px;font-size:12px;color:#F97316;" id="sif-missing"></div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">نام فروشگاه *</label>
+        <input type="text" id="sif-name" class="sif-inp" placeholder="سوپرمارکت ستاره">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">صاحب فروشگاه</label>
+          <input type="text" id="sif-owner" class="sif-inp" placeholder="محمد احمدی">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">مسئول خرید *</label>
+          <input type="text" id="sif-buyer" class="sif-inp" placeholder="علی رضایی">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">موبایل مسئول *</label>
+          <input type="tel" id="sif-buyer-phone" class="sif-inp" placeholder="09xxxxxxxxx">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">تلفن فروشگاه</label>
+          <input type="tel" id="sif-phone" class="sif-inp" placeholder="02xxxxxxxx">
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">استان / شهرستان / منطقه *</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <select id="sif-city" class="sif-inp" style="padding:12px 8px;font-size:12px;" onchange="onCityChange('sif-city','sif-county','sif-district')"><option value="">استان</option></select>
+          <select id="sif-county" class="sif-inp" style="padding:12px 8px;font-size:12px;" onchange="onCountyChange('sif-city','sif-county','sif-district')"><option value="">شهرستان</option></select>
+          <select id="sif-district" class="sif-inp" style="padding:12px 8px;font-size:12px;"><option value="">منطقه</option></select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">آدرس کامل *</label>
+        <textarea id="sif-address" class="sif-inp" rows="2" placeholder="تهران، خیابان ..." style="resize:none;"></textarea>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">کد پستی (اختیاری)</label>
+        <input type="text" id="sif-postal" class="sif-inp" placeholder="اختیاری" maxlength="10"><!-- postal-optional-v1 -->
+      </div>
+      <input type="hidden" id="sif-area">
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">لوکیشن فروشگاه *</label>
+        <div id="sif-gps"></div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:7px;">عکس نمای فروشگاه *</label>
+        <input type="file" id="sif-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleImageCapture(this)">
+        <div style="margin-bottom:8px;border-radius:14px;overflow:hidden;display:none;" id="sif-img-preview-wrap">
+          <img id="sif-img-preview" style="width:100%;max-height:160px;object-fit:cover;display:none;border-radius:14px;">
+        </div>
+        <input type="hidden" id="sif-img-data">
+        <button onclick="triggerCamera()" style="width:100%;background:var(--l3);border:1.5px dashed var(--l15);border-radius:14px;padding:18px;color:#9ca3af;font-size:13px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.8"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span id="sif-img-label">عکس بگیر یا از گالری انتخاب کن</span>
+        </button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
+        <button onclick="hideSheet('sheet-store-info')" style="background:var(--l6);border:1px solid var(--l10);border-radius:14px;padding:14px;color:#d1d5db;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          بازگشت
+        </button>
+        <button id="sif-save-btn" onclick="saveStoreInfo()" style="background:linear-gradient(135deg,#10B981,#0d9668);border:none;border-radius:14px;padding:14px;color:var(--fg);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 16px rgba(16,185,129,0.4);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          ذخیره و ادامه
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add new store button in visit tab -->
+<script>
+// Override visit tab to add "new store" button
+const origLoadStoreList = loadStoreList;
+</script>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد تبلیغات</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<script src="/assets/lib/chart.umd.js"></script>
+<style>.kpi-icon svg{width:22px;height:22px;}</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<!-- KPIs -->
+<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l1-4h18l1 4"/><path d="M4 7v13h16V7"/><path d="M9 20v-6h6v6"/></svg></div><div class="kpi-val" id="k-visits">—</div><div class="kpi-label">بازدید امروز</div><div class="kpi-trend trend-up" id="k-visits-t"></div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div><div class="kpi-val" id="k-revenue">—</div><div class="kpi-label">فروش امروز (T)</div><div class="kpi-trend trend-up" id="k-revenue-t"></div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V21H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></div><div class="kpi-val" id="k-orders">—</div><div class="kpi-label">سفارش امروز</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div><div class="kpi-val" id="k-conv">—</div><div class="kpi-label">نرخ تبدیل ماه</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></div><div class="kpi-val" id="k-month">—</div><div class="kpi-label">فروش این ماه (T)</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px;">
+
+<!-- Weekly chart -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg> فروش هفتگی</div>
+        <span class="badge badge-orange">این هفته</span>
+    </div>
+    <canvas id="weekly-chart" height="180"></canvas>
+</div>
+
+<!-- Team performance -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> عملکرد تیم</div>
+        <a href="analytics.html" style="font-size:12px;color:var(--green);">تحلیل کامل ←</a>
+    </div>
+    <div id="team-list"><div class="spinner"></div></div>
+</div>
+
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+<!-- Recent visits -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg> آخرین بازدیدها</div>
+        <a href="visits.html" class="btn btn-ghost btn-sm">همه بازدیدها</a>
+    </div>
+    <div id="visits-list"><div class="spinner"></div></div>
+</div>
+
+<!-- Recent orders -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg> آخرین سفارشات</div>
+        <a href="orders.html" class="btn btn-ghost btn-sm">همه سفارشات</a>
+    </div>
+    <div id="orders-list"><div class="spinner"></div></div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+const color = currentComp?.color || '#10B981';
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد تبلیغات', currentComp?.name||'');
+
+let weeklyChart = null;
+
+async function loadDashboard(){
+    const today = new Date().toISOString().split('T')[0];
+    const month = today.slice(0,7);
+
+    const [dash, visits, orders] = await Promise.all([
+        api(`/analytics/dashboard?date=${today}&month=${month}`),
+        api(`/visits?date=${today}`),
+        api('/orders?date='+today),
+    ]);
+
+    if(dash?.today){
+        document.getElementById('k-visits').textContent  = dash.today.visits;
+        document.getElementById('k-revenue').textContent = formatNum(dash.today.revenue);
+        document.getElementById('k-orders').textContent  = dash.today.orders;
+        document.getElementById('k-month').textContent   = formatNum(dash.month?.revenue||0);
+        document.getElementById('k-conv').textContent    = (dash.month?.conv_rate||0)+'٪';
+    }
+
+    // Weekly chart
+    if(dash?.weekly){
+        const days    = dash.weekly.map(d=>d.day);
+        const revenue = dash.weekly.map(d=>d.revenue);
+        if(weeklyChart) weeklyChart.destroy();
+        weeklyChart = new Chart(document.getElementById('weekly-chart').getContext('2d'),{
+            type:'bar',
+            data:{
+                labels:days,
+                datasets:[{
+                    data:revenue,
+                    backgroundColor:revenue.map((_,i)=>i===revenue.length-1?color:color+'44'),
+                    borderRadius:6, borderSkipped:false,
+                }]
+            },
+            options:{
+                responsive:true,
+                plugins:{legend:{display:false}},
+                scales:{
+                    x:{ticks:{color:'var(--muted)',font:{family:'Tahoma'}},grid:{color:'rgba(255,255,255,0.04)'}},
+                    y:{ticks:{color:'var(--muted)',callback:v=>formatNum(v)+'ت'},grid:{color:'rgba(255,255,255,0.04)'}},
+                }
+            }
+        });
+    }
+
+    // Team list
+    if(dash?.top_visitors){
+        const teamEl = document.getElementById('team-list');
+        teamEl.innerHTML = dash.top_visitors.slice(0,5).map(v=>`
+            <div style="margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        ${avatar(v.full_name,color,'sm')}
+                        <div>
+                            <div style="font-size:12px;font-weight:700;color:var(--text);">${v.full_name}</div>
+                            <div style="font-size:10px;color:var(--muted);">${v.visits} بازدید · ${formatNum(v.revenue)} ت</div>
+                        </div>
+                    </div>
+                    <span style="font-size:13px;font-weight:900;color:${color};">${v.conv_rate}٪</span>
+                </div>
+                <div class="progress"><div class="progress-bar" style="width:${v.conv_rate}%;background:${color};"></div></div>
+            </div>
+        `).join('') || '<div class="empty"><p>هنوز بازدیدی ثبت نشده</p></div>';
+    }
+
+    // Visits list
+    const visitsEl = document.getElementById('visits-list');
+    const vList = visits?.visits?.slice(0,5) || [];
+    visitsEl.innerHTML = vList.length ? vList.map(v=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+            <div style="width:8px;height:8px;border-radius:50%;background:${v.status==='completed'?'#10B981':v.status==='pending'?color:'#EF4444'};flex-shrink:0;"></div>
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.store_name||'—'}</div>
+                <div style="font-size:10px;color:var(--muted);">${v.visitor_name||'—'} · ${v.store_area||''}</div>
+            </div>
+            ${statusBadge(v.status)}
+        </div>
+    `).join('') : '<div class="empty"><p>هنوز بازدیدی ثبت نشده</p></div>';
+
+    // Orders list
+    const ordersEl = document.getElementById('orders-list');
+    const oList = orders?.orders?.slice(0,5) || [];
+    ordersEl.innerHTML = oList.length ? oList.map(o=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--text);">${o.store_name||'—'}</div>
+                <div style="font-size:10px;color:var(--muted);">${o.visitor_name||'—'} · ${o.order_no}</div>
+            </div>
+            <div style="text-align:left;">
+                <div style="font-size:12px;font-weight:700;color:#10B981;">${formatNum(o.final_amount)} ت</div>
+                ${statusBadge(o.status)}
+            </div>
+        </div>
+    `).join('') : '<div class="empty"><p>هنوز سفارشی ثبت نشده</p></div>';
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نتیجه پرداخت | کاراسانی</title>
+<link rel="icon" href="/assets/img/icon-192.png">
+<link rel="stylesheet" href="/assets/site.css">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{ --g:#10B981; --g-d:#0D9668; --o:#F5820A; --r:#EF4444; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:#F7F9FB;color:#0F172A;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;padding:24px;}
+  .box{background:#fff;border:1px solid #E3E9ED;border-radius:20px;padding:38px 30px;
+       width:100%;max-width:520px;text-align:center;box-shadow:0 4px 26px rgba(15,23,42,.06);}
+  .logo{width:100%;max-width:180px;margin:0 auto 26px;display:block;}
+  .icon{width:82px;height:82px;border-radius:50%;margin:0 auto 20px;
+        display:flex;align-items:center;justify-content:center;}
+  h1{font-size:20px;font-weight:800;margin:0 0 10px;}
+  .lead{font-size:14px;color:#475569;line-height:2.1;margin:0 0 22px;}
+  .facts{background:#F8FAFC;border:1px solid #E8EEF2;border-radius:14px;
+         padding:16px;margin-bottom:22px;text-align:right;}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13.5px;}
+  .row+.row{border-top:1px solid #EDF2F5;}
+  .row span{color:#64748B;}
+  .row b{color:#0F172A;font-weight:700;direction:ltr;}
+  .steps[hidden]{display:none!important}
+  .steps{text-align:right;font-size:13px;color:#475569;line-height:2.2;
+         background:rgba(16,185,129,.05);border:1px solid rgba(16,185,129,.16);
+         border-radius:14px;padding:16px;margin-bottom:22px;}
+  .steps b{color:var(--g);}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+       padding:12px 26px;border-radius:12px;font-family:inherit;font-size:14px;
+       font-weight:700;text-decoration:none;cursor:pointer;border:1.5px solid transparent;}
+  .btn-p{background:var(--g);color:#fff;} .btn-p:hover{background:var(--g-d);}
+  .btn-o{background:#fff;color:#475569;border-color:#DDE4E9;} .btn-o:hover{border-color:#B9C4CC;}
+  .note{font-size:11.5px;color:#94A3B8;margin-top:22px;line-height:2;}
+  .note a{color:var(--g);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <img class="logo" src="/assets/img/logo-full.png" alt="کاراسانی">
+
+  <div class="icon" id="ic"></div>
+  <h1 id="ttl">در حال بررسی…</h1>
+  <p class="lead" id="lead"></p>
+
+  <div class="facts" id="facts" hidden>
+    <div class="row" id="r-ref"  hidden><span>شماره پیگیری</span><b id="v-ref">—</b></div>
+    <div class="row" id="r-bank" hidden><span>شماره مرجع بانکی</span><b id="v-bank">—</b></div>
+    <div class="row" id="r-date" hidden><span>تاریخ</span><b id="v-date">—</b></div>
+  </div>
+
+  <div class="steps" id="steps" hidden></div>
+
+  <div class="btns">
+    <a class="btn btn-p" href="/">بازگشت به سایت</a>
+    <a class="btn btn-o" id="retry" href="/signup.html" hidden>تلاش دوباره</a>
+  </div>
+
+  <div class="note">
+    پشتیبانی: <a href="tel:02131008694">۰۲۱۳۱۰۰۸۶۹۴</a> ·
+    <a href="mailto:info@karasanicrm.ir">info@karasanicrm.ir</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  var q    = new URLSearchParams(location.search);
+  var st   = q.get('st') || 'failed';
+  var ref  = q.get('ref');
+  var bank = q.get('bank');
+
+  var SVG = {
+    ok:   '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    warn: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#F5820A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+    err:  '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+  };
+  var TINT = { ok:'rgba(16,185,129,.12)', warn:'rgba(245,130,10,.12)', err:'rgba(239,68,68,.12)' };
+
+  var MAP = {
+    ok: {
+      kind: 'ok',
+      title: 'پرداخت با موفقیت انجام شد',
+      lead:  'از خرید شما سپاسگزاریم. درخواست شما ثبت شد و در نوبت بررسی قرار گرفت.',
+      steps: '<b>مراحل بعدی:</b><br>' +
+             '۱. کارشناسان ما حداکثر ظرف <b>۴۸ ساعت کاری</b> درخواست شما را بررسی می‌کنند.<br>' +
+             '۲. پس از تأیید، پنل اختصاصی شما ساخته و اطلاعات ورود پیامک می‌شود.<br>' +
+             '۳. در صورت عدم تأیید، کل وجه ظرف <b>۷ روز کاری</b> به حساب شما بازمی‌گردد.'
+    },
+    already: {
+      kind: 'ok',
+      title: 'این درخواست قبلاً پرداخت شده است',
+      lead:  'پرداخت شما پیش‌تر ثبت شده و درخواست در حال بررسی است. نیازی به پرداخت دوباره نیست.',
+      steps: 'اگر بیش از <b>۴۸ ساعت کاری</b> از پرداخت گذشته و پاسخی دریافت نکرده‌اید، با پشتیبانی تماس بگیرید.'
+    },
+    canceled: {
+      kind: 'warn',
+      title: 'پرداخت لغو شد',
+      lead:  'شما پرداخت را لغو کردید و هیچ مبلغی از حساب شما کسر نشده است.',
+      retry: true
+    },
+    failed: {
+      kind: 'err',
+      title: 'پرداخت ناموفق بود',
+      lead:  'متأسفانه پرداخت تکمیل نشد. اگر مبلغی از حساب شما کسر شده، طبق قوانین بانکی حداکثر ظرف ۷۲ ساعت به‌صورت خودکار بازمی‌گردد.',
+      retry: true
+    },
+    notfound: {
+      kind: 'err',
+      title: 'درخواست یافت نشد',
+      lead:  'شماره پیگیری معتبر نیست یا درخواست حذف شده است. لطفاً دوباره ثبت‌نام کنید.',
+      retry: true
+    },
+    gateway_off: {
+      kind: 'warn',
+      title: 'درگاه پرداخت در دسترس نیست',
+      lead:  'درگاه پرداخت موقتاً غیرفعال است. درخواست شما ثبت شده — لطفاً با پشتیبانی تماس بگیرید.'
+    },
+    badamount: {
+      kind: 'err',
+      title: 'مبلغ نامعتبر است',
+      lead:  'مبلغ این درخواست معتبر نیست. لطفاً دوباره ثبت‌نام کنید یا با پشتیبانی تماس بگیرید.',
+      retry: true
+    }
+  };
+
+  var c = MAP[st] || MAP.failed;
+
+  document.getElementById('ic').innerHTML = SVG[c.kind];
+  document.getElementById('ic').style.background = TINT[c.kind];
+  document.getElementById('ttl').textContent = c.title;
+  document.getElementById('lead').textContent = c.lead;
+
+  if (c.steps) {
+    var sEl = document.getElementById('steps');
+    sEl.innerHTML = c.steps;
+    sEl.hidden = false;
+  }
+  if (c.retry) document.getElementById('retry').hidden = false;
+
+  var any = false;
+  if (ref)  { document.getElementById('v-ref').textContent  = ref;
+              document.getElementById('r-ref').hidden = false;  any = true; }
+  if (bank) { document.getElementById('v-bank').textContent = bank;
+              document.getElementById('r-bank').hidden = false; any = true; }
+  if (c.kind === 'ok') {
+    try {
+      document.getElementById('v-date').textContent =
+        new Date().toLocaleDateString('fa-IR-u-nu-latn') + ' — ' +
+        new Date().toLocaleTimeString('fa-IR-u-nu-latn', {hour:'2-digit', minute:'2-digit'});
+      document.getElementById('r-date').hidden = false; any = true;
+    } catch (e) {}
+  }
+  if (any) document.getElementById('facts').hidden = false;
+
+  document.title = c.title + ' | کاراسانی';
+})();
+</script>
+</body>
+</html>

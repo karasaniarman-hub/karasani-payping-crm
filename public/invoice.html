@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فاکتور فروش</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Tahoma,'Noto Sans Arabic',sans-serif;background:#f5f5f5;color:#1a1a1a;direction:rtl;}
+.page{max-width:800px;margin:0 auto;background:#fff;min-height:100vh;}
+@media print{
+    body{background:#fff;}
+    .page{max-width:100%;box-shadow:none;}
+    .no-print{display:none!important;}
+    @page{margin:10mm;}
+}
+
+/* ── Header ── */
+.inv-header{padding:28px 32px 20px;border-bottom:2px solid #f0f0f0;display:flex;justify-content:space-between;align-items:flex-start;}
+.company-logo{width:80px;height:80px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;flex-shrink:0;margin-left:14px;}
+.company-info .name{font-size:20px;font-weight:700;color:#1a1a1a;margin-bottom:3px;}
+.company-info .sub{font-size:12px;color:#888;}
+.inv-meta{text-align:left;}
+.inv-meta .inv-no{font-size:18px;font-weight:700;color:#1a1a1a;margin-bottom:4px;}
+.inv-meta .inv-date{font-size:12px;color:#888;}
+.inv-badge{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:8px;}
+.inv-badge.paid{background:#D1FAE5;color:#065F46;}
+.inv-badge.credit{background:#FEE2E2;color:#991B1B;}
+.inv-badge.consignment{background:#EDE9FE;color:#5B21B6;}
+.inv-badge.check{background:#DBEAFE;color:#1E40AF;}
+
+/* ── Info boxes ── */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 32px;}
+.info-box{background:#f9f9f9;border-radius:10px;padding:14px 16px;}
+.info-box .label{font-size:11px;color:#888;font-weight:700;margin-bottom:8px;letter-spacing:.5px;}
+.info-row{display:flex;justify-content:space-between;margin-bottom:5px;}
+.info-row .k{font-size:12px;color:#888;}
+.info-row .v{font-size:12px;color:#1a1a1a;font-weight:600;}
+
+/* ── Items table ── */
+.items-wrap{padding:0 32px 16px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{background:#f5f5f5;}
+th{padding:10px 12px;text-align:right;font-weight:700;color:#555;font-size:11px;letter-spacing:.5px;}
+td{padding:11px 12px;border-bottom:1px solid #f0f0f0;color:#1a1a1a;}
+tr:last-child td{border-bottom:none;}
+.product-name{font-weight:600;}
+.product-code{font-size:11px;color:#888;margin-top:2px;}
+.text-center{text-align:center;}
+.text-left{text-align:left;}
+.font-mono{font-family:monospace;}
+
+/* ── Totals ── */
+.totals{display:flex;justify-content:flex-end;padding:0 32px 20px;}
+.totals-box{min-width:260px;}
+.total-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;border-bottom:1px solid #f0f0f0;}
+.total-row:last-child{border-bottom:none;border-top:2px solid #1a1a1a;margin-top:4px;padding-top:10px;font-size:15px;font-weight:700;}
+.total-row .lbl{color:#555;}
+.total-row .val{color:#1a1a1a;font-weight:600;}
+.total-row.final .val{color:#F5820A;}
+
+/* ── Payment ── */
+.payment-box{margin:0 32px 20px;background:#FFF7ED;border:1px solid #FDE68A;border-radius:10px;padding:14px 16px;}
+.payment-box .title{font-size:12px;font-weight:700;color:#92400E;margin-bottom:8px;}
+.payment-row{display:flex;gap:24px;flex-wrap:wrap;}
+.payment-item{display:flex;align-items:center;gap:6px;font-size:13px;}
+.payment-item .dot{width:8px;height:8px;border-radius:50%;background:#F5820A;}
+.payment-item .k{color:#888;font-size:12px;}
+.payment-item .v{color:#1a1a1a;font-weight:600;}
+
+/* ── Bank info ── */
+.bank-box{margin:0 32px 20px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:14px 16px;}
+.bank-box .title{font-size:12px;font-weight:700;color:#1E40AF;margin-bottom:10px;}
+.bank-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.bank-item .k{font-size:11px;color:#888;}
+.bank-item .v{font-size:13px;color:#1a1a1a;font-weight:600;font-family:monospace;}
+
+/* ── Footer ── */
+.inv-footer{border-top:2px solid #f0f0f0;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;}
+.inv-footer .site{font-size:11px;color:#aaa;}
+.inv-footer .qr{display:flex;align-items:center;gap:8px;font-size:11px;color:#aaa;}
+
+/* ── Actions ── */
+.actions{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:100;}
+.btn-action{border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:8px;}
+.btn-print{background:#1a1a1a;color:#fff;}
+.btn-share{background:#F5820A;color:#fff;}
+.btn-dl{background:#22C55E;color:#fff;}
+
+/* ── Spinner ── */
+.loading{text-align:center;padding:80px;font-size:16px;color:#888;}
+</style>
+</head>
+<body>
+<div class="page" id="invoice-page">
+    <div class="loading" id="loading">در حال بارگذاری فاکتور...</div>
+</div>
+
+<!-- Action buttons -->
+<div class="actions no-print">
+    <button class="btn-action btn-print" onclick="window.print()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> پرینت</button>
+    <button class="btn-action btn-share" onclick="shareInvoice()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg> اشتراک‌گذاری</button>
+    <button class="btn-action btn-dl" onclick="window.print()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> دانلود PDF</button>
+</div>
+
+<script>
+const API = '/api';
+const urlParams = new URLSearchParams(location.search);
+const orderId   = urlParams.get('order');
+// invoice-link-v1 — دو حالت:
+//   · لینک امضاشده (مشتری): exp و sig در آدرس، بدون هیچ توکنی
+//   · کارمند لاگین‌شده: توکن از localStorage، هرگز از آدرس
+const sigExp    = urlParams.get('exp');
+const sigVal    = urlParams.get('sig');
+const isSigned  = !!(sigExp && sigVal);
+const token     = isSigned ? null
+                : (localStorage.getItem('kcrm_app_token') || localStorage.getItem('kcrm_panel_token'));
+
+function fNum(n){ return Number(n||0).toLocaleString('en-US'); }
+function toJalali(gy,gm,gd){
+    var g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334];
+    var jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600;
+    var gy2=(gm>2)?(gy+1):gy;
+    var days=(365*gy)+(parseInt((gy2+3)/4))-(parseInt((gy2+99)/100))+(parseInt((gy2+399)/400))-80+gd+g_d_m[gm-1];
+    jy+=33*parseInt(days/12053); days%=12053;
+    jy+=4*parseInt(days/1461); days%=1461;
+    jy+=parseInt((days-1)/365); if(days>365) days=(days-1)%365;
+    var jm=(days<186)?1+parseInt(days/31):7+parseInt((days-186)/30);
+    var jd=1+((days<186)?(days%31):((days-186)%30));
+    return [jy,jm,jd];
+}
+function fDate(d){
+    if(!d) return '—';
+    var dt=new Date(d);
+    if(isNaN(dt)) return '—';
+    var j=toJalali(dt.getFullYear(),dt.getMonth()+1,dt.getDate());
+    var months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+    return j[2]+' '+months[j[1]-1]+' '+j[0];
+}
+
+const paymentLabels = {
+    cash:        {label:'نقدی',       cls:'paid'},
+    credit:      {label:'نسیه',       cls:'credit'},
+    check:       {label:'چک صیادی',   cls:'check'},
+    consignment: {label:'امانی',      cls:'consignment'},
+};
+
+async function loadInvoice(){
+    if(!orderId){ document.getElementById('loading').textContent='شماره سفارش مشخص نیست'; return; }
+    try{
+        const url  = isSigned
+            ? `${API}/invoices/${encodeURIComponent(orderId)}?exp=${encodeURIComponent(sigExp)}&sig=${encodeURIComponent(sigVal)}`
+            : `${API}/invoices/${encodeURIComponent(orderId)}`;
+        const opts = isSigned ? {} : { headers: { 'Authorization': 'Bearer ' + token } };
+        if (!isSigned && !token) {
+            document.getElementById('loading').textContent = 'برای مشاهدهٔ فاکتور وارد شوید یا از لینک ارسالی استفاده کنید';
+            return;
+        }
+        const res  = await fetch(url, opts);
+        const data = await res.json();
+        if(!data.success){ document.getElementById('loading').textContent=data.error||'فاکتور یافت نشد'; return; }
+        renderInvoice(data.order);
+    }catch(e){
+        document.getElementById('loading').textContent='خطا در بارگذاری';
+    }
+}
+
+function renderInvoice(o){
+    const page    = document.getElementById('invoice-page');
+    const color   = o.company_color || '#F5820A';
+    const payment = paymentLabels[o.payment_type] || {label:'نقدی',cls:'paid'};
+    const items   = o.items || [];
+    const companyLogo = (typeof o.company_logo === 'string' && /^\/uploads\/company-logo_[a-f0-9]{32}\.webp$/.test(o.company_logo)) ? o.company_logo : '';
+    const companyInitial = String((o.company_name || 'K').trim().charAt(0) || 'K').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const companyLogoHtml = companyLogo
+        ? `<img class="company-logo" src="${companyLogo}" alt="" style="display:block;object-fit:contain;background:transparent;">`
+        : `<div class="company-logo" style="background:${color};">${companyInitial}</div>`;
+
+    page.innerHTML = `
+    <!-- Header -->
+    <div class="inv-header">
+        <div style="display:flex;align-items:flex-start;">
+            ${companyLogoHtml}
+            <div class="company-info">
+                <div class="name">${o.company_name||'—'}</div>
+                <div class="sub">${o.company_phone||''}</div>
+                <div class="sub">${o.company_address||''}</div>
+            </div>
+        </div>
+        <div class="inv-meta">
+            <div class="inv-badge ${payment.cls}">${payment.label}</div>
+            <div class="inv-no">فاکتور ${o.order_no}</div>
+            <div class="inv-date">تاریخ: ${fDate(o.created_at)}</div>
+            <div class="inv-date" style="margin-top:3px;">ویزیتور: ${o.visitor_name||'—'}</div>
+        </div>
+    </div>
+
+    <!-- Info grid -->
+    <div class="info-grid">
+        <div class="info-box">
+            <div class="label">اطلاعات فروشگاه</div>
+            <div class="info-row"><span class="k">نام:</span><span class="v">${o.store_name||'—'}</span></div>
+            <div class="info-row"><span class="k">مسئول خرید:</span><span class="v">${o.buyer_name||o.store_name||'—'}</span></div>
+            <div class="info-row"><span class="k">تلفن:</span><span class="v">${o.buyer_phone||o.store_phone||'—'}</span></div>
+            <div class="info-row"><span class="k">آدرس:</span><span class="v">${o.store_address||'—'}</span></div>
+        </div>
+        <div class="info-box">
+            <div class="label">اطلاعات سفارش</div>
+            <div class="info-row"><span class="k">شماره فاکتور:</span><span class="v font-mono">${o.order_no}</span></div>
+            <div class="info-row"><span class="k">تاریخ صدور:</span><span class="v">${fDate(o.created_at)}</span></div>
+            <div class="info-row"><span class="k">نوع پرداخت:</span><span class="v">${payment.label}</span></div>
+            ${o.payment_due_date?`<div class="info-row"><span class="k">${o.payment_type==='consignment'?'تا تاریخ امانت:':'تاریخ تسویه:'}</span><span class="v" style="color:#DC2626;">${fDate(o.payment_due_date)}</span></div>`:''}
+            ${o.check_number?`<div class="info-row"><span class="k">شماره چک:</span><span class="v font-mono">${o.check_number}</span></div>`:''}
+        </div>
+    </div>
+
+    <!-- Items -->
+    <div class="items-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>نام کالا</th>
+                    <th class="text-center">تعداد</th>
+                    <th class="text-center">واحد</th>
+                    <th class="text-left">قیمت واحد</th>
+                    <th class="text-left">جمع (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${items.map((item,i)=>`
+                <tr>
+                    <td style="color:#888;">${i+1}</td>
+                    <td>
+                        <div class="product-name">${item.product_name||'—'}</div>
+                        ${item.sku?`<div class="product-code">کد: ${item.sku}</div>`:''}
+                    </td>
+                    <td class="text-center font-mono">${fNum(item.qty)}</td>
+                    <td class="text-center" style="color:#888;">${item.unit||'عدد'}</td>
+                    <td class="text-left font-mono">${fNum(item.unit_price)}</td>
+                    <td class="text-left font-mono" style="font-weight:600;">${fNum(item.total_price)}</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Totals -->
+    <div class="totals">
+        <div class="totals-box">
+            <div class="total-row"><span class="lbl">جمع کل:</span><span class="val font-mono">${fNum(o.total_amount)} تومان</span></div>
+            ${o.discount?`<div class="total-row"><span class="lbl">تخفیف:</span><span class="val font-mono" style="color:#DC2626;">- ${fNum(o.discount)} تومان</span></div>`:''}
+            <div class="total-row final"><span class="lbl">مبلغ نهایی:</span><span class="val font-mono">${fNum(o.final_amount)} تومان</span></div>
+        </div>
+    </div>
+
+    <!-- Payment info -->
+    ${o.payment_type==='credit'||o.payment_type==='check'||o.payment_type==='consignment'?`
+    <div class="payment-box">
+        <div class="title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> اطلاعات پرداخت</div>
+        <div class="payment-row">
+            ${o.payment_type==='credit'?`<div class="payment-item"><div class="dot"></div><span class="k">تاریخ تسویه:</span><span class="v">${fDate(o.payment_due_date)}</span></div>`:''}
+            ${o.payment_type==='consignment'?`<div class="payment-item"><div class="dot"></div><span class="k">تا تاریخ امانت:</span><span class="v">${fDate(o.payment_due_date)}</span></div>`:''}
+            ${o.payment_type==='check'?`<div class="payment-item"><div class="dot"></div><span class="k">شماره چک:</span><span class="v font-mono">${o.check_number||'—'}</span></div>`:''}
+            ${o.check_date?`<div class="payment-item"><div class="dot"></div><span class="k">تاریخ چک:</span><span class="v">${fDate(o.check_date)}</span></div>`:''}
+            ${o.check_bank?`<div class="payment-item"><div class="dot"></div><span class="k">بانک:</span><span class="v">${o.check_bank}</span></div>`:''}
+        </div>
+    </div>`:''}
+
+    <!-- Bank info -->
+    ${(o.bank_name||o.bank_owner||o.bank_account||o.bank_card||o.bank_sheba)?`
+    <div class="bank-box">
+        <div class="title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> اطلاعات بانکی جهت واریز</div>
+        <div class="bank-grid">
+            ${o.bank_name?`<div class="bank-item"><div class="k">نام بانک:</div><div class="v">${o.bank_name}</div></div>`:''}
+            ${o.bank_owner?`<div class="bank-item"><div class="k">صاحب حساب:</div><div class="v">${o.bank_owner}</div></div>`:''}
+            ${o.bank_account?`<div class="bank-item"><div class="k">شماره حساب:</div><div class="v">${o.bank_account}</div></div>`:''}
+            ${o.bank_card?`<div class="bank-item"><div class="k">شماره کارت:</div><div class="v">${o.bank_card}</div></div>`:''}
+            ${o.bank_sheba?`<div class="bank-item" style="grid-column:1/-1;"><div class="k">شماره شبا:</div><div class="v">IR${o.bank_sheba.replace(/^IR/,'')}</div></div>`:''}
+        </div>
+    </div>`:''}
+
+    <!-- Footer -->
+    <div class="inv-footer">
+        <div class="site">karasanicrm.ir · سیستم هوشمند مدیریت فروش کاراسانی</div>
+        <div class="qr">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                <rect width="48" height="48" rx="6" fill="#f5f5f5"/>
+                <rect x="8" y="8" width="14" height="14" rx="2" fill="#1a1a1a"/>
+                <rect x="10" y="10" width="10" height="10" rx="1" fill="#fff"/>
+                <rect x="12" y="12" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="26" y="8" width="14" height="14" rx="2" fill="#1a1a1a"/>
+                <rect x="28" y="10" width="10" height="10" rx="1" fill="#fff"/>
+                <rect x="30" y="12" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="8" y="26" width="14" height="14" rx="2" fill="#1a1a1a"/>
+                <rect x="10" y="28" width="10" height="10" rx="1" fill="#fff"/>
+                <rect x="12" y="30" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="26" y="26" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="34" y="26" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="26" y="34" width="6" height="6" fill="#1a1a1a"/>
+                <rect x="34" y="34" width="6" height="6" fill="#1a1a1a"/>
+            </svg>
+            <div>اسکن برای<br>مشاهده آنلاین</div>
+        </div>
+    </div>`;
+}
+
+async function shareInvoice(){
+    const url = location.href;
+    if(navigator.share){
+        await navigator.share({title:'فاکتور فروش',url});
+    } else {
+        await navigator.clipboard.writeText(url);
+        alert('لینک فاکتور کپی شد!');
+    }
+}
+
+loadInvoice();
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>روش‌های ارسال — مدیریت پخش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- ship-methods-v1 -->
+<style>
+.sm-row{display:flex;align-items:center;gap:13px;padding:14px 16px;
+  border-bottom:1px solid var(--border);}
+.sm-row:last-child{border-bottom:none;}
+.sm-row.off{opacity:.55;}
+.sm-idx{min-width:26px;text-align:center;font-size:11.5px;color:var(--muted);
+  font-weight:700;direction:ltr;flex-shrink:0;}
+.sm-nm{flex:1;min-width:0;}
+.sm-nm b{display:block;font-size:14px;color:var(--text);font-weight:700;}
+.sm-nm small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.8;}
+.sm-kind{font-size:10.5px;padding:3px 10px;border-radius:7px;white-space:nowrap;flex-shrink:0;}
+.k-driver{background:rgba(34,197,94,.14);color:var(--green);}
+.k-ext{background:rgba(59,130,246,.13);color:#3B82F6;}
+.sm-acts{display:flex;gap:7px;flex-shrink:0;}
+.sm-hint{font-size:12px;color:var(--muted);line-height:2.1;}
+.sm-hint b{color:var(--text);}
+.kind-pick{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.kind-opt{border:1.5px solid var(--border2);border-radius:12px;padding:13px;
+  cursor:pointer;transition:all .15s;background:var(--l3);}
+.kind-opt:hover{border-color:var(--muted);}
+.kind-opt.on{border-color:var(--green);background:rgba(34,197,94,.08);}
+.kind-opt b{display:block;font-size:13px;color:var(--text);margin-bottom:4px;}
+.kind-opt small{font-size:10.5px;color:var(--muted);line-height:1.8;}
+@media(max-width:640px){
+  .sm-row{flex-wrap:wrap;gap:10px;padding:12px;}
+  .sm-nm{flex:1 1 calc(100% - 90px);}
+  .sm-acts{margin-inline-start:auto;}
+  .kind-pick{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>روش‌های ارسال</div>
+        <div class="page-sub">گزینه‌هایی که هنگام آماده‌سازی سفارش انتخاب می‌شوند</div>
+    </div>
+    <button class="btn btn-primary" onclick="openAdd()">+ روش جدید</button>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+    <div class="sm-hint">
+        این فهرست تعیین می‌کند سرپرست پخش هنگام «آماده ارسال» چه گزینه‌هایی دارد،
+        و ویزیتور هنگام ثبت سفارش چه ترجیحی می‌تواند ثبت کند.
+        <br>
+        نوع <b>راننده شرکت</b> یعنی سامانه هنگام ارسال، رانندهٔ مشخصی می‌خواهد.
+        نوع <b>ارسال بیرونی</b> یعنی به‌جای راننده، کد رهگیری ثبت می‌شود.
+    </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;" id="list-wrap">
+    <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+</div>
+
+</div></div></div>
+
+
+<!-- ══════ افزودن / ویرایش روش ارسال ══════ -->
+<div class="modal-bg" id="modal-sm">
+<div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+        <div class="modal-title" id="sm-title">روش ارسال جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-sm')">✕</button>
+    </div>
+    <div class="alert alert-error" id="sm-alert" style="display:none;"></div>
+    <input type="hidden" id="sm-id">
+
+    <div class="form-group">
+        <label class="form-label">نام روش <b style="color:#EF4444;">*</b></label>
+        <input type="text" id="sm-name" class="form-input" maxlength="60"
+               placeholder="مثلاً پست پیشتاز">
+    </div>
+
+    <div class="form-group" id="sm-kind-wrap">
+        <label class="form-label">نوع ارسال</label>
+        <div class="kind-pick">
+            <div class="kind-opt" id="k-driver" onclick="pickKind('driver')">
+                <b>راننده شرکت</b>
+                <small>هنگام ارسال، راننده انتخاب می‌شود و سفارش در اپ راننده دیده می‌شود</small>
+            </div>
+            <div class="kind-opt on" id="k-external" onclick="pickKind('external')">
+                <b>ارسال بیرونی</b>
+                <small>پست، پیک یا باربری — به‌جای راننده، کد رهگیری ثبت می‌شود</small>
+            </div>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.8;">
+            نوع پس از ثبت قابل تغییر نیست. اگر اشتباه شد، روش را غیرفعال کنید و روش تازه بسازید.
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-sm')">انصراف</button>
+        <button class="btn btn-primary" id="sm-save" onclick="saveMethod()">ذخیره</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('ship-methods');
+document.getElementById('topbar').innerHTML  = renderTopbar('روش‌های ارسال','گزینه‌های تحویل سفارش');
+
+// ═══ ship-methods-v1 ═══
+// سرور مستقل هم بررسی می‌کند: dispatch_user() نقش را می‌سنجد و همهٔ
+// کوئری‌ها قید company_id دارند. این صفحه فقط رابط است.
+let allMethods = [];
+let curKind = 'external';
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function loadMethods(){
+    const d = await api('/dispatch/methods');
+    const w = document.getElementById('list-wrap');
+    if(!d?.success){
+        w.innerHTML = '<div style="padding:34px;text-align:center;color:#EF4444;font-size:13px;">'
+                    + esc(d?.error || 'بارگذاری نشد') + '</div>';
+        return;
+    }
+    allMethods = d.methods || [];
+    render();
+}
+
+function render(){
+    const w = document.getElementById('list-wrap');
+    if(!allMethods.length){
+        w.innerHTML =
+          '<div style="padding:44px 26px;text-align:center;color:var(--muted);font-size:13px;line-height:2.2;">'
+        + 'هنوز روش ارسالی تعریف نشده است.<br>'
+        + 'تا وقتی این فهرست خالی باشد، هنگام «آماده ارسال» گزینه‌ای برای انتخاب وجود ندارد.'
+        + '<div style="margin-top:18px;"><button class="btn btn-primary" onclick="openAdd()">'
+        + 'افزودن اولین روش</button></div></div>';
+        return;
+    }
+
+    w.innerHTML = allMethods.map((m, i) => {
+        const on   = Number(m.active) === 1;
+        const drv  = m.kind === 'driver';
+        return '<div class="sm-row' + (on ? '' : ' off') + '">'
+          + '<span class="sm-idx">' + (i + 1) + '</span>'
+          + '<div class="sm-nm"><b>' + esc(m.name) + '</b><small>'
+            + (drv ? 'راننده شرکت — هنگام ارسال راننده انتخاب می‌شود'
+                   : 'ارسال بیرونی — کد رهگیری ثبت می‌شود')
+            + (on ? '' : ' · غیرفعال') + '</small></div>'
+          + '<span class="sm-kind ' + (drv ? 'k-driver' : 'k-ext') + '">'
+            + (drv ? 'راننده' : 'بیرونی') + '</span>'
+          + '<div class="sm-acts">'
+            + '<button class="btn btn-ghost btn-sm" onclick="openEdit(' + Number(m.id) + ')">نام</button>'
+            + '<button class="btn btn-ghost btn-sm" onclick="toggleActive(' + Number(m.id) + ')">'
+              + (on ? 'غیرفعال' : 'فعال') + '</button>'
+          + '</div>'
+        + '</div>';
+    }).join('');
+}
+
+function pickKind(k){
+    curKind = k;
+    document.getElementById('k-driver').classList.toggle('on', k === 'driver');
+    document.getElementById('k-external').classList.toggle('on', k === 'external');
+}
+
+function openAdd(){
+    document.getElementById('sm-title').textContent = 'روش ارسال جدید';
+    document.getElementById('sm-id').value   = '';
+    document.getElementById('sm-name').value = '';
+    document.getElementById('sm-alert').style.display = 'none';
+    document.getElementById('sm-kind-wrap').style.display = 'block';
+    pickKind('external');
+    openModal('modal-sm');
+    setTimeout(() => document.getElementById('sm-name').focus(), 120);
+}
+
+function openEdit(id){
+    const m = allMethods.find(x => Number(x.id) === Number(id));
+    if(!m) return;
+    document.getElementById('sm-title').textContent = 'تغییر نام روش';
+    document.getElementById('sm-id').value   = m.id;
+    document.getElementById('sm-name').value = m.name || '';
+    document.getElementById('sm-alert').style.display = 'none';
+    // سرور تغییر نوع را نمی‌پذیرد، پس انتخابگر نوع نمایش داده نمی‌شود
+    document.getElementById('sm-kind-wrap').style.display = 'none';
+    openModal('modal-sm');
+    setTimeout(() => document.getElementById('sm-name').focus(), 120);
+}
+
+async function saveMethod(){
+    const id   = document.getElementById('sm-id').value;
+    const name = document.getElementById('sm-name').value.trim();
+    if(!name){ showAlert('sm-alert', 'نام روش الزامی است'); return; }
+
+    const dup = allMethods.some(m =>
+        String(m.id) !== String(id) && (m.name || '').trim() === name);
+    if(dup){ showAlert('sm-alert', 'روشی با همین نام از قبل هست'); return; }
+
+    const btn = document.getElementById('sm-save');
+    btn.disabled = true; btn.textContent = 'در حال ذخیره…';
+
+    const d = id
+        ? await api('/dispatch/methods/' + id, 'PUT',  { name })
+        : await api('/dispatch/methods',      'POST', { name, kind: curKind });
+
+    btn.disabled = false; btn.textContent = 'ذخیره';
+
+    if(!d?.success){ showAlert('sm-alert', d?.error || 'ذخیره نشد'); return; }
+    closeModal('modal-sm');
+    showToast(id ? 'نام روش تغییر کرد' : 'روش ارسال اضافه شد');
+    loadMethods();
+}
+
+async function toggleActive(id){
+    const m = allMethods.find(x => Number(x.id) === Number(id));
+    if(!m) return;
+    const on = Number(m.active) === 1;
+
+    if(on && !confirm('«' + m.name + '» غیرفعال شود؟\n\n'
+        + 'از فهرست انتخاب حذف می‌شود، ولی سفارش‌هایی که قبلاً با آن ثبت شده‌اند دست‌نخورده می‌مانند.'))
+        return;
+
+    const d = await api('/dispatch/methods/' + id, 'PUT', { active: on ? 0 : 1 });
+    if(!d?.success){ showToast(d?.error || 'تغییر نشد', 'error'); return; }
+    showToast(on ? 'غیرفعال شد' : 'فعال شد');
+    loadMethods();
+}
+
+loadMethods();
+</script>
+</body>
+</html>

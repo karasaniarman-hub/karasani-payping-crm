@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کدینگ حساب — حسابداری</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- accounting-core-v1 -->
+<style>
+.ac-row{display:flex;align-items:center;gap:11px;padding:10px 14px;
+  border-bottom:1px solid var(--border);}
+.ac-row:last-child{border-bottom:none;}
+.ac-row.off{opacity:.5;}
+.ac-row.lvl1{background:var(--l6);}
+.ac-row.lvl2{background:var(--l3);}
+.ac-code{font-family:monospace;direction:ltr;font-size:12px;font-weight:700;
+  color:var(--muted);min-width:64px;flex-shrink:0;}
+.ac-nm{flex:1;min-width:0;font-size:13px;color:var(--text);}
+.ac-row.lvl1 .ac-nm{font-weight:800;font-size:13.5px;}
+.ac-row.lvl2 .ac-nm{font-weight:700;}
+.ac-nm small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;}
+.ac-tag{font-size:10px;padding:2px 8px;border-radius:6px;white-space:nowrap;flex-shrink:0;}
+.t-asset{background:rgba(59,130,246,.13);color:#3B82F6;}
+.t-liability{background:rgba(245,130,10,.14);color:#F5820A;}
+.t-equity{background:rgba(168,85,247,.13);color:#A855F7;}
+.t-income{background:rgba(34,197,94,.14);color:#10B981;}
+.t-cogs{background:rgba(236,72,153,.13);color:#EC4899;}
+.t-expense{background:rgba(239,68,68,.13);color:#EF4444;}
+.t-sys{background:var(--l8);color:var(--muted);}
+.ac-acts{display:flex;gap:6px;flex-shrink:0;}
+.ac-legend{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;font-size:11px;}
+@media print{
+  #sidebar,#topbar,.no-print,.btn{display:none !important;}
+  .content{padding:0 !important;}
+  body{background:#fff !important;}
+  .ac-row,.card{border-color:#ccc !important;background:#fff !important;}
+  .ac-nm,.ac-code{color:#000 !important;}
+}
+@media(max-width:640px){
+  .ac-row{flex-wrap:wrap;gap:8px;padding:10px;}
+  .ac-nm{flex:1 1 calc(100% - 80px);}
+  .ac-acts{margin-inline-start:auto;}
+}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title">کدینگ حساب</div>
+        <div class="page-sub">درخت حساب‌های شرکت — گروه، کل، معین و تفصیلی</div>
+    </div>
+    <div style="display:flex;gap:9px;" class="no-print">
+        <button class="btn btn-ghost" onclick="window.print()">پرینت</button>
+        <button class="btn btn-primary" onclick="openAdd()">+ حساب جدید</button>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:14px;">
+    <div class="ac-legend">
+        <span class="ac-tag t-asset">دارایی</span>
+        <span class="ac-tag t-liability">بدهی</span>
+        <span class="ac-tag t-equity">سرمایه</span>
+        <span class="ac-tag t-income">درآمد</span>
+        <span class="ac-tag t-cogs">بهای تمام‌شده</span>
+        <span class="ac-tag t-expense">هزینه</span>
+        <span class="ac-tag t-sys">سیستمی</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);line-height:2;">
+        درخت استاندارد برای همهٔ شرکت‌ها یکسان ساخته می‌شود و می‌توانید حساب اضافه یا حذف کنید.
+        حساب‌های «سیستمی» را سامانه برای اسناد خودکار لازم دارد و حذف نمی‌شوند.
+        حسابی که سند خورده باشد حذف نمی‌شود، فقط غیرفعال می‌گردد تا تاریخچه از بین نرود.
+    </div>
+</div>
+
+<div class="no-print" style="margin-bottom:12px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;">
+    <input id="f-search" class="form-input" style="max-width:240px;"
+           placeholder="جست‌وجوی کد یا نام..." oninput="render()">
+    <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" id="f-off" onchange="render()"> نمایش غیرفعال‌ها
+    </label>
+    <span id="ac-count" style="font-size:12px;color:var(--muted);margin-inline-start:auto;"></span>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;" id="list">
+    <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+</div>
+
+</div></div></div>
+
+
+<!-- ══════ افزودن حساب ══════ -->
+<div class="modal-bg" id="modal-acc">
+<div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+        <div class="modal-title" id="acc-title">حساب جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-acc')">✕</button>
+    </div>
+    <div class="alert alert-error" id="acc-alert" style="display:none;"></div>
+    <input type="hidden" id="acc-id">
+
+    <div class="form-group" id="acc-parent-wrap">
+        <label class="form-label">حساب والد <b style="color:#EF4444;">*</b></label>
+        <select id="acc-parent" class="form-input form-select" onchange="parentChanged()"></select>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:5px;">
+            نوع و ماهیت حساب تازه از والدش ارث می‌رسد تا درخت یکدست بماند.
+        </div>
+    </div>
+
+    <div class="form-group" id="acc-code-wrap">
+        <label class="form-label">کد حساب <b style="color:#EF4444;">*</b></label>
+        <input id="acc-code" class="form-input" style="direction:ltr;" inputmode="numeric">
+        <div id="acc-code-hint" style="font-size:10.5px;color:var(--muted);margin-top:5px;"></div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">نام حساب <b style="color:#EF4444;">*</b></label>
+        <input id="acc-name" class="form-input" maxlength="150" placeholder="مثلاً بانک ملت شعبهٔ مرکزی">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">توضیح</label>
+        <input id="acc-note" class="form-input" maxlength="255">
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-acc')">انصراف</button>
+        <button class="btn btn-primary" id="acc-save" onclick="saveAcc()">ذخیره</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('accounts');
+document.getElementById('topbar').innerHTML  = renderTopbar('کدینگ حساب','حسابداری');
+
+// ═══ accounting-core-v1 ═══
+// سرور مستقل نقش، مالکیت و قواعد حذف را می‌سنجد؛ این صفحه رابط است.
+let ACC=[];
+
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=i=>document.getElementById(i);
+const TYPE={asset:'دارایی',liability:'بدهی',equity:'سرمایه',
+            income:'درآمد',cogs:'بهای تمام‌شده',expense:'هزینه'};
+
+async function load(){
+  const d = await api('/accounting/accounts');
+  if(!d?.success){
+    el('list').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>';
+    return;
+  }
+  ACC = d.accounts||[];
+  render();
+}
+
+function render(){
+  const q   = (el('f-search').value||'').trim();
+  const off = el('f-off').checked;
+  let rows = ACC.filter(a => off || Number(a.is_active)===1);
+  if(q) rows = rows.filter(a => (a.code+' '+a.name).indexOf(q) !== -1);
+
+  el('ac-count').textContent = rows.length + ' حساب از ' + ACC.length;
+
+  if(!rows.length){
+    el('list').innerHTML='<div style="padding:40px;text-align:center;color:var(--muted);">حسابی یافت نشد.</div>';
+    return;
+  }
+
+  el('list').innerHTML = rows.map(a=>{
+    const lvl = Number(a.level);
+    const on  = Number(a.is_active)===1;
+    const sys = !!a.system_key;
+    const lines = Number(a.line_count)||0;
+    const kids  = Number(a.children)||0;
+    const pad   = (lvl-1)*18;
+
+    // حساب سطح ۱ و ۲ سرفصل‌اند و در سند استفاده نمی‌شوند
+    const canUse = lvl>=3;
+
+    return '<div class="ac-row lvl'+lvl+(on?'':' off')+'" style="padding-inline-start:'+(14+pad)+'px;">'
+      +'<span class="ac-code">'+E(a.code)+'</span>'
+      +'<div class="ac-nm">'+E(a.name)
+        +'<small>'
+          +(kids? kids+' زیرحساب · ':'')
+          +(lines? lines+' سطر سند · ':'')
+          +(canUse?'قابل استفاده در سند':'سرفصل')
+          +(on?'':' · غیرفعال')
+        +'</small></div>'
+      +'<span class="ac-tag t-'+E(a.type)+'">'+(TYPE[a.type]||E(a.type))+'</span>'
+      +(sys?'<span class="ac-tag t-sys">سیستمی</span>':'')
+      +'<div class="ac-acts no-print">'
+        +'<button class="btn btn-ghost btn-sm" onclick="openEdit('+Number(a.id)+')">نام</button>'
+        +(sys?'':'<button class="btn btn-ghost btn-sm" onclick="delAcc('+Number(a.id)+')">'
+              +(lines?'غیرفعال':'حذف')+'</button>')
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function parentChanged(){
+  const pid = Number(el('acc-parent').value)||0;
+  const p = ACC.find(a=>Number(a.id)===pid);
+  const h = el('acc-code-hint');
+  if(!p){ h.textContent=''; return; }
+  h.textContent = 'کد باید با «'+p.code+'» شروع شود — مثلاً '+p.code+'01';
+  if(!el('acc-code').value) el('acc-code').value = p.code;
+}
+
+function openAdd(){
+  el('acc-title').textContent='حساب جدید';
+  el('acc-id').value=''; el('acc-code').value=''; el('acc-name').value='';
+  el('acc-note').value=''; el('acc-alert').style.display='none';
+  el('acc-parent-wrap').style.display='block';
+  el('acc-code-wrap').style.display='block';
+
+  // فقط حساب‌های سطح ۱ تا ۳ می‌توانند والد باشند
+  el('acc-parent').innerHTML = ACC.filter(a=>Number(a.level)<=3 && Number(a.is_active)===1)
+    .map(a=>'<option value="'+Number(a.id)+'">'
+      +'&nbsp;'.repeat((Number(a.level)-1)*4)+E(a.code)+' — '+E(a.name)+'</option>').join('');
+  parentChanged();
+  openModal('modal-acc');
+}
+
+function openEdit(id){
+  const a = ACC.find(x=>Number(x.id)===Number(id));
+  if(!a) return;
+  el('acc-title').textContent='تغییر نام حساب '+a.code;
+  el('acc-id').value=a.id;
+  el('acc-name').value=a.name||'';
+  el('acc-note').value=a.note||'';
+  el('acc-alert').style.display='none';
+  // کد و والد پس از ساخت عوض نمی‌شوند؛ درخت را می‌شکند
+  el('acc-parent-wrap').style.display='none';
+  el('acc-code-wrap').style.display='none';
+  openModal('modal-acc');
+}
+
+async function saveAcc(){
+  const id   = el('acc-id').value;
+  const name = el('acc-name').value.trim();
+  if(!name){ showAlert('acc-alert','نام حساب الزامی است'); return; }
+
+  const btn=el('acc-save'); btn.disabled=true; btn.textContent='در حال ذخیره…';
+  let d;
+  if(id){
+    d = await api('/accounting/accounts/'+id,'PUT',{name,note:el('acc-note').value.trim()});
+  } else {
+    const code = el('acc-code').value.trim();
+    if(!code){ btn.disabled=false; btn.textContent='ذخیره';
+      showAlert('acc-alert','کد حساب الزامی است'); return; }
+    d = await api('/accounting/accounts','POST',{
+      code, name, parent_id:Number(el('acc-parent').value)||0,
+      note:el('acc-note').value.trim()});
+  }
+  btn.disabled=false; btn.textContent='ذخیره';
+
+  if(!d?.success){ showAlert('acc-alert', d?.error||'ذخیره نشد'); return; }
+  closeModal('modal-acc');
+  showToast(d.message||'ذخیره شد');
+  load();
+}
+
+async function delAcc(id){
+  const a = ACC.find(x=>Number(x.id)===Number(id));
+  if(!a) return;
+  const lines = Number(a.line_count)||0;
+  const msg = lines
+    ? 'حساب «'+a.name+'» ‏'+lines+' سطر سند دارد.\n\nحذف نمی‌شود؛ فقط غیرفعال می‌گردد تا از فهرست انتخاب برود و تاریخچه‌اش در دفتر بماند.\n\nادامه؟'
+    : 'حساب «'+a.name+'» حذف شود؟';
+  if(!confirm(msg)) return;
+
+  const d = await api('/accounting/accounts/'+id,'DELETE');
+  if(!d?.success){ showToast(d?.error||'انجام نشد','error'); return; }
+  showToast(d.message||'انجام شد');
+  load();
+}
+
+load();
+</script>
+</body>
+</html>

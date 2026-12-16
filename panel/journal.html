@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر روزنامه — حسابداری</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- accounting-core-v1 -->
+<style>
+.je-row{display:flex;align-items:center;gap:12px;padding:12px 15px;
+  border-bottom:1px solid var(--border);cursor:pointer;}
+.je-row:last-child{border-bottom:none;}
+.je-row:hover{background:var(--l3);}
+.je-row.void{opacity:.5;}
+.je-no{font-family:monospace;direction:ltr;font-size:11.5px;font-weight:700;
+  color:var(--muted);min-width:86px;flex-shrink:0;}
+.je-nm{flex:1;min-width:0;font-size:13px;color:var(--text);}
+.je-nm small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;}
+.je-amt{font-size:15px;font-weight:900;direction:ltr;min-width:110px;
+  text-align:center;flex-shrink:0;color:var(--text);}
+.je-tag{font-size:10px;padding:2px 8px;border-radius:6px;white-space:nowrap;flex-shrink:0;}
+.k-opening{background:rgba(168,85,247,.13);color:#A855F7;}
+.k-normal{background:rgba(59,130,246,.13);color:#3B82F6;}
+.k-auto{background:rgba(34,197,94,.14);color:#10B981;}
+.k-closing{background:rgba(245,130,10,.14);color:#F5820A;}
+.k-void{background:rgba(239,68,68,.13);color:#EF4444;}
+
+/* ── جدول سطرهای سند ── */
+.ln-head,.ln{display:grid;grid-template-columns:1fr 130px 130px 34px;gap:8px;align-items:center;}
+.ln-head{font-size:11px;color:var(--muted);padding:0 2px 6px;font-weight:700;}
+.ln{margin-bottom:8px;}
+.ln input,.ln select{width:100%;}
+.ln .amt{direction:ltr;text-align:left;}
+.ln-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;padding:0;}
+.ln-del:hover{color:#EF4444;}
+.bal-bar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+  padding:11px 14px;border-radius:11px;margin-top:12px;font-size:12.5px;}
+.bal-ok{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.3);}
+.bal-no{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);}
+.bal-bar b{direction:ltr;font-weight:900;}
+
+@media print{
+  #sidebar,#topbar,.no-print,.btn{display:none !important;}
+  .content{padding:0 !important;}
+  body{background:#fff !important;}
+  .je-row,.card{border-color:#ccc !important;background:#fff !important;}
+  .je-nm,.je-amt,.je-no{color:#000 !important;}
+}
+@media(max-width:640px){
+  .je-row{flex-wrap:wrap;gap:9px;padding:11px;}
+  .je-nm{flex:1 1 calc(100% - 100px);}
+  .je-amt{min-width:auto;text-align:start;}
+  .ln,.ln-head{grid-template-columns:1fr 1fr;}
+  .ln-head{display:none;}
+}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title">دفتر روزنامه</div>
+        <div class="page-sub">اسناد حسابداری — هر سند باید تراز باشد</div>
+    </div>
+    <div style="display:flex;gap:9px;" class="no-print">
+        <button class="btn btn-ghost" onclick="window.print()">پرینت</button>
+        <button class="btn btn-ghost" onclick="openNew('opening')">سند افتتاحیه</button>
+        <button class="btn btn-primary" onclick="openNew('normal')">+ سند جدید</button>
+    </div>
+</div>
+
+<div id="sum" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+
+<div class="no-print" style="margin-bottom:12px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;">
+    <label style="font-size:12px;color:var(--muted);">از</label>
+    <input type="date" id="f-from" class="form-input" style="width:auto;" onchange="load()">
+    <label style="font-size:12px;color:var(--muted);">تا</label>
+    <input type="date" id="f-to" class="form-input" style="width:auto;" onchange="load()">
+    <select id="f-kind" class="form-input" style="width:auto;" onchange="load()">
+        <option value="">همهٔ انواع</option>
+        <option value="opening">افتتاحیه</option>
+        <option value="normal">عادی</option>
+        <option value="auto">خودکار</option>
+        <option value="closing">اختتامیه</option>
+    </select>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;" id="list">
+    <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+</div>
+
+</div></div></div>
+
+
+<!-- ══════ ثبت سند ══════ -->
+<div class="modal-bg" id="modal-je">
+<div class="modal" style="max-width:760px;">
+    <div class="modal-header">
+        <div class="modal-title" id="je-title">سند جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-je')">✕</button>
+    </div>
+    <div class="alert alert-error" id="je-alert" style="display:none;"></div>
+    <input type="hidden" id="je-kind">
+
+    <div style="display:grid;grid-template-columns:160px 1fr;gap:10px;">
+        <div class="form-group">
+            <label class="form-label">تاریخ سند <b style="color:#EF4444;">*</b></label>
+            <input type="date" id="je-date" class="form-input">
+        </div>
+        <div class="form-group">
+            <label class="form-label">شرح سند</label>
+            <input id="je-desc" class="form-input" maxlength="255" placeholder="بابت...">
+        </div>
+    </div>
+
+    <div class="ln-head">
+        <div>حساب</div><div>بدهکار</div><div>بستانکار</div><div></div>
+    </div>
+    <div id="je-lines"></div>
+
+    <button class="btn btn-ghost btn-sm" onclick="addLine()" style="margin-top:4px;">+ سطر</button>
+
+    <div id="je-bal" class="bal-bar bal-no"></div>
+
+    <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-je')">انصراف</button>
+        <button class="btn btn-primary" id="je-save" onclick="saveEntry()">ثبت سند</button>
+    </div>
+</div>
+</div>
+
+
+<!-- ══════ نمایش سند ══════ -->
+<div class="modal-bg" id="modal-view">
+<div class="modal" style="max-width:720px;">
+    <div class="modal-header">
+        <div class="modal-title" id="v-title">سند</div>
+        <button class="modal-close" onclick="closeModal('modal-view')">✕</button>
+    </div>
+    <div id="v-body"></div>
+    <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('modal-view')">بستن</button>
+        <button class="btn btn-ghost" id="v-void" onclick="voidEntry()"
+                style="color:#EF4444;">ابطال با سند معکوس</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('journal');
+document.getElementById('topbar').innerHTML  = renderTopbar('دفتر روزنامه','حسابداری');
+
+// ═══ accounting-core-v1 ═══
+// تراز سند اینجا فقط برای راهنمایی کاربر محاسبه می‌شود؛
+// سرور مستقل و قطعی آن را می‌سنجد و سند نامتوازن را رد می‌کند.
+let LEAF=[], ENTRIES=[], VIEW=null, LN=0;
+
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>Number(n||0).toLocaleString('en-US');
+const el=i=>document.getElementById(i);
+const KIND={opening:'افتتاحیه',normal:'عادی',auto:'خودکار',closing:'اختتامیه'};
+
+function box(v,l,c){ return '<div style="flex:1;min-width:130px;background:var(--card);'
+  +'border:1px solid var(--border);border-radius:12px;padding:13px 15px;border-top:2px solid '+c+';">'
+  +'<div style="font-size:18px;font-weight:900;color:var(--text);direction:ltr;">'+v+'</div>'
+  +'<div style="font-size:10.5px;color:var(--muted);margin-top:3px;">'+l+'</div></div>'; }
+
+async function loadAccounts(){
+  if(LEAF.length) return;
+  const d = await api('/accounting/accounts?leaf=1');
+  LEAF = d?.success ? (d.accounts||[]) : [];
+}
+
+async function load(){
+  el('list').innerHTML='<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+  const qs=[];
+  if(el('f-from').value) qs.push('from='+el('f-from').value);
+  if(el('f-to').value)   qs.push('to='+el('f-to').value);
+  if(el('f-kind').value) qs.push('kind='+el('f-kind').value);
+  const d = await api('/accounting/entries'+(qs.length?'?'+qs.join('&'):''));
+  if(!d?.success){
+    el('list').innerHTML='<div style="padding:30px;text-align:center;color:#EF4444;">'+E(d?.error||'خطا')+'</div>';
+    return;
+  }
+  ENTRIES=d.entries||[];
+  el('sum').innerHTML = box(N(d.count),'سند','#3B82F6') + box(N(d.total),'جمع اسناد ثبت‌شده (T)','#10B981');
+
+  if(!ENTRIES.length){
+    el('list').innerHTML='<div style="padding:44px;text-align:center;color:var(--muted);font-size:13px;line-height:2.2;">'
+      +'سندی در این بازه نیست.<br>با «سند جدید» شروع کنید، یا اگر مانده‌های قبلی دارید ابتدا «سند افتتاحیه» بزنید.</div>';
+    return;
+  }
+
+  el('list').innerHTML = ENTRIES.map(e=>{
+    const v = e.status==='void';
+    return '<div class="je-row'+(v?' void':'')+'" onclick="openView('+Number(e.id)+')">'
+      +'<span class="je-no">'+E(e.entry_no)+'</span>'
+      +'<div class="je-nm">'+E(e.description||'بدون شرح')
+        +'<small>'+E(e.entry_date)+' · '+e.line_count+' سطر'
+          +(e.created_by_name?' · '+E(e.created_by_name):'')
+          +(e.ref_type?' · مرجع: '+E(e.ref_type)+' #'+E(e.ref_id):'')
+          +(v?' · باطل‌شده':'')
+        +'</small></div>'
+      +'<span class="je-tag k-'+(v?'void':E(e.kind))+'">'+(v?'باطل':KIND[e.kind]||E(e.kind))+'</span>'
+      +'<div class="je-amt">'+N(e.total_debit)+'</div>'
+    +'</div>';
+  }).join('');
+}
+
+// ── ثبت سند ──
+function accOptions(sel){
+  return '<option value="">انتخاب حساب...</option>' + LEAF.map(a=>
+    '<option value="'+Number(a.id)+'"'+(Number(sel)===Number(a.id)?' selected':'')+'>'
+    +E(a.code)+' — '+E(a.name)+'</option>').join('');
+}
+
+function addLine(accId,d,c){
+  const i = ++LN;
+  const div=document.createElement('div');
+  div.className='ln'; div.id='ln-'+i;
+  div.innerHTML =
+     '<select class="form-input form-select" id="ln-a-'+i+'">'+accOptions(accId)+'</select>'
+    +'<input class="form-input amt" id="ln-d-'+i+'" inputmode="numeric" placeholder="۰" '
+      +'value="'+(d?N(d):'')+'" oninput="amtIn(this,'+i+',1)">'
+    +'<input class="form-input amt" id="ln-c-'+i+'" inputmode="numeric" placeholder="۰" '
+      +'value="'+(c?N(c):'')+'" oninput="amtIn(this,'+i+',0)">'
+    +'<button class="ln-del" onclick="delLine('+i+')" title="حذف سطر">✕</button>';
+  el('je-lines').appendChild(div);
+  calcBal();
+}
+
+function delLine(i){ const x=el('ln-'+i); if(x) x.remove(); calcBal(); }
+
+// یک سطر یا بدهکار است یا بستانکار، نه هر دو — سرور هم همین را می‌گوید
+function amtIn(inp,i,isDebit){
+  const v=inp.value.replace(/[^\d]/g,'');
+  inp.value = v ? Number(v).toLocaleString('en-US') : '';
+  if(v && Number(v)>0){
+    const other = el(isDebit ? 'ln-c-'+i : 'ln-d-'+i);
+    if(other) other.value='';
+  }
+  calcBal();
+}
+
+const num=id=>{ const x=el(id); return x?Number(String(x.value||'').replace(/[^\d]/g,''))||0:0; };
+
+function calcBal(){
+  let d=0,c=0;
+  document.querySelectorAll('#je-lines .ln').forEach(x=>{
+    const i=x.id.replace('ln-','');
+    d+=num('ln-d-'+i); c+=num('ln-c-'+i);
+  });
+  const diff=d-c, ok=(diff===0 && d>0);
+  const b=el('je-bal');
+  b.className='bal-bar '+(ok?'bal-ok':'bal-no');
+  b.innerHTML = 'جمع بدهکار: <b>'+N(d)+'</b>'
+    + '<span style="color:var(--muted);">|</span>جمع بستانکار: <b>'+N(c)+'</b>'
+    + '<span style="margin-inline-start:auto;">'
+    + (ok ? '<span style="color:#10B981;font-weight:700;">✓ سند تراز است</span>'
+          : (d===0&&c===0 ? '<span style="color:var(--muted);">مبلغی وارد نشده</span>'
+             : '<span style="color:#EF4444;font-weight:700;">اختلاف: '+N(Math.abs(diff))+'</span>'))
+    + '</span>';
+  el('je-save').disabled = !ok;
+}
+
+async function openNew(kind){
+  await loadAccounts();
+  if(!LEAF.length){ showToast('ابتدا کدینگ حساب را باز کنید تا درخت ساخته شود','error'); return; }
+  el('je-kind').value=kind;
+  el('je-title').textContent = kind==='opening' ? 'سند افتتاحیه' : 'سند جدید';
+  el('je-date').value = new Date().toISOString().split('T')[0];
+  el('je-desc').value = kind==='opening' ? 'سند افتتاحیهٔ سال مالی' : '';
+  el('je-alert').style.display='none';
+  el('je-lines').innerHTML=''; LN=0;
+  addLine(); addLine();
+  openModal('modal-je');
+}
+
+async function saveEntry(){
+  const lines=[];
+  document.querySelectorAll('#je-lines .ln').forEach(x=>{
+    const i=x.id.replace('ln-','');
+    const a=Number(el('ln-a-'+i).value)||0;
+    const d=num('ln-d-'+i), c=num('ln-c-'+i);
+    if(a && (d>0||c>0)) lines.push({account_id:a,debit:d,credit:c});
+  });
+  if(lines.length<2){ showAlert('je-alert','سند باید حداقل دو سطر با حساب و مبلغ داشته باشد'); return; }
+
+  const btn=el('je-save'); btn.disabled=true; btn.textContent='در حال ثبت…';
+  const d = await api('/accounting/entries','POST',{
+    entry_date:el('je-date').value,
+    kind:el('je-kind').value,
+    description:el('je-desc').value.trim(),
+    lines});
+  btn.disabled=false; btn.textContent='ثبت سند';
+
+  if(!d?.success){ showAlert('je-alert', d?.error||'ثبت نشد'); return; }
+  closeModal('modal-je');
+  showToast(d.message||'سند ثبت شد');
+  load();
+}
+
+// ── نمایش سند ──
+async function openView(id){
+  const d = await api('/accounting/entries/'+id);
+  if(!d?.success){ showToast(d?.error||'خطا','error'); return; }
+  VIEW = d.entry;
+  const v = VIEW.status==='void';
+  el('v-title').textContent = 'سند ' + VIEW.entry_no;
+  el('v-void').style.display = v ? 'none' : '';
+
+  el('v-body').innerHTML =
+     '<div style="font-size:12.5px;color:var(--muted);line-height:2.1;margin-bottom:14px;">'
+    +  'تاریخ: '+E(VIEW.entry_date)+' · نوع: '+(KIND[VIEW.kind]||E(VIEW.kind))
+    +  (VIEW.created_by_name?' · ثبت: '+E(VIEW.created_by_name):'')
+    +  (v?' · <b style="color:#EF4444;">باطل‌شده با سند '+E(VIEW.reversed_by)+'</b>':'')
+    +  (VIEW.description?'<br>شرح: '+E(VIEW.description):'')
+    +'</div>'
+    +'<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;">'
+    +'<tr style="color:var(--muted);font-size:11px;text-align:right;">'
+    +'<th style="padding:7px 4px;">حساب</th><th>شرح</th>'
+    +'<th style="text-align:center;">بدهکار</th><th style="text-align:center;">بستانکار</th></tr>'
+    + VIEW.lines.map(l=>'<tr style="border-top:1px solid var(--border);">'
+        +'<td style="padding:9px 4px;"><span style="font-family:monospace;direction:ltr;color:var(--muted);">'
+          +E(l.code)+'</span> '+E(l.account_name)+'</td>'
+        +'<td style="color:var(--muted);">'+E(l.description||'—')
+          +(l.store_name?'<br><small>'+E(l.store_name)+'</small>':'')
+          +(l.order_no?'<br><small>'+E(l.order_no)+'</small>':'')+'</td>'
+        +'<td style="text-align:center;direction:ltr;font-weight:700;">'+(Number(l.debit)?N(l.debit):'—')+'</td>'
+        +'<td style="text-align:center;direction:ltr;font-weight:700;">'+(Number(l.credit)?N(l.credit):'—')+'</td>'
+      +'</tr>').join('')
+    +'<tr style="border-top:2px solid var(--border);font-weight:900;">'
+      +'<td style="padding:9px 4px;" colspan="2">جمع</td>'
+      +'<td style="text-align:center;direction:ltr;">'+N(VIEW.total_debit)+'</td>'
+      +'<td style="text-align:center;direction:ltr;">'+N(VIEW.total_credit)+'</td></tr>'
+    +'</table></div>';
+  openModal('modal-view');
+}
+
+async function voidEntry(){
+  if(!VIEW) return;
+  if(!confirm('سند '+VIEW.entry_no+' باطل شود؟\n\n'
+    +'سند حذف نمی‌شود. یک سند معکوس صادر می‌شود که اثر آن را خنثی می‌کند،'
+    +' تا ردّ حسابرسی دست‌نخورده بماند.')) return;
+  const d = await api('/accounting/entries/'+VIEW.id+'/void','POST',{});
+  if(!d?.success){ showToast(d?.error||'انجام نشد','error'); return; }
+  closeModal('modal-view');
+  showToast(d.message||'باطل شد');
+  load();
+}
+
+load();
+</script>
+</body>
+</html>

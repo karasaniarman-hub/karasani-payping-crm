@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سیاست‌گذاری اشتراک — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="assets/icons.js"></script>
+<style>
+.pricing-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+@media(max-width:1100px){.pricing-grid{grid-template-columns:repeat(4,1fr);}}
+@media(max-width:768px){.pricing-grid{grid-template-columns:repeat(2,1fr);}}
+.baseplan-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+@media(max-width:1100px){.baseplan-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:768px){.baseplan-grid{grid-template-columns:repeat(2,1fr);}}
+.bundle-price-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media(max-width:1100px){.bundle-price-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:768px){.bundle-price-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:480px){.bundle-price-grid{grid-template-columns:1fr;}}
+.sales-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+@media(max-width:768px){.sales-grid{grid-template-columns:1fr;}}
+</style>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title" id="pt-sub" style="display:flex;align-items:center;gap:8px;"></div>
+        <div class="page-sub">قیمت‌گذاری قابلیت‌ها، پلن پایه و کوپن‌های تخفیف</div>
+    </div>
+</div>
+
+<!-- تب‌ها -->
+<div style="display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--border);">
+    <button class="sub-tab active" data-tab="bundles" onclick="switchTab('bundles')" style="background:none;border:none;border-bottom:2px solid var(--green);color:var(--text);padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;">بسته‌ها</button>
+    <button class="sub-tab" data-tab="pricing" onclick="switchTab('pricing')" style="background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;">ظرفیت‌ها</button>
+    <button class="sub-tab" data-tab="baseplan" onclick="switchTab('baseplan')" style="background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;">پلن پایه</button>
+    <button class="sub-tab" data-tab="sales" onclick="switchTab('sales')" style="background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;">تنظیمات فروش</button>
+    <button class="sub-tab" data-tab="coupons" onclick="switchTab('coupons')" style="background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:10px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;">کوپن‌های تخفیف</button>
+</div>
+
+<!-- ═══ تب قیمت‌گذاری ═══ -->
+<div id="tab-bundles">
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px;" id="hdr-bundles"></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px;">هزینه فعال‌سازی (یک‌بار) و شارژ ماهانه هر بسته. وضعیت «موجود» یعنی آماده فروش، «به‌زودی» یعنی هنوز در حال ساخت.</div>
+        <div id="bundles-list"><div style="text-align:center;padding:30px;"><div class="spinner"></div></div></div>
+    </div>
+</div>
+
+<div id="tab-pricing" style="display:none;">
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:6px;" id="hdr-pricing"></div>
+        <div id="pricing-list"><div style="text-align:center;padding:30px;"><div class="spinner"></div></div></div>
+    </div>
+</div>
+
+<!-- ═══ تب پلن پایه ═══ -->
+<div id="tab-baseplan" style="display:none;">
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px;" id="hdr-baseplan"></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:20px;">حداقل امکاناتی که هر شرکت به‌صورت پایه دریافت می‌کند</div>
+        <div id="baseplan-form"><div style="text-align:center;padding:30px;"><div class="spinner"></div></div></div>
+    </div>
+</div>
+
+<!-- ═══ تب تنظیمات فروش ═══ -->
+<div id="tab-sales" style="display:none;">
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px;" id="hdr-sales"></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:20px;">تنظیمات مربوط به تمدید پشتیبانی سالانه و سیاست مهلت پرداخت (dunning)</div>
+        <div id="sales-form"><div style="text-align:center;padding:30px;"><div class="spinner"></div></div></div>
+    </div>
+</div>
+
+<!-- ═══ تب کوپن‌ها ═══ -->
+<div id="tab-coupons" style="display:none;">
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div style="font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;" id="hdr-coupons"></div>
+            <button class="btn btn-primary btn-sm" onclick="openCouponModal()">+ کوپن جدید</button>
+        </div>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>کد</th><th>نوع تخفیف</th><th>مقدار</th><th>استفاده</th><th>انقضا</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody id="coupons-body"><tr><td colspan="7" style="text-align:center;padding:30px;"><div class="spinner"></div></td></tr></tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Coupon -->
+<div class="modal-bg" id="modal-coupon">
+<div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+        <div class="modal-title" id="mt-coupon" style="display:flex;align-items:center;gap:8px;"></div>
+        <button class="modal-close" onclick="closeModal('modal-coupon')" id="mc-coupon"></button>
+    </div>
+    <div class="alert alert-error" id="coupon-alert" style="display:none;"></div>
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">کد کوپن *</label>
+            <input type="text" id="coupon-code" class="form-input" placeholder="OFF20" dir="ltr" style="text-align:left;text-transform:uppercase;">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نوع تخفیف</label>
+            <select id="coupon-type" class="form-input form-select" onchange="updateCouponUnit()">
+                <option value="percent">درصدی</option>
+                <option value="fixed">مبلغ ثابت</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">مقدار <span id="coupon-unit" style="color:var(--muted);">(درصد)</span></label>
+            <input type="number" id="coupon-value" class="form-input" min="0" placeholder="20" dir="ltr">
+        </div>
+        <div class="form-group">
+            <label class="form-label">سقف استفاده</label>
+            <input type="number" id="coupon-max" class="form-input" min="0" placeholder="خالی = نامحدود" dir="ltr">
+        </div>
+        <div class="form-group">
+            <label class="form-label">تاریخ انقضا</label>
+            <input type="date" id="coupon-expires" class="form-input" dir="ltr">
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-coupon')">انصراف</button>
+        <button class="btn btn-primary" id="coupon-btn" data-label="ساخت کوپن" onclick="saveCoupon()">ساخت کوپن</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('subscription');
+document.getElementById('topbar').innerHTML = renderTopbar('سیاست‌گذاری اشتراک','مدیریت قیمت و تخفیف');
+document.getElementById('pt-sub').innerHTML = ICON('money',20) + ' سیاست‌گذاری اشتراک';
+document.getElementById('hdr-bundles').innerHTML = ICON('package',16) + ' قیمت‌گذاری بسته‌ها';
+document.getElementById('hdr-pricing').innerHTML = ICON('money',16) + ' قیمت‌گذاری ظرفیت‌های اضافه (پلکانی)';
+document.getElementById('hdr-baseplan').innerHTML = ICON('package',16) + ' پلن پایه';
+document.getElementById('hdr-sales').innerHTML = ICON('money',16) + ' تنظیمات فروش و پشتیبانی';
+document.getElementById('hdr-coupons').innerHTML = ICON('award',16) + ' کوپن‌های تخفیف';
+document.getElementById('mt-coupon').innerHTML = ICON('plus',18) + ' کوپن جدید';
+document.getElementById('mc-coupon').innerHTML = ICON('close',16);
+
+let allFeatures = [];
+
+function switchTab(tab){
+    ['bundles','pricing','baseplan','sales','coupons'].forEach(t => {
+        document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
+    });
+    document.querySelectorAll('.sub-tab').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.style.borderBottomColor = on ? 'var(--green)' : 'transparent';
+        b.style.color = on ? 'var(--text)' : 'var(--muted)';
+    });
+    if(tab==='bundles')  loadBundles();
+    if(tab==='pricing')  loadPricing();
+    if(tab==='coupons')  loadCoupons();
+    if(tab==='baseplan') loadBasePlan();
+    if(tab==='sales')    loadSalesSettings();
+}
+
+// ═══════════ قیمت‌گذاری بسته‌ها ═══════════
+let allBundles = [];
+async function loadBundles(){
+    const data = await api('/bundles');
+    if(!data?.bundles){ document.getElementById('bundles-list').innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">خطا در دریافت</div>'; return; }
+    allBundles = data.bundles;
+    const catLabel = { base:'پلن پایه', operational:'ماژول‌های عملیاتی', service:'خدمات و ابزار' };
+    const catIcon  = { base:'package', operational:'truck', service:'award' };
+    const groups = {};
+    allBundles.forEach((b,i) => { (groups[b.category] = groups[b.category] || []).push({ b, i }); });
+    let html = '';
+    ['base','operational','service'].forEach(cat => {
+        if(!groups[cat]) return;
+        html += `<div style="margin-bottom:8px;margin-top:${cat!=='base'?'24px':'0'};display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--green);padding-bottom:8px;border-bottom:2px solid rgba(16,185,129,.22);">${ICON(catIcon[cat],17)} ${catLabel[cat]}</div>`;
+        html += '<div class="bundle-price-grid">';
+        groups[cat].forEach(({b,i}) => {
+            const feats = (b.features||[]).map(f=>f.name).join('، ');
+            const isBase = b.category === 'base';
+            html += `<div class="pricing-card" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                    <span style="color:var(--muted);">${ICON(b.icon||'package',20)}</span>
+                    <div style="font-size:13px;font-weight:800;color:var(--text);">${esc(b.name)}</div>
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-bottom:14px;min-height:26px;line-height:1.6;">${esc(feats)||'—'}</div>
+                <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">هزینه فعال‌سازی (تومان)</label>
+                <input type="number" class="form-input b-activation" data-idx="${i}" value="${b.activation_price}" style="width:100%;padding:8px;text-align:left;direction:ltr;font-size:12px;margin-bottom:10px;">
+                ${isBase ? `<label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">شارژ ماهانه (تومان)</label>
+                <input type="number" class="form-input b-monthly" data-idx="${i}" value="${b.monthly_price}" style="width:100%;padding:8px;text-align:left;direction:ltr;font-size:12px;margin-bottom:12px;">` : `<input type="hidden" class="b-monthly" data-idx="${i}" value="0">`}
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin-bottom:10px;">
+                    <input type="checkbox" class="b-sellable" data-idx="${i}" ${b.status==='available'?'checked':''} style="width:16px;height:16px;accent-color:#10B981;cursor:pointer;">
+                    <span style="font-size:11px;font-weight:700;color:${b.status==='available'?'#10B981':'#10B981'};">${b.status==='available'?'قابل فروش در سایت':'به‌زودی (غیرقابل فروش)'}</span>
+                </label>
+                <button class="btn btn-primary" onclick="saveBundle(${i})" style="width:100%;justify-content:center;font-size:12px;padding:8px;">ذخیره</button>
+            </div>`;
+        });
+        html += '</div>';
+    });
+    document.getElementById('bundles-list').innerHTML = html;
+}
+
+async function saveBundle(i){
+    const b = allBundles[i];
+    const body = {
+        activation_price: parseInt(document.querySelector(`.b-activation[data-idx="${i}"]`).value)||0,
+        monthly_price:    parseInt(document.querySelector(`.b-monthly[data-idx="${i}"]`).value)||0,
+        status:           document.querySelector(`.b-sellable[data-idx="${i}"]`).checked ? 'available' : 'soon',
+    };
+    const data = await api('/bundles/'+b.id,'PUT',body);
+    if(data?.success){
+        showToast('بسته ذخیره شد');
+        b.activation_price = body.activation_price;
+        b.monthly_price = body.monthly_price;
+        b.status = body.status;
+        loadBundles();
+    } else showToast(data?.error||'خطا','error');
+}
+
+// ═══════════ قیمت‌گذاری قابلیت‌ها ═══════════
+async function loadPricing(){
+    const data = await api('/features/catalog');
+    if(!data?.features){ document.getElementById('pricing-list').innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">خطا در دریافت</div>'; return; }
+    // فقط ظرفیت‌های پلکانی (نه قابلیت‌های بسته‌ای)
+    const capacityKeys = ['visitor','product','supervisor','warehouse','driver'];
+    allFeatures = data.features.filter(f => capacityKeys.includes(f.fkey));
+
+    const typeLabel = { boolean:'روشن/خاموش', quota:'ظرفیتی', bool_quota:'سوییچ+تعداد' };
+    const stepLabel = { visitor:'فروش هر ۵ عدد', product:'فروش هر ۱۰ عدد', supervisor:'فروش هر ۱ عدد', warehouse:'فروش هر ۱ عدد', driver:'فروش هر ۱ عدد' };
+    const cards = allFeatures.map((f,i) => `
+        <div class="pricing-card" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                <span style="color:var(--muted);">${ICON(f.icon||'package',18)}</span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}</div>
+                    <div style="font-size:9px;color:var(--muted);">${stepLabel[f.fkey]||''}</div>
+                </div>
+            </div>
+            <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">قیمت هر واحد (تومان)</label>
+            <input type="number" class="form-input price-input" data-idx="${i}" value="${f.base_price}" style="width:100%;padding:7px;text-align:left;direction:ltr;font-size:12px;">
+            <label style="font-size:10px;color:var(--muted);display:block;margin:8px 0 3px;">تعداد پایه (رایگان)</label>
+            <input type="number" class="form-input base-input" data-idx="${i}" value="${f.base_included}" style="width:100%;padding:7px;text-align:center;font-size:12px;">
+        </div>
+    `).join('');
+
+    document.getElementById('pricing-list').innerHTML = `
+        <div class="pricing-grid">${cards}</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <button class="btn btn-primary" id="save-all-pricing" data-label="ذخیره همه قیمت‌ها" onclick="saveAllPricing()">ذخیره همه قیمت‌ها</button>
+        </div>`;
+}
+
+async function saveAllPricing(){
+    setLoading('save-all-pricing', true);
+    let ok = 0, fail = 0;
+    for(let i=0; i<allFeatures.length; i++){
+        const f = allFeatures[i];
+        const priceEl = document.querySelector(`.price-input[data-idx="${i}"]`);
+        const baseEl  = document.querySelector(`.base-input[data-idx="${i}"]`);
+        const body = {
+            id: f.id,
+            base_price: parseInt(priceEl.value)||0,
+            base_included: baseEl ? (parseInt(baseEl.value)||0) : 0,
+            quota_step: f.quota_step || 1,
+        };
+        const data = await api('/features/pricing','PUT',body);
+        if(data?.success){ ok++; f.base_price = body.base_price; f.base_included = body.base_included; }
+        else fail++;
+    }
+    setLoading('save-all-pricing', false);
+    if(fail===0) showToast(`همه قیمت‌ها ذخیره شد (${ok} مورد)`);
+    else showToast(`${ok} ذخیره شد، ${fail} خطا`,'error');
+}
+
+// ═══════════ پلن پایه ═══════════
+async function loadBasePlan(){
+    const data = await api('/plans');
+    const base = data?.plans?.find(p => p.id===1) || data?.plans?.[0];
+    if(!base){ document.getElementById('baseplan-form').innerHTML = '<div style="color:var(--muted);">خطا</div>'; return; }
+    const field = (label, id, val, hint) => `
+        <div class="pricing-card" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">${label}</label>
+            <input type="number" id="${id}" class="form-input" value="${val}" style="width:100%;padding:8px;text-align:center;font-size:14px;font-weight:700;">
+            ${hint?`<div style="font-size:9px;color:var(--muted);margin-top:4px;text-align:center;">${hint}</div>`:''}
+        </div>`;
+    document.getElementById('baseplan-form').innerHTML = `
+        <div class="baseplan-grid">
+            ${field('تعداد ویزیتور پایه','bp-visitors',base.max_visitors,'رایگان در پلن پایه')}
+            ${field('تعداد محصول پایه','bp-products',base.max_products,'رایگان در پلن پایه')}
+            ${field('تعداد کاربر','bp-users',base.max_users,'مدیر + سرپرست')}
+            ${field('قیمت پایه (تومان)','bp-price',base.price,'هزینه اشتراک پایه')}
+            ${field('مدت اعتبار (روز)','bp-days',base.period_days,'چرخه تمدید')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <button class="btn btn-primary" id="save-baseplan-btn" data-label="ذخیره پلن پایه" onclick="saveBasePlan(${base.id})">ذخیره پلن پایه</button>
+        </div>`;
+}
+
+async function saveBasePlan(id){
+    const body = {
+        name: 'پایه',
+        max_visitors: parseInt(document.getElementById('bp-visitors').value)||5,
+        max_products: parseInt(document.getElementById('bp-products').value)||10,
+        max_users: parseInt(document.getElementById('bp-users').value)||2,
+        max_warehouses: 0, max_drivers: 0,
+        price: parseInt(document.getElementById('bp-price').value)||0,
+        period_days: parseInt(document.getElementById('bp-days').value)||30,
+        description: 'پلن پایه سیستم',
+    };
+    setLoading('save-baseplan-btn', true);
+    const data = await api('/plans/'+id,'PUT',body);
+    setLoading('save-baseplan-btn', false);
+    if(data?.success) showToast('پلن پایه ذخیره شد');
+    else showToast(data?.error||'خطا','error');
+}
+
+// ═══════════ تنظیمات فروش ═══════════
+async function loadSalesSettings(){
+    const data = await api('/admin/settings');
+    const s = (data && data.settings) ? data.settings : {};
+    const supportPct = (s.support_annual_percent != null && s.support_annual_percent !== '') ? s.support_annual_percent : '30';
+    const graceDays  = (s.grace_period_days      != null && s.grace_period_days      !== '') ? s.grace_period_days      : '3';
+    const freezeDays = (s.freeze_days            != null && s.freeze_days            !== '') ? s.freeze_days            : '7';
+    const smsPrice   = (s.sms_unit_price         != null && s.sms_unit_price         !== '') ? s.sms_unit_price         : '1500';
+    const field = (icon, label, id, val, hint, suffix) => `
+        <div class="pricing-card" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                <span style="color:var(--muted);">${ICON(icon,18)}</span>
+                <div style="font-size:12px;font-weight:800;color:var(--text);">${label}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <input type="number" id="${id}" class="form-input" value="${esc(val)}" min="0" style="flex:1;padding:9px;text-align:center;font-size:15px;font-weight:700;direction:ltr;">
+                <span style="font-size:12px;color:var(--muted);white-space:nowrap;">${suffix}</span>
+            </div>
+            <div style="font-size:9px;color:var(--muted);margin-top:8px;line-height:1.6;">${hint}</div>
+        </div>`;
+    document.getElementById('sales-form').innerHTML = `
+        <div class="sales-grid" style="grid-template-columns:repeat(4,1fr);">
+            ${field('money','درصد پشتیبانی سالانه','sales-support',supportPct,'درصدی از قیمت روز بسته‌ها که برای تمدید پشتیبانی سالانه محاسبه می‌شود','٪')}
+            ${field('calendar','روزهای مهلت پرداخت','sales-grace',graceDays,'مهلت پس از سررسید، پیش از فریز نرم (دسترسی کامل)','روز')}
+            ${field('lock','روزهای فریز','sales-freeze',freezeDays,'پس از مهلت، چند روز فریز نرم (فقط خواندنی) پیش از قطع کامل','روز')}
+            ${field('phone','قیمت هر پیامک','sales-sms',smsPrice,'هزینه هر پیامک (سفارش و OTP) که از کیف پول شرکت کم می‌شود','تومان')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <button class="btn btn-primary" id="save-sales-btn" data-label="ذخیره تنظیمات فروش" onclick="saveSalesSettings()">ذخیره تنظیمات فروش</button>
+        </div>`;
+}
+
+async function saveSalesSettings(){
+    let support = parseInt(document.getElementById('sales-support').value);
+    let grace   = parseInt(document.getElementById('sales-grace').value);
+    let freeze  = parseInt(document.getElementById('sales-freeze').value);
+    let smsP    = parseInt(document.getElementById('sales-sms').value);
+    if(isNaN(support)) support = 0;
+    if(isNaN(grace))   grace   = 0;
+    if(isNaN(freeze))  freeze  = 0;
+    if(isNaN(smsP))    smsP    = 0;
+    support = Math.max(0, Math.min(100, support));
+    grace   = Math.max(0, Math.min(365, grace));
+    freeze  = Math.max(0, Math.min(365, freeze));
+    smsP    = Math.max(0, smsP);
+    const body = { support_annual_percent: String(support), grace_period_days: String(grace), freeze_days: String(freeze), sms_unit_price: String(smsP) };
+    setLoading('save-sales-btn', true);
+    const data = await api('/admin/settings','PUT',body);
+    setLoading('save-sales-btn', false);
+    if(data && data.success) showToast('تنظیمات فروش ذخیره شد');
+    else showToast((data && data.error) || 'خطا','error');
+}
+
+// ═══════════ کوپن‌ها ═══════════
+async function loadCoupons(){
+    const data = await api('/coupons');
+    const tbody = document.getElementById('coupons-body');
+    if(!data?.coupons || !data.coupons.length){
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px;">هنوز کوپنی ساخته نشده</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.coupons.map(c => `
+        <tr>
+            <td style="font-family:monospace;font-weight:700;color:var(--green);direction:ltr;">${esc(c.code)}</td>
+            <td style="font-size:12px;">${c.discount_type==='percent'?'درصدی':'مبلغ ثابت'}</td>
+            <td style="font-size:12px;">${c.discount_type==='percent'?c.discount_value+'٪':Number(c.discount_value).toLocaleString()+' ت'}</td>
+            <td style="font-size:12px;">${c.used_count}${c.max_uses?' / '+c.max_uses:''}</td>
+            <td style="font-size:11px;color:var(--muted);">${c.expires_at?formatDate(c.expires_at):'—'}</td>
+            <td>${c.is_active==1?'<span class="badge badge-green">فعال</span>':'<span class="badge badge-red">غیرفعال</span>'}</td>
+            <td><button class="icon-btn" onclick="deleteCoupon(${c.id})" title="حذف" style="background:rgba(239,68,68,0.1);color:#EF4444;border:1px solid rgba(239,68,68,0.25);border-radius:6px;padding:5px;cursor:pointer;display:inline-flex;">${ICON('trash',14)}</button></td>
+        </tr>
+    `).join('');
+}
+
+function openCouponModal(){
+    hideAlert('coupon-alert');
+    ['coupon-code','coupon-value','coupon-max','coupon-expires'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('coupon-type').value='percent';
+    updateCouponUnit();
+    openModal('modal-coupon');
+}
+
+function updateCouponUnit(){
+    const t = document.getElementById('coupon-type').value;
+    document.getElementById('coupon-unit').textContent = t==='percent'?'(درصد)':'(تومان)';
+}
+
+async function saveCoupon(){
+    const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+    const value = parseInt(document.getElementById('coupon-value').value)||0;
+    if(!code){ showAlert('coupon-alert','کد کوپن الزامی است'); return; }
+    if(value<=0){ showAlert('coupon-alert','مقدار تخفیف باید بیشتر از صفر باشد'); return; }
+    hideAlert('coupon-alert');
+    const body = {
+        code,
+        discount_type: document.getElementById('coupon-type').value,
+        discount_value: value,
+        max_uses: parseInt(document.getElementById('coupon-max').value)||null,
+        expires_at: document.getElementById('coupon-expires').value||null,
+    };
+    setLoading('coupon-btn',true);
+    const data = await api('/coupons','POST',body);
+    setLoading('coupon-btn',false);
+    if(!data?.success){ showAlert('coupon-alert',data?.error||'خطا'); return; }
+    closeModal('modal-coupon');
+    showToast('کوپن ساخته شد');
+    loadCoupons();
+}
+
+async function deleteCoupon(id){
+    confirm('این کوپن حذف شود؟', async(ok)=>{
+        if(!ok) return;
+        const data = await api('/coupons/'+id,'DELETE');
+        if(data?.success){ showToast('کوپن حذف شد'); loadCoupons(); }
+        else showToast(data?.error||'خطا','error');
+    });
+}
+
+loadBundles();
+</script>
+</body>
+</html>

@@ -1,23 +1,30 @@
 # Karasani CRM — PayPing Integration
 
-Private working repository for the PayPing payment-channel integration in Karasani CRM.
+Reviewed Sandbox source snapshot: `app-v05-core-integrated-20261210` (backup dated 2026-12-16).
 
-## Project boundaries
+This is a source snapshot for review and continued development, not a standalone installation package or Production release.
 
-- Karasani CRM remains the source of truth for orders, invoices, balances, and accounting.
+## Safety exclusions
+
+The Git-ready snapshot intentionally excludes:
+- all `.sql` files (the supplied driver seed SQL contains a literal database credential and test data; the old schema snapshot is incomplete and must not be executed wholesale);
+- backup/pre-change files (`*.bak`, `*.pre-*`, `*.woobak`);
+- disabled artifacts (`*.disabled`);
+- environment files, private-key files, database dumps, Docker images, runtime metadata, and customer data.
+
+The actual DB schema and migration process must be sourced from the verified Sandbox database/migration history, not reconstructed from the excluded legacy SQL snapshot.
+
+## Scope
+
+- CRM remains the source of truth for orders, invoices, balances, and accounting.
 - PayPing is only a payment collection and server-side verification channel.
 - Payment channel is separate from the order settlement type.
 - Amounts are in toman; no rial conversion is applied.
-- Every payment transaction is scoped to one company and one invoice/order.
+- Each payment transaction is scoped to one company and one invoice/order.
 - Successful verification must be finalized atomically and idempotently.
 - Partial payments reduce only their linked invoice; overpayments require review.
-- No card data, credentials, `.env` files, database dumps, runtime images, or customer data belong in this repository.
-- Worker activation and production changes require separate explicit authorization.
+- Worker activation and Production changes require separate explicit authorization.
 
-## Current handoff status
+## Current project status
 
-- Roadmap items 1 and 2 are complete in the project handoff.
-- Roadmap item 3 is active and not yet closed.
-- The tested Sandbox source has not yet been imported into this repository. This README is a repository bootstrap commit, not a source-code release.
-
-See the project handoff document maintained with the working materials for detailed evidence and acceptance criteria.
+Roadmap items 1 and 2 are complete. Roadmap item 3 is active. See `docs/payping/ROW-3-TECHNICAL-REVIEW-2026-12-16.md` for verified findings and remaining acceptance criteria.

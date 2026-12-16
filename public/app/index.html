@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>انتقال به نسخهٔ جدید</title>
+<!-- cleanup-v1 — اپ قدیمی بازنشسته شد.
+     این صفحه به‌جای حذف کامل گذاشته شده تا گوشی‌هایی که اپ قدیمی
+     را نصب کرده‌اند بلاتکلیف نمانند: سرویس‌ورکر و کش قدیمی پاک
+     می‌شود و کاربر به اپ جدید منتقل می‌شود. -->
+<style>
+  html,body{margin:0;height:100%;background:#0B0B0F;color:#E9E9EE;
+    font-family:'Vazirmatn','IRANSans',Tahoma,sans-serif;}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:16px;padding:24px;text-align:center;}
+  .sp{width:42px;height:42px;border:3px solid rgba(255,255,255,.15);
+    border-top-color:#10B981;border-radius:50%;animation:s .9s linear infinite;}
+  @keyframes s{to{transform:rotate(360deg)}}
+  h1{font-size:17px;font-weight:800;margin:0;}
+  p{font-size:13px;color:#9B98A8;margin:0;line-height:1.9;}
+  a{display:inline-block;margin-top:8px;background:#10B981;color:#fff;
+    text-decoration:none;padding:12px 26px;border-radius:12px;
+    font-size:14px;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sp"></div>
+  <h1>در حال انتقال به نسخهٔ جدید</h1>
+  <p>نسخهٔ قدیمی برنامه بازنشسته شده است.<br>در حال پاک‌سازی و انتقال…</p>
+  <a href="/visitor/">ورود به نسخهٔ جدید</a>
+</div>
+<script>
+(async function () {
+    // ۱) سرویس‌ورکرهای قدیمی این دامنه که به /app گره خورده‌اند
+    try {
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const r of regs) {
+                const u = (r.active && r.active.scriptURL) || r.scope || '';
+                if (u.indexOf('/app/') !== -1) await r.unregister();
+            }
+        }
+    } catch (e) {}
+
+    // ۲) کش‌های قدیمی
+    try {
+        if (window.caches) {
+            const keys = await caches.keys();
+            await Promise.all(
+                keys.filter(k => k.indexOf('kcrm') !== -1).map(k => caches.delete(k))
+            );
+        }
+    } catch (e) {}
+
+    // توکن دست نمی‌خورد: اپ جدید از همان کلید kcrm_app_token
+    // استفاده می‌کند، پس کاربر لاگین‌شده باقی می‌ماند.
+
+    setTimeout(function () { location.replace('/visitor/'); }, 1200);
+})();
+</script>
+</body>
+</html>

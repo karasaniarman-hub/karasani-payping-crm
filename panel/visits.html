@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بازدیدها — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>بازدیدها</div>
+        <div class="page-sub">گزارش بازدیدهای تیم فروش</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <input type="date" id="filter-date" class="form-input" style="width:160px;" onchange="loadVisits()">
+    </div>
+</div>
+
+<!-- نوار خلاصه -->
+<div class="summary-bar">
+    <div class="s-item"><span class="s-val" id="k-total">—</span><span class="s-label">کل بازدید</span></div>
+    <div class="s-item"><span class="s-val green" id="k-done">—</span><span class="s-label">تکمیل شده</span></div>
+    <div class="s-item"><span class="s-val orange" id="k-pending">—</span><span class="s-label">در انتظار</span></div>
+    <div class="s-item"><span class="s-val" id="k-gps">—</span><span class="s-label">GPS تایید شده</span></div>
+</div>
+
+<!-- Filters -->
+<div class="card-sm" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="search" class="form-input" placeholder="نام فروشگاه یا ویزیتور..." style="flex:1;min-width:180px;" oninput="filterVisits()">
+        <select id="filter-visitor" class="form-input form-select" style="width:170px;" onchange="filterVisits()">
+            <option value="">همه ویزیتورها</option>
+        </select>
+        <select id="filter-status" class="form-input form-select" style="width:140px;" onchange="filterVisits()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="completed">تکمیل شده</option>
+            <option value="pending">در انتظار</option>
+            <option value="cancelled">لغو شده</option>
+        </select>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>فروشگاه</th>
+                <th>ویزیتور</th>
+                <th>نوع</th>
+                <th>GPS</th>
+                <th>ورود</th>
+                <th>خروج</th>
+                <th>یادداشت</th>
+                <th>وضعیت</th>
+            </tr>
+        </thead>
+        <tbody id="visits-body">
+            <tr><td colspan="8" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('visits');
+document.getElementById('topbar').innerHTML  = renderTopbar('بازدیدها','گزارش بازدیدهای تیم');
+
+let allVisits   = [];
+let allVisitors = [];
+const color = currentComp?.color||'#10B981';
+
+const typeMap = {
+    sale:       ['فروش',      'badge-orange'],
+    marketing:  ['فروش', 'badge-blue'],
+    collection: ['وصول',      'badge-purple'],
+    other:      ['سایر',      'badge-gray'],
+};
+
+// Set today as default
+document.getElementById('filter-date').value = new Date().toISOString().split('T')[0];
+
+async function loadVisits(){
+    const date    = document.getElementById('filter-date').value;
+    const [visitsData, usersData] = await Promise.all([
+        api('/visits' + (date?`?date=${date}`:'')),
+        api('/users'),
+    ]);
+    if(!visitsData) return;
+
+    allVisits   = visitsData.visits||[];
+    allVisitors = (usersData?.users||[]).filter(u=>['visitor','supervisor'].includes(u.role));
+
+    // Fill visitor filter
+    const sel = document.getElementById('filter-visitor');
+    sel.innerHTML = '<option value="">همه ویزیتورها</option>';
+    allVisitors.forEach(v=>{
+        const opt=document.createElement('option');
+        opt.value=v.id; opt.textContent=v.full_name;
+        sel.appendChild(opt);
+    });
+
+    // KPIs
+    document.getElementById('k-total').textContent   = allVisits.length;
+    document.getElementById('k-done').textContent    = allVisits.filter(v=>v.status==='completed').length;
+    document.getElementById('k-pending').textContent = allVisits.filter(v=>v.status==='pending').length;
+    document.getElementById('k-gps').textContent     = allVisits.filter(v=>v.gps_verified==1).length;
+
+    renderTable(allVisits);
+}
+
+function renderTable(list){
+    const tbody = document.getElementById('visits-body');
+    if(!list.length){
+        tbody.innerHTML='<tr><td colspan="8"><div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><p>هنوز بازدیدی ثبت نشده</p></div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(v=>{
+        const [typeLabel,typeCls] = typeMap[v.visit_type]||['—','badge-gray'];
+        const checkIn  = v.check_in  ? new Date(v.check_in).toLocaleTimeString('fa-IR-u-nu-latn',{hour:'2-digit',minute:'2-digit'})  : '—';
+        const checkOut = v.check_out ? new Date(v.check_out).toLocaleTimeString('fa-IR-u-nu-latn',{hour:'2-digit',minute:'2-digit'}) : '—';
+        return `<tr class="fade-in">
+            <td><div style="display:flex;align-items:center;gap:8px;">${avatar(v.store_name||'?',color,'sm')}<div><strong>${v.store_name||'—'}</strong><div style="font-size:10px;color:var(--muted);">${v.store_area||''}</div></div></div></td>
+            <td><div style="display:flex;align-items:center;gap:6px;">${avatar(v.visitor_name||'?','#3B82F6','sm')}<span style="font-size:12px;">${v.visitor_name||'—'}</span></div></td>
+            <td><span class="badge ${typeCls}">${typeLabel}</span></td>
+            <td style="text-align:center;">
+                ${v.gps_verified==1
+                    ?'<span style="color:#22C55E;font-size:16px;" title="تأیید شده"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'
+                    :'<span style="color:#EF4444;font-size:16px;" title="تأیید نشده"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>'
+                }
+            </td>
+            <td style="font-size:12px;color:#9B98A8;">${checkIn}</td>
+            <td style="font-size:12px;color:#9B98A8;">${checkOut}</td>
+            <td style="max-width:160px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.note||'—'}</td>
+            <td>${statusBadge(v.status)}</td>
+        </tr>`;
+    }).join('');
+}
+
+function filterVisits(){
+    const q       = document.getElementById('search').value.toLowerCase();
+    const visitor = document.getElementById('filter-visitor').value;
+    const status  = document.getElementById('filter-status').value;
+    renderTable(allVisits.filter(v=>
+        (!q||( (v.store_name||'').toLowerCase().includes(q)||(v.visitor_name||'').toLowerCase().includes(q) ))&&
+        (!visitor||v.user_id==visitor)&&
+        (!status||v.status===status)
+    ));
+}
+
+loadVisits();
+</script>
+</body>
+</html>

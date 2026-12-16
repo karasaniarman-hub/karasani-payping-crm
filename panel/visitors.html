@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ویزیتورها — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>مدیریت ویزیتورها</div>
+        <div class="page-sub">تیم فروش میدانی شرکت</div>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ ویزیتور جدید</button>
+</div>
+
+<!-- Stats -->
+<!-- نوار خلاصه -->
+<div class="summary-bar">
+    <div class="s-item"><span class="s-val" id="k-total">—</span><span class="s-label">کل ویزیتور</span></div>
+    <div class="s-item"><span class="s-val green" id="k-active">—</span><span class="s-label">فعال</span></div>
+    <div class="s-item"><span class="s-val" id="k-visits">—</span><span class="s-label">بازدید امروز</span></div>
+    <div class="s-item"><span class="s-val" id="k-orders">—</span><span class="s-label">سفارش امروز</span></div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <input type="text" id="search" class="form-input" placeholder="جستجو..." style="width:250px;" oninput="filterVisitors()">
+        <select id="filter-status" class="form-input form-select" style="width:140px;" onchange="filterVisitors()">
+            <option value="">همه</option>
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+        </select>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ویزیتور</th>
+                <th>نام کاربری</th>
+                <th>موبایل</th>
+                <th>بازدید امروز</th>
+                <th>فروش این ماه</th>
+                <th>نرخ تبدیل</th>
+                <th>آخرین ورود</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="visitors-body">
+            <tr><td colspan="9" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Add -->
+<div class="modal-bg" id="modal-add">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title">ویزیتور جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="alert alert-error" id="add-alert" style="display:none;"></div>
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">نام کامل *</label>
+            <input type="text" id="add-name" class="form-input" placeholder="علی رضایی">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نام کاربری *</label>
+            <input type="text" id="add-username" class="form-input" placeholder="ali.rezaei">
+        </div>
+        <div class="form-group">
+            <label class="form-label">رمز عبور *</label>
+            <input type="text" id="add-password" class="form-input" placeholder="حداقل ۶ کاراکتر">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل</label>
+            <input type="text" id="add-phone" class="form-input" placeholder="09xxxxxxxxx">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نقش</label>
+            <select id="add-role" class="form-input form-select">
+                <option value="visitor">ویزیتور</option>
+                <option value="supervisor">سرپرست فروش</option>
+            </select>
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add')">انصراف</button>
+        <button class="btn btn-primary" id="add-btn" data-label="ایجاد ویزیتور" onclick="addVisitor()">ایجاد ویزیتور</button>
+    </div>
+</div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal-bg" id="modal-edit">
+<div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+        <div class="modal-title">ویرایش ویزیتور</div>
+        <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    </div>
+    <input type="hidden" id="edit-id">
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">نام کامل</label>
+            <input type="text" id="edit-name" class="form-input">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل</label>
+            <input type="text" id="edit-phone" class="form-input">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نقش</label>
+            <select id="edit-role" class="form-input form-select">
+                <option value="visitor">ویزیتور</option>
+                <option value="supervisor">سرپرست</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">رمز جدید (اختیاری)</label>
+            <input type="text" id="edit-password" class="form-input" placeholder="خالی = بدون تغییر">
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-edit')">انصراف</button>
+        <button class="btn btn-primary" id="edit-btn" data-label="ذخیره" onclick="saveEdit()">ذخیره</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('visitors');
+document.getElementById('topbar').innerHTML  = renderTopbar('ویزیتورها','تیم فروش میدانی');
+
+let allVisitors = [];
+const today = new Date().toISOString().split('T')[0];
+const month = today.slice(0,7);
+
+async function loadVisitors(){
+    const [usersData, analytics] = await Promise.all([
+        api('/users'),
+        api(`/analytics/compare?month=${month}`)
+    ]);
+    if(!usersData) return;
+
+    const visitors = (usersData.users||[]).filter(u=>['visitor','supervisor'].includes(u.role));
+    allVisitors = visitors;
+
+    document.getElementById('k-total').textContent  = visitors.length;
+    document.getElementById('k-active').textContent = visitors.filter(v=>v.status==='active').length;
+
+    const compareMap = {};
+    (analytics?.comparison||[]).forEach(c=>{ compareMap[c.id]=c; });
+
+    let totalVisits=0, totalOrders=0;
+    visitors.forEach(v=>{ const c=compareMap[v.id]; if(c){totalVisits+=parseInt(c.visits||0);totalOrders+=parseInt(c.orders||0);} });
+    document.getElementById('k-visits').textContent = totalVisits;
+    document.getElementById('k-orders').textContent = totalOrders;
+
+    renderTable(visitors, compareMap);
+}
+
+function renderTable(list, compareMap={}){
+    const tbody = document.getElementById('visitors-body');
+    const color = currentComp?.color||'#10B981';
+    if(!list.length){
+        tbody.innerHTML='<tr><td colspan="9"><div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><p>هنوز ویزیتوری اضافه نشده</p></div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(v=>{
+        const c = compareMap[v.id]||{};
+        return `<tr class="fade-in">
+            <td><div style="display:flex;align-items:center;gap:8px;">${avatar(v.full_name,color,'sm')}<strong>${v.full_name}</strong></div></td>
+            <td style="font-family:monospace;color:${color};font-size:12px;">${v.username}</td>
+            <td style="font-size:12px;">${v.phone||'—'}</td>
+            <td style="text-align:center;font-weight:700;color:var(--text);">${c.visits||0}</td>
+            <td style="font-weight:700;color:#22C55E;">${formatNum(c.revenue||0)} ت</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <div class="progress" style="flex:1;"><div class="progress-bar" style="width:${c.conv_rate||0}%;background:${color};"></div></div>
+                    <span style="font-size:11px;color:${color};font-weight:700;">${c.conv_rate||0}٪</span>
+                </div>
+            </td>
+            <td style="font-size:11px;color:var(--muted);">${v.last_login?formatDate(v.last_login):'هرگز'}</td>
+            <td>${v.status==='active'?'<span class="badge badge-green"><span class="dot"></span>فعال</span>':'<span class="badge badge-red"><span class="dot"></span>غیرفعال</span>'}</td>
+            <td>
+                <div style="display:flex;gap:6px;">
+                    <a href="visitor-detail.html?id=${v.id}" class="btn btn-primary btn-sm" style="text-decoration:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg> جزئیات</a><button class="btn btn-ghost btn-sm" onclick="openEdit(${v.id},'${v.full_name}','${v.phone||''}','${v.role}')">ویرایش</button>
+                    <button class="btn btn-sm ${v.status==='active'?'btn-danger':'btn-ghost'}" onclick="toggleVisitor(${v.id},'${v.status}')">
+                        ${v.status==='active'?'غیرفعال':'فعال'}
+                    </button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function filterVisitors(){
+    const q  = document.getElementById('search').value.toLowerCase();
+    const st = document.getElementById('filter-status').value;
+    renderTable(allVisitors.filter(v=>
+        (!q||v.full_name.toLowerCase().includes(q)||v.username.toLowerCase().includes(q))&&
+        (!st||v.status===st)
+    ));
+}
+
+async function addVisitor(){
+    const body={
+        full_name: document.getElementById('add-name').value.trim(),
+        username:  document.getElementById('add-username').value.trim(),
+        password:  document.getElementById('add-password').value.trim(),
+        phone:     document.getElementById('add-phone').value.trim(),
+        role:      document.getElementById('add-role').value,
+        company_id:currentComp?.id,
+    };
+    if(!body.full_name||!body.username||!body.password){showAlert('add-alert','فیلدهای ستاره‌دار الزامی است');return;}
+    hideAlert('add-alert');
+    setLoading('add-btn',true);
+    const data=await api('/users','POST',body);
+    setLoading('add-btn',false);
+    if(!data?.success){showAlert('add-alert',data?.error||'خطا');return;}
+    closeModal('modal-add');
+    showToast('ویزیتور با موفقیت اضافه شد');
+    loadVisitors();
+}
+
+function openEdit(id,name,phone,role){
+    document.getElementById('edit-id').value=id;
+    document.getElementById('edit-name').value=name;
+    document.getElementById('edit-phone').value=phone;
+    document.getElementById('edit-role').value=role;
+    document.getElementById('edit-password').value='';
+    openModal('modal-edit');
+}
+
+async function saveEdit(){
+    const id=document.getElementById('edit-id').value;
+    const body={full_name:document.getElementById('edit-name').value.trim(),phone:document.getElementById('edit-phone').value.trim(),role:document.getElementById('edit-role').value};
+    const pw=document.getElementById('edit-password').value.trim();
+    if(pw)body.password=pw;
+    setLoading('edit-btn',true);
+    const data=await api(`/users/${id}`,'PUT',body);
+    setLoading('edit-btn',false);
+    if(!data?.success){showToast(data?.error||'خطا','error');return;}
+    closeModal('modal-edit');showToast('ویزیتور بروزرسانی شد');loadVisitors();
+}
+
+async function toggleVisitor(id,status){
+    const ns=status==='active'?'inactive':'active';
+    confirmDialog(`وضعیت ویزیتور تغییر کند؟`,async(ok)=>{
+        if(!ok)return;
+        const data=await api(`/users/${id}`,'PUT',{status:ns});
+        if(data?.success){showToast('وضعیت تغییر کرد');loadVisitors();}
+        else showToast(data?.error||'خطا','error');
+    });
+}
+
+loadVisitors();
+</script>
+</body>
+</html>

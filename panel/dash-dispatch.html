@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد پخش — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>
+  .stage-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+  @media(max-width:800px){.stage-row{grid-template-columns:repeat(2,1fr);}}
+  .stage{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;}
+  .stage::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--sc);}
+  .stage .v{font-size:24px;font-weight:900;color:var(--text);}
+  .stage .l{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .stage .ic{font-size:18px;margin-bottom:6px;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+  <div>
+    <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg> داشبورد پخش</div>
+    <div class="page-sub">وضعیت سفارش‌ها در چرخهٔ پخش</div>
+  </div>
+  <button class="btn btn-primary" onclick="location.href='dispatch.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg> ورود به مدیریت پخش</button>
+</div>
+
+<div class="stage-row">
+  <div class="stage" style="--sc:#10B981"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div class="v" id="s-pending">۰</div><div class="l">تأییدشده سرپرست فروش</div></div>
+  <div class="stage" style="--sc:#EAB308"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/></svg></div><div class="v" id="s-voucher">۰</div><div class="l">حواله ارسال‌شده (منتظر انبار)</div></div>
+  <div class="stage" style="--sc:#3B82F6"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><div class="v" id="s-received">۰</div><div class="l">دریافت‌شده از انبار</div></div>
+  <div class="stage" style="--sc:#A855F7"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div><div class="v" id="s-packed">۰</div><div class="l">بسته‌بندی‌شده</div></div>
+  <div class="stage" style="--sc:#06B6D4"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div class="v" id="s-ready">۰</div><div class="l">آماده ارسال</div></div>
+  <div class="stage" style="--sc:#22C55E"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div><div class="v" id="s-dispatched">۰</div><div class="l">ارسال‌شده امروز</div></div>
+</div>
+
+<div class="card">
+  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;">خلاصه</div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;">
+    <div><div style="font-size:11px;color:var(--muted);">کل در جریان پخش</div><div style="font-size:22px;font-weight:800;color:var(--text);" id="s-active">۰</div></div>
+    <div><div style="font-size:11px;color:var(--muted);">رد/برگشت امروز</div><div style="font-size:22px;font-weight:800;color:#EF4444;" id="s-returned">۰</div></div>
+  </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد پخش', currentComp?.name||'');
+function fn(n){ return Number(n||0).toLocaleString('en-US'); }
+(async function(){
+  const data = await api('/dispatch/board');
+  if(!data || !data.success) return;
+  const c = data.counts;
+  document.getElementById('s-pending').textContent    = fn(c.pending);
+  document.getElementById('s-voucher').textContent    = fn(c.voucher_sent);
+  document.getElementById('s-received').textContent   = fn(c.received);
+  document.getElementById('s-packed').textContent     = fn(c.packed);
+  document.getElementById('s-ready').textContent      = fn(c.ready);
+  document.getElementById('s-dispatched').textContent = fn(data.dispatched_today);
+  document.getElementById('s-active').textContent     = fn(c.pending+c.voucher_sent+c.received+c.packed+c.ready+c.dispatched);
+  document.getElementById('s-returned').textContent   = fn(data.returned_today);
+})();
+</script>
+</body>
+</html>

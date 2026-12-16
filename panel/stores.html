@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فروشگاه‌ها — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- store-map-picker-v1 — همان پشتهٔ نقشهٔ warehouses.html -->
+<link rel="stylesheet" href="/assets/lib/leaflet.min.css">
+<script src="/assets/lib/leaflet.min.js"></script>
+<script src="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.js"></script>
+<script src="/assets/map-tiles.js"></script>
+<style>
+.sf-map{height:230px;border-radius:12px;border:1px solid rgba(16,185,129,.22);overflow:hidden;background:#0d0d14;}
+.sf-coords{font-size:11px;color:var(--green);margin-top:6px;font-family:monospace;text-align:center;direction:ltr;}
+.sf-coords.empty{color:var(--muted);}
+.sf-hint{font-size:11px;color:var(--muted);margin-bottom:8px;}
+.sf-manual{display:none;gap:8px;margin-top:8px;}
+.sf-manual.on{display:flex;}
+.sf-manual input{flex:1;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-7h6v7"/></svg>مدیریت فروشگاه‌ها</div>
+        <div class="page-sub">مشتریان و فروشگاه‌های هدف</div>
+    </div>
+    <button class="btn btn-ghost" onclick="openTransfer(0)">انتقال گروهی</button>   <!-- store-transfer-v1 -->
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ فروشگاه جدید</button>
+</div>
+
+<!-- نوار خلاصه -->
+<div class="summary-bar">
+    <div class="s-item"><span class="s-val" id="k-total">—</span><span class="s-label">کل فروشگاه</span></div>
+    <div class="s-item"><span class="s-val green" id="k-active">—</span><span class="s-label">فعال</span></div>
+    <div class="s-item"><span class="s-val" id="k-consignment">—</span><span class="s-label">بالقوه</span></div>
+    <div class="s-item"><span class="s-val red" id="k-inactive">—</span><span class="s-label">غیرفعال</span></div>
+</div>
+
+<!-- Search -->
+<div class="card-sm" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="search" class="form-input" placeholder="نام یا منطقه..." style="flex:1;min-width:180px;" oninput="filterStores()">
+        <select id="filter-status" class="form-input form-select" style="width:150px;" onchange="filterStores()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="potential">بالقوه</option>
+            <option value="inactive">غیرفعال</option>
+        </select>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>فروشگاه</th>
+                <th>صاحب</th>
+                <th>منطقه</th>
+                <th>موبایل</th>
+                <th>کل بازدید</th>
+                <th>کل سفارش</th>
+                <th>کل فروش</th>
+                <th>وضعیت</th>
+                <th>ویزیتور</th>   <!-- store-transfer-v1 -->
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="stores-body">
+            <tr><td colspan="10" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Add -->
+<div class="modal-bg" id="modal-add">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M12 5v14"/><path d="M5 12h14"/></svg> <span id="add-title">فروشگاه جدید</span></div>
+        <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="alert alert-error" id="add-alert" style="display:none;"></div>
+    <input type="hidden" id="add-id">   <!-- store-form-one-v1 -->
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">نام فروشگاه *</label>
+            <input type="text" id="add-name" class="form-input" placeholder="سوپرمارکت ستاره">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نام صاحب</label>
+            <input type="text" id="add-owner" class="form-input" placeholder="محمد احمدی">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل</label>
+            <input type="text" id="add-phone" class="form-input" placeholder="09xxxxxxxxx">
+        </div>
+        <div class="form-group">
+            <label class="form-label">منطقه</label>
+            <input type="text" id="add-area" class="form-input" placeholder="تهرانپارس">
+        </div>
+        <div class="form-group">
+            <label class="form-label">مسئول خرید</label>
+            <input type="text" id="add-buyer" class="form-input" placeholder="نام مسئول خرید">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل مسئول خرید</label>
+            <input type="text" id="add-buyer-phone" class="form-input" placeholder="09xxxxxxxxx">
+        </div>
+        <div class="form-group">
+            <label class="form-label">استان *</label>
+            <select id="add-province" class="form-input form-select" onchange="sfFillCounties()">
+                <option value="">انتخاب استان</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">شهرستان</label>
+            <select id="add-county" class="form-input form-select" onchange="sfFillDistricts()">
+                <option value="">— انتخاب —</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">منطقه/محله</label>
+            <select id="add-district" class="form-input form-select">
+                <option value="">— انتخاب —</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">کد پستی (اختیاری)</label>
+            <input type="text" id="add-postal" class="form-input" placeholder="1234567890" maxlength="10">
+        </div>
+        <!-- store-map-picker-v1 — انتخاب موقعیت روی نقشه به‌جای ورود دستی مختصات -->
+        <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">موقعیت فروشگاه روی نقشه *</label>
+            <div class="sf-hint">روی نقشه کلیک کنید یا نشانگر را بکشید. با انتخاب استان، نقشه به همان استان می‌رود.</div>
+            <div id="sf-map-add" class="sf-map"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;"><div id="sf-coords-add" class="sf-coords empty" style="margin-top:0;flex:1;">موقعیتی انتخاب نشده</div><button type="button" onclick="sfToggleManual('add')" style="background:none;border:none;color:var(--muted);font-family:inherit;font-size:11px;cursor:pointer;text-decoration:underline;white-space:nowrap;">ورود دستی مختصات</button></div>
+            <div class="sf-manual" id="sf-manual-add">
+                <input type="text" id="sf-lat-in-add" class="form-input" placeholder="عرض جغرافیایی (lat)" dir="ltr" oninput="sfManualInput('add')">
+                <input type="text" id="sf-lng-in-add" class="form-input" placeholder="طول جغرافیایی (lng)" dir="ltr" oninput="sfManualInput('add')">
+            </div>
+            <input type="hidden" id="add-lat">
+            <input type="hidden" id="add-lng">
+        </div>
+        <div class="form-group">
+            <label class="form-label">وضعیت</label>
+            <select id="add-status" class="form-input form-select">
+                <option value="active">فعال</option>
+                <option value="potential">بالقوه</option>
+                <option value="inactive">غیرفعال</option>
+            </select>
+        </div>
+    </div>
+    <div class="form-group">
+        <label class="form-label">آدرس</label>
+        <input type="text" id="add-address" class="form-input" placeholder="تهران، خیابان ...">
+    </div>
+    <div class="form-group">
+        <label class="form-label">یادداشت</label>
+        <textarea id="add-notes" class="form-input" rows="2" placeholder="توضیحات اضافه..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add')">انصراف</button>
+        <button class="btn btn-primary" id="add-btn" data-label="افزودن فروشگاه" onclick="saveStore()">افزودن فروشگاه</button>
+    </div>
+</div>
+</div>
+
+<!-- ═══ store-transfer-v1 ═══ -->
+<div class="modal-bg" id="modal-transfer">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title"><span id="tr-title">انتقال فروشگاه</span></div>
+        <button class="modal-close" onclick="closeModal('modal-transfer')">✕</button>
+    </div>
+    <div class="alert alert-error" id="tr-alert" style="display:none;"></div>
+    <input type="hidden" id="tr-store-id">
+    <div class="form-grid">
+        <div class="form-group" id="tr-from-wrap" style="grid-column:1/-1;">
+            <label class="form-label">از ویزیتور</label>
+            <select id="tr-from" class="form-input form-select"></select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">به ویزیتور</label>
+            <select id="tr-to" class="form-input form-select"></select>
+            <div style="font-size:11px;color:var(--muted);margin-top:5px;">
+                «بی‌مالک» یعنی فروشگاه از ویزیتور گرفته شود ولی به کسی داده نشود.
+                تا تخصیص بعدی، همهٔ ویزیتورها آن را می‌بینند.
+            </div>
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-transfer')">انصراف</button>
+        <button class="btn btn-primary" id="tr-btn" data-label="انتقال"
+                onclick="doTransfer()">انتقال</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1787087479"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('stores');
+document.getElementById('topbar').innerHTML  = renderTopbar('فروشگاه‌ها','مشتریان و فروشگاه‌های هدف');
+
+let allStores = [];
+const color = currentComp?.color||'#10B981';
+const stMap = {
+    active:    ['فعال','badge-green'],
+    potential: ['بالقوه','badge-blue'],
+    inactive:  ['غیرفعال','badge-red'],
+};
+
+async function loadStores(){
+    const data = await api('/stores');
+    if(!data) return;
+    allStores = data.stores||[];
+
+    document.getElementById('k-total').textContent       = allStores.length;
+    document.getElementById('k-active').textContent      = allStores.filter(s=>s.status==='active').length;
+    document.getElementById('k-consignment').textContent = allStores.filter(s=>s.status==='potential').length;
+    document.getElementById('k-inactive').textContent    = allStores.filter(s=>s.status==='inactive').length;
+
+    renderTable(allStores);
+}
+
+function renderTable(list){
+    const tbody = document.getElementById('stores-body');
+    if(!list.length){
+        tbody.innerHTML='<tr><td colspan="10"><div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-7h6v7"/></svg></div><p>هنوز فروشگاهی اضافه نشده</p></div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(s=>{
+        const [stLabel,stCls] = stMap[s.status]||['—','badge-gray'];
+        return `<tr class="fade-in">
+            <td><div style="display:flex;align-items:center;gap:8px;">${avatar(s.name,color,'sm')}<div><strong>${s.name}</strong><div style="font-size:10px;color:var(--muted);">${s.address||''}</div></div></div></td>
+            <td style="font-size:12px;">${s.owner_name||'—'}</td>
+            <td><span class="badge badge-gray">${s.area||'—'}</span></td>
+            <td style="font-size:12px;">${s.phone||'—'}</td>
+            <td style="text-align:center;font-weight:700;color:var(--text);">${s.total_visits||0}</td>
+            <td style="text-align:center;font-weight:700;color:var(--text);">${s.total_orders||0}</td>
+            <td style="font-weight:700;color:#22C55E;">${formatNum(s.total_revenue||0)} ت</td>
+            <td><span class="badge ${stCls}">${stLabel}</span></td>
+            <!-- store-transfer-v1 -->
+            <td style="font-size:12px;">${s.visitor_name ? stEsc(s.visitor_name) : '<span class="badge badge-gray">بی‌مالک</span>'}</td>
+            <td>
+                <div style="display:flex;gap:6px;">
+                    <button class="btn btn-ghost btn-sm" onclick="openStoreForm(${s.id})">ویرایش</button>
+                    <button class="btn btn-ghost btn-sm" onclick="openTransfer(${s.id})">انتقال</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteStore(${s.id})">حذف</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function filterStores(){
+    const q  = document.getElementById('search').value.toLowerCase();
+    const st = document.getElementById('filter-status').value;
+    renderTable(allStores.filter(s=>
+        (!q||(s.name||'').toLowerCase().includes(q)||(s.area||'').toLowerCase().includes(q))&&
+        (!st||s.status===st)
+    ));
+}
+
+// ═══ store-form-one-v1 ═══
+// یک فرم، دو حالت. شناسه خالی یعنی ثبت، پر یعنی ویرایش.
+function openStoreForm(id){
+    document.getElementById('add-id').value = id ? String(id) : '';
+    openModal('modal-add');     // قلاب openModal فرم را پر یا خالی می‌کند
+}
+
+/** پر کردن یا خالی کردن فرم بر اساس add-id */
+function sfStoreFillForm(){
+    const idv = (document.getElementById('add-id')?.value || '').trim();
+    const sv  = (el, v) => { const e=document.getElementById(el); if(e) e.value = (v==null?'':v); };
+    const title = document.getElementById('add-title');
+    const btn   = document.getElementById('add-btn');
+
+    if(!idv){
+        ['add-name','add-owner','add-phone','add-area','add-buyer','add-buyer-phone',
+         'add-postal','add-address','add-notes','add-province','add-county',
+         'add-district','add-lat','add-lng'].forEach(x => sv(x, ''));
+        const st = document.getElementById('add-status'); if(st) st.value = 'active';
+        if(title) title.textContent = 'فروشگاه جدید';
+        if(btn){ btn.textContent = 'افزودن فروشگاه'; btn.dataset.label = 'افزودن فروشگاه'; }
+        return;
+    }
+
+    // داده از همان فهرست بارگذاری‌شده — محدود به شرکت و منطقهٔ کاربر
+    const s = allStores.find(x => String(x.id) === idv) || {};
+    sv('add-name',        s.name);
+    sv('add-owner',       s.owner_name);
+    sv('add-phone',       s.phone);
+    sv('add-area',        s.area);
+    sv('add-buyer',       s.buyer_name);
+    sv('add-buyer-phone', s.buyer_phone);
+    sv('add-postal',      s.postal_code);
+    sv('add-address',     s.address);
+    sv('add-notes',       s.notes);
+    sv('add-lat',         s.lat);
+    sv('add-lng',         s.lng);
+    const st = document.getElementById('add-status');
+    if(st) st.value = s.status || 'active';
+
+    // آبشار به ترتیب پر می‌شود
+    sv('add-province', s.province || s.city);
+    sfFillCounties();
+    sv('add-county', s.county);
+    sfFillDistricts();
+    sv('add-district', s.district);
+
+    if(title) title.textContent = 'ویرایش فروشگاه';
+    if(btn){ btn.textContent = 'ذخیره تغییرات'; btn.dataset.label = 'ذخیره تغییرات'; }
+}
+
+async function saveStore(){
+    const gv = id => (document.getElementById(id)?.value || '').trim();
+    const editId   = gv('add-id');
+    const province = gv('add-province');
+    const body={
+        name:        gv('add-name'),
+        owner_name:  gv('add-owner'),
+        buyer_name:  gv('add-buyer'),
+        buyer_phone: gv('add-buyer-phone'),
+        phone:       gv('add-phone'),
+        area:        gv('add-area'),
+        address:     gv('add-address'),
+        postal_code: gv('add-postal'),
+        province:    province,
+        city:        province,
+        county:      gv('add-county'),
+        district:    gv('add-district'),
+        lat:         gv('add-lat') || null,
+        lng:         gv('add-lng') || null,
+        notes:       gv('add-notes'),
+        status:      document.getElementById('add-status').value,
+    };
+    if(!body.name){showAlert('add-alert','نام فروشگاه الزامی است');return;}
+
+    // ═══ store-form-one-v1 ═══
+    // استان و موقعیت هنگام ثبت الزامی‌اند. در ویرایش فقط هشدار
+    // می‌دهند — فروشگاه قدیمی که این‌ها را ندارد نباید بابت
+    // نقصی که از قبل بوده قفل شود.
+    if(!editId){
+        if(!body.province){showAlert('add-alert','انتخاب استان الزامی است');return;}
+        if(!body.lat||!body.lng){showAlert('add-alert','موقعیت فروشگاه را روی نقشه مشخص کنید');return;}
+    } else if(!body.province || !body.lat || !body.lng){
+        showToast('استان یا موقعیت ثبت نشده — بهتر است کاملش کنید','error');
+    }
+
+    // در ویرایش، موقعیت خالی فرستاده نشود تا مقدار قبلی پاک نشود
+    if(editId && (!body.lat || !body.lng)){ delete body.lat; delete body.lng; }
+
+    hideAlert('add-alert');
+    setLoading('add-btn',true);
+    const data = editId
+        ? await api('/stores/'+editId,'PUT',body)
+        : await api('/stores','POST',body);
+    setLoading('add-btn',false);
+    if(!data?.success){showAlert('add-alert',data?.error||'خطا');return;}
+    closeModal('modal-add');
+    showToast(editId ? 'فروشگاه بروزرسانی شد' : 'فروشگاه با موفقیت اضافه شد');
+    loadStores();
+}
+
+// ═══ store-transfer-v1 ═══
+// فهرست ویزیتورها یک بار گرفته می‌شود. /users کاربران شرکت را
+// برمی‌گرداند و اینجا فقط نقش visitor نگه داشته می‌شود.
+let TR_VISITORS = null;
+
+// store-transfer-v1-fix — esc در این پروژه تعریف نشده بود و
+// استفاده از آن هم رندر جدول را می‌شکست هم پنجرهٔ انتقال را.
+function stEsc(v){
+    return String(v == null ? '' : v)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+async function trLoadVisitors(){
+    if (TR_VISITORS) return TR_VISITORS;
+    const d = await api('/users');
+    TR_VISITORS = (d?.users || []).filter(u =>
+        u.role === 'visitor' && u.status === 'active');
+    return TR_VISITORS;
+}
+
+async function openTransfer(storeId){
+    const vs = await trLoadVisitors();
+    if (!vs.length){ showToast('ویزیتور فعالی تعریف نشده','error'); return; }
+
+    document.getElementById('tr-store-id').value = storeId ? String(storeId) : '';
+    const bulk = !storeId;
+    document.getElementById('tr-from-wrap').style.display = bulk ? '' : 'none';
+    document.getElementById('tr-title').textContent =
+        bulk ? 'انتقال گروهی فروشگاه‌ها' : 'انتقال فروشگاه';
+
+    const opts = vs.map(u =>
+        `<option value="${u.id}">${stEsc(u.full_name || u.username)}</option>`).join('');
+    document.getElementById('tr-from').innerHTML =
+        '<option value="">— انتخاب —</option>' + opts;
+    document.getElementById('tr-to').innerHTML =
+        '<option value="0">بی‌مالک</option>' + opts;
+
+    hideAlert('tr-alert');
+    openModal('modal-transfer');
+}
+
+async function doTransfer(){
+    const sid  = (document.getElementById('tr-store-id').value || '').trim();
+    const to   = parseInt(document.getElementById('tr-to').value || '0', 10);
+    const from = parseInt(document.getElementById('tr-from').value || '0', 10);
+
+    const body = { to_visitor_id: to };
+    if (sid) {
+        body.store_ids = [parseInt(sid, 10)];
+    } else {
+        if (!from){ showAlert('tr-alert','ویزیتور مبدأ را انتخاب کنید'); return; }
+        if (from === to){ showAlert('tr-alert','مبدأ و مقصد یکی است'); return; }
+        body.from_visitor_id = from;
+    }
+
+    setLoading('tr-btn', true);
+    const d = await api('/stores/transfer', 'POST', body);
+    setLoading('tr-btn', false);
+    if (!d?.success){ showAlert('tr-alert', d?.error || 'خطا'); return; }
+
+    closeModal('modal-transfer');
+    showToast(d.message || 'انتقال انجام شد');
+    loadStores();
+}
+
+
+async function deleteStore(id){
+    confirmDialog('این فروشگاه حذف شود؟',async(ok)=>{
+        if(!ok)return;
+        const data=await api(`/stores/${id}`,'DELETE');
+        if(data?.success){showToast('فروشگاه حذف شد');loadStores();}
+        else showToast(data?.error||'خطا','error');
+    });
+}
+
+loadStores();
+</script>
+
+<!-- store-form-unify-v1 -->
+<script src="/visitor/locations.js"></script><!-- cleanup-v1 — منتقل شد از /app -->
+<script>
+function sfFillProvinces(){
+    const ps = document.getElementById('add-province');
+    if(!ps || typeof LOCATIONS === 'undefined' || ps.dataset.filled) return;
+    ps.innerHTML = '<option value="">انتخاب استان</option>' +
+        Object.keys(LOCATIONS).map(p => '<option value="'+p+'">'+p+'</option>').join('');
+    ps.dataset.filled = '1';
+}
+function sfFillCounties(){
+    const p  = document.getElementById('add-province').value;
+    const cs = document.getElementById('add-county');
+    const ds = document.getElementById('add-district');
+    ds.innerHTML = '<option value="">— انتخاب —</option>';
+    if(!p || typeof LOCATIONS === 'undefined' || !LOCATIONS[p]){
+        cs.innerHTML = '<option value="">— انتخاب —</option>'; return;
+    }
+    cs.innerHTML = '<option value="">— انتخاب —</option>' +
+        Object.keys(LOCATIONS[p]).map(x => '<option value="'+x+'">'+x+'</option>').join('');
+    if(typeof sfCenterProvince === 'function') sfCenterProvince();   // store-map-picker-v1
+}
+function sfFillDistricts(){
+    const p = document.getElementById('add-province').value;
+    const c = document.getElementById('add-county').value;
+    const ds = document.getElementById('add-district');
+    if(!p || !c || typeof LOCATIONS === 'undefined' || !LOCATIONS[p] || !LOCATIONS[p][c]){
+        ds.innerHTML = '<option value="">— انتخاب —</option>'; return;
+    }
+    ds.innerHTML = '<option value="">— انتخاب —</option>' +
+        LOCATIONS[p][c].map(d => '<option value="'+d+'">'+d+'</option>').join('');
+}
+document.addEventListener('DOMContentLoaded', function(){ setTimeout(sfFillProvinces, 200); });
+
+// ═══ store-map-picker-v1 — انتخاب موقعیت روی نقشه ═══
+// نکتهٔ چندمستاجری: کلید نقشه از /api/companies/map-key با توکن همین کاربر گرفته
+// می‌شود (کلید اختصاصی شرکت، و در نبودش کلید مرکزی). نشانگرهای راهنما هم فقط
+// از allStores خوانده می‌شوند که خودِ API بر اساس شرکت و منطقهٔ کاربر فیلترش کرده.
+
+const SF_IRAN   = [32.4279, 53.6880];   // مرکز کشور — وقتی هیچ سرنخی نیست
+const SF_PROV_C = {
+    'تهران':[35.6892,51.3890], 'البرز':[35.8327,50.9915], 'قم':[34.6416,50.8746],
+    'اصفهان':[32.6546,51.6680], 'فارس':[29.5918,52.5837], 'خراسان رضوی':[36.2605,59.6168],
+    'خراسان شمالی':[37.4710,57.3290], 'خراسان جنوبی':[32.8649,59.2262],
+    'آذربایجان شرقی':[38.0800,46.2919], 'آذربایجان غربی':[37.5527,45.0761],
+    'اردبیل':[38.2498,48.2933], 'زنجان':[36.6736,48.4787], 'قزوین':[36.2688,50.0041],
+    'گیلان':[37.2808,49.5832], 'مازندران':[36.5659,53.0586], 'گلستان':[36.8427,54.4360],
+    'سمنان':[35.5769,53.3950], 'کرمانشاه':[34.3142,47.0650], 'کردستان':[35.3119,46.9862],
+    'همدان':[34.7983,48.5148], 'لرستان':[33.4878,48.3558], 'ایلام':[33.6374,46.4227],
+    'خوزستان':[31.3183,48.6706], 'بوشهر':[28.9234,50.8203], 'هرمزگان':[27.1832,56.2666],
+    'کرمان':[30.2839,57.0834], 'یزد':[31.8974,54.3569], 'سیستان و بلوچستان':[29.4963,60.8629],
+    'مرکزی':[34.0954,49.7013], 'چهارمحال و بختیاری':[32.3256,50.8644],
+    'کهگیلویه و بویراحمد':[30.6682,51.5880]
+};
+
+const sfMap    = { add:null, edit:null };
+const sfMarker = { add:null, edit:null };
+const sfColor  = (typeof currentComp !== 'undefined' && currentComp && currentComp.color) ? currentComp.color : '#10B981';
+
+function sfPin(dim){
+    return L.divIcon({
+        html:'<div style="background:'+(dim?'rgba(255,255,255,.35)':sfColor)+';width:'+(dim?18:28)+'px;height:'+(dim?18:28)+'px;'+
+             'border-radius:50%;border:'+(dim?2:3)+'px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4);"></div>',
+        iconSize:[dim?18:28, dim?18:28], iconAnchor:[dim?9:14, dim?9:14], className:''
+    });
+}
+
+/** ثبت مختصات در فیلدهای مخفی + نمایش */
+function sfSetCoords(which, lat, lng){
+    const la = document.getElementById(which+'-lat');
+    const ln = document.getElementById(which+'-lng');
+    const lb = document.getElementById('sf-coords-'+which);
+    if(lat==null || lng==null || isNaN(lat) || isNaN(lng)){
+        if(la) la.value=''; if(ln) ln.value='';
+        if(lb){ lb.textContent = which==='add' ? 'موقعیتی انتخاب نشده' : 'موقعیتی ثبت نشده'; lb.classList.add('empty'); }
+        return;
+    }
+    lat = Number(lat); lng = Number(lng);
+    if(la) la.value = lat.toFixed(7);
+    if(ln) ln.value = lng.toFixed(7);
+    if(lb){ lb.textContent = lat.toFixed(6)+'° N · '+lng.toFixed(6)+'° E'; lb.classList.remove('empty'); }
+    const mi = document.getElementById('sf-lat-in-'+which);
+    const mj = document.getElementById('sf-lng-in-'+which);
+    if(mi && document.activeElement !== mi) mi.value = lat.toFixed(6);
+    if(mj && document.activeElement !== mj) mj.value = lng.toFixed(6);
+}
+
+/** جابه‌جایی/ساخت نشانگر */
+function sfPlace(which, lat, lng, pan){
+    const m = sfMap[which];
+    if(!m) { sfSetCoords(which, lat, lng); return; }
+    if(sfMarker[which]) sfMarker[which].setLatLng([lat,lng]);
+    else {
+        sfMarker[which] = L.marker([lat,lng], {icon:sfPin(false), draggable:true}).addTo(m);
+        sfMarker[which].on('dragend', function(e){
+            const p = e.target.getLatLng();
+            sfSetCoords(which, p.lat, p.lng);
+        });
+    }
+    if(pan) m.setView([lat,lng], Math.max(m.getZoom(), 15));
+    sfSetCoords(which, lat, lng);
+}
+
+/** ورود دستی مختصات — راه گریز اگر کاشی‌های نقشه بالا نیامدند */
+function sfManualInput(which){
+    const lat = parseFloat(document.getElementById('sf-lat-in-'+which).value);
+    const lng = parseFloat(document.getElementById('sf-lng-in-'+which).value);
+    if(isNaN(lat) || isNaN(lng)) return;
+    if(lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+    sfPlace(which, lat, lng, true);
+}
+function sfToggleManual(which){
+    document.getElementById('sf-manual-'+which).classList.toggle('on');
+}
+
+/** ساخت نقشه — بعد از باز شدن مودال صدا زده می‌شود */
+function sfInitMap(which, lat, lng){
+    const elId = 'sf-map-'+which;
+    const el   = document.getElementById(elId);
+    if(!el) return;
+
+    // نقشهٔ قبلی را کامل ببند تا خطای «container already initialized» ندهد
+    if(sfMap[which]){ try{ sfMap[which].remove(); }catch(e){} }
+    sfMap[which] = null; sfMarker[which] = null;
+
+    if(typeof L === 'undefined' || typeof KMap === 'undefined'){
+        el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;'+
+                       'font-size:12px;color:var(--muted);text-align:center;padding:12px;">'+
+                       'نقشه بارگذاری نشد — مختصات را دستی وارد کنید</div>';
+        document.getElementById('sf-manual-'+which).classList.add('on');
+        return;
+    }
+
+    const has    = (lat!=null && lng!=null && !isNaN(lat) && !isNaN(lng));
+    const prov   = (which==='add') ? (document.getElementById('add-province')?.value || '') : '';
+    const center = has ? [Number(lat),Number(lng)] : (SF_PROV_C[prov] || SF_IRAN);
+    const zoom   = has ? 15 : (SF_PROV_C[prov] ? 11 : 5);
+
+    setTimeout(function(){
+        KMap.create(elId, {center:center, zoom:zoom}, authToken).then(function(m){
+            sfMap[which] = m;
+
+            // نشانگرهای راهنما: فروشگاه‌های موجودِ همین شرکت (کم‌رنگ، بدون تعامل)
+            try {
+                (allStores||[]).forEach(function(s){
+                    if(!s.lat || !s.lng) return;
+                    if(which==='edit' && String(s.id) === String(document.getElementById('edit-id').value)) return;
+                    L.marker([parseFloat(s.lat), parseFloat(s.lng)], {icon:sfPin(true), interactive:true})
+                     .addTo(m).bindTooltip(s.name || '', {direction:'top'});
+                });
+            } catch(e){}
+
+            m.on('click', function(e){ sfPlace(which, e.latlng.lat, e.latlng.lng, false); });
+
+            if(has) sfPlace(which, Number(lat), Number(lng), false);
+
+            setTimeout(function(){ try{ m.invalidateSize(); }catch(e){} }, 120);
+        }).catch(function(){
+            el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;'+
+                           'font-size:12px;color:var(--muted);text-align:center;padding:12px;">'+
+                           'نقشه بارگذاری نشد — مختصات را دستی وارد کنید</div>';
+            document.getElementById('sf-manual-'+which).classList.add('on');
+        });
+    }, 250);
+}
+
+/** با تغییر استان، اگر هنوز نقطه‌ای انتخاب نشده، نقشه به آن استان برود */
+function sfCenterProvince(){
+    const p = document.getElementById('add-province')?.value || '';
+    const c = SF_PROV_C[p];
+    if(!c || !sfMap.add || sfMarker.add) return;
+    sfMap.add.setView(c, 11);
+}
+
+function sfDestroy(which){
+    if(sfMap[which]){ try{ sfMap[which].remove(); }catch(e){} }
+    sfMap[which] = null; sfMarker[which] = null;
+}
+
+const __openModal = window.openModal;
+window.openModal = function(id){
+    if(id === 'modal-add'){
+        // ═══ store-form-one-v1 ═══
+        sfFillProvinces();
+        sfStoreFillForm();                              // پر یا خالی بر اساس add-id
+        const _la = document.getElementById('add-lat').value || '';
+        const _ln = document.getElementById('add-lng').value || '';
+        sfSetCoords('add', _la || null, _ln || null);
+        document.getElementById('sf-lat-in-add').value = _la;
+        document.getElementById('sf-lng-in-add').value = _ln;
+    }
+    const r = (typeof __openModal === 'function') ? __openModal(id) : undefined;
+    if(id === 'modal-add') sfInitMap('add',
+        document.getElementById('add-lat').value || null,
+        document.getElementById('add-lng').value || null);
+    return r;
+};
+
+const __closeModal = window.closeModal;
+window.closeModal = function(id){
+    if(id === 'modal-add')  sfDestroy('add');   // store-form-one-v1
+    if(typeof __closeModal === 'function') return __closeModal(id);
+};
+</script>
+</body>
+</html>

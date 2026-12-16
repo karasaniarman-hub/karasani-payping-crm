@@ -1,15 +1,17 @@
 # KARASANI CRM — PayPing Role Permissions
-This document records only explicitly agreed permissions. All other permissions must be checked against the CRM's actual ACL; do not infer new permissions from this document.
+**نسخه:** 1.0 | **وضعیت:** مورد تأیید کارفرما | **تاریخ:** 2026-12-11
 
-| Role | Agreed permission / behavior |
+این سند فقط اختیارات صریحاً توافق‌شده را ثبت می‌کند. سایر مجوزها باید با ACL واقعی CRM تطبیق داده شوند؛ از این سند مجوز تازه‌ای استنباط نشود.
+
+| نقش | اختیار/رفتار مورد توافق |
 |---|---|
-| Superadmin | Enable/disable salesperson payment links, independently from order-SMS settings |
-| Salesperson | Create orders using existing CRM types; for cash orders, link accompanies order SMS when enabled by superadmin |
-| Driver | View payment status; for unpaid cash orders choose POS or link; enter customer-provided destination number; record delivery using existing workflow |
-| Accounting supervisor | View and track transactions, balances, partial payments, SMS, reminders, and history in accounting panel |
-| Sales supervisor | Does not control the salesperson link toggle; that control belongs in the superadmin panel |
+| مدیرکل | روشن/خاموش کردن ارسال لینک پرداخت ویزیتور؛ مستقل از تنظیم پیامک سفارش |
+| ویزیتور | ثبت سفارش با انواع موجود CRM؛ در سفارش نقدی لینک همراه پیامک سفارش، مشروط به فعال بودن تنظیم مدیرکل |
+| راننده | مشاهده وضعیت پرداخت؛ برای نقدی پرداخت‌نشده انتخاب کارتخوان یا لینک؛ ورود شماره مقصد پس از اعلام مشتری؛ ثبت تحویل طبق ساختار فعلی |
+| سرپرست حسابداری | مشاهده و پیگیری تراکنش‌ها، مانده، پرداخت جزئی، پیامک‌ها، یادآوری‌ها و سوابق در پنل حسابداری |
+| سرپرست فروش | کنترل روشن/خاموش لینک ویزیتور در این پنل نیست؛ این کنترل به پنل مدیرکل منتقل شده است |
 
-## Security restrictions
-- Viewing payment history does not grant access to raw PayPing keys.
-- Raw keys are accessible only to an authorized service/process with least privilege.
-- This document does not change salesperson, supervisor, or territory assignment.
+## محدودیت امنیتی
+- مشاهده سوابق پرداخت به معنی مشاهده کلید خام PayPing نیست.
+- کلید خام فقط در اختیار سرویس/فرآیند مجاز با حداقل دسترسی قرار می‌گیرد.
+- این سند تغییری در انتساب ویزیتور، سرپرست یا مناطق ایجاد نمی‌کند.

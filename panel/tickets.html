@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تیکت‌ها</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>
+.tk-wrap{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start;}
+@media(max-width:900px){.tk-wrap{grid-template-columns:1fr;}
+  .tk-thread{display:none;} .tk-thread.on{display:block;}
+  .tk-list.hide{display:none;}}
+
+.tk-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tk-tab{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;padding:7px 14px;font-family:inherit;font-size:12.5px;
+  color:var(--muted);cursor:pointer;transition:.15s;}
+.tk-tab.on{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);color:#10B981;}
+
+.tk-item{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:13px 14px;margin-bottom:8px;cursor:pointer;transition:.15s;position:relative;}
+.tk-item:hover{border-color:rgba(16,185,129,.35);}
+.tk-item.active{border-color:#10B981;background:rgba(16,185,129,.05);}
+.tk-item.unread{border-right:3px solid #10B981;}
+.tk-subj{font-size:13.5px;font-weight:700;color:var(--text);margin-bottom:5px;
+  display:flex;align-items:center;gap:6px;}
+.tk-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;}
+.tk-last{font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.7;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+.tk-dot{width:7px;height:7px;border-radius:50%;background:#10B981;flex-shrink:0;}
+.tk-pri{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:700;}
+.tk-pri.p2{background:rgba(16,185,129,.10);color:var(--green);}
+.tk-pri.p3{background:rgba(239,68,68,.15);color:#EF4444;}
+.tk-st{font-size:10px;padding:2px 7px;border-radius:5px;}
+.tk-st.open{background:rgba(16,185,129,.13);color:#10B981;}
+.tk-st.answered{background:rgba(59,130,246,.13);color:#3B82F6;}
+.tk-st.closed{background:rgba(255,255,255,.06);color:var(--muted);}
+
+.tk-msg{max-width:78%;padding:11px 14px;border-radius:14px;margin-bottom:10px;
+  font-size:13px;line-height:1.95;white-space:pre-wrap;word-break:break-word;}
+.tk-msg.them{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  margin-left:auto;border-top-right-radius:4px;}
+.tk-msg.me{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.22);
+  margin-right:auto;border-top-left-radius:4px;}
+.tk-who{font-size:10.5px;color:var(--muted);margin-bottom:5px;}
+.tk-empty{text-align:center;padding:52px 20px;color:var(--muted);font-size:13px;}
+</style>
+<style>
+/* ticket-img-v1 */
+.tk-imgs{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;}
+.tk-imgs img{width:96px;height:96px;object-fit:cover;border-radius:9px;
+  border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:.15s;background:rgba(255,255,255,.03);}
+.tk-imgs img:hover{border-color:rgba(16,185,129,.5);}
+.tk-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px;}
+.tk-thumb{position:relative;width:60px;height:60px;border-radius:8px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);}
+.tk-thumb img{width:100%;height:100%;object-fit:cover;}
+.tk-thumb b{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:18px;text-align:center;
+  cursor:pointer;font-weight:400;}
+.tk-addimg{width:60px;height:60px;border-radius:8px;border:1px dashed rgba(255,255,255,.18);
+  background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:22px;}
+.tk-addimg:hover{border-color:rgba(16,185,129,.5);color:#10B981;}
+.tk-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;
+  display:none;align-items:center;justify-content:center;padding:20px;}
+.tk-lightbox.on{display:flex;}
+.tk-lightbox img{max-width:100%;max-height:100%;border-radius:10px;}
+.tk-lightbox .x{position:absolute;top:18px;left:18px;width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.1);color:#fff;border:none;font-size:20px;cursor:pointer;}
+</style>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="main">
+    <div id="topbar"></div>
+
+    <div class="content">
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <div class="tk-tabs">
+          <button class="tk-tab on" id="tb-all"    onclick="tkBox('all')">همه</button>
+          <button class="tk-tab"    id="tb-inbox"  onclick="tkBox('inbox')">دریافتی</button>
+          <button class="tk-tab"    id="tb-sent"   onclick="tkBox('sent')">ارسالی</button>
+          <button class="tk-tab"    id="tb-open"   onclick="tkStatus('open')">باز</button>
+          <button class="tk-tab"    id="tb-closed" onclick="tkStatus('closed')">بسته</button>
+        </div>
+        <button class="btn btn-primary" onclick="tkNew()"
+                style="width:auto;padding:10px 20px;">+ تیکت جدید</button>
+      </div>
+
+      <div class="tk-wrap">
+        <div class="tk-list" id="tk-list">
+          <div style="text-align:center;padding:36px;"><div class="spinner"></div></div>
+        </div>
+        <div class="tk-thread card" id="tk-thread">
+          <div class="tk-empty">تیکتی را از فهرست انتخاب کنید</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- مودال تیکت جدید -->
+<div class="modal-bg" id="modal-tk">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <div class="modal-title">تیکت جدید</div>
+      <button class="modal-close" onclick="closeModal('modal-tk')">✕</button>
+    </div>
+    <div class="alert alert-error" id="tk-alert" style="display:none;"></div>
+
+    <div class="form-group">
+      <label class="form-label">گیرنده <b style="color:#EF4444;">*</b></label>
+      <select id="tk-to" class="form-input"></select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">موضوع <b style="color:#EF4444;">*</b></label>
+      <input type="text" id="tk-subject" class="form-input" maxlength="200">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">اولویت</label>
+      <select id="tk-priority" class="form-input">
+        <option value="1">عادی</option>
+        <option value="2">مهم</option>
+        <option value="3">فوری</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">متن <b style="color:#EF4444;">*</b></label>
+      <textarea id="tk-body" class="form-input" rows="5" maxlength="5000"></textarea>
+    </div>
+
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">تصاویر <span style="color:var(--muted);font-size:11px;">(اختیاری)</span></label>
+      <div class="tk-pick" id="tk-pick"></div>
+      <input type="file" id="tk-file" accept="image/*" multiple style="display:none"
+             onchange="tkPickImgs(this,'new')">
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="tk-quota"></div>
+    </div>
+
+    <label id="tk-sms-wrap" style="display:flex;align-items:flex-start;gap:9px;
+           padding:12px;background:rgba(16,185,129,.06);
+           border:1px solid rgba(16,185,129,.10);border-radius:10px;cursor:pointer;">
+      <input type="checkbox" id="tk-sms" style="margin-top:2px;width:16px;height:16px;
+             accent-color:var(--green);cursor:pointer;flex-shrink:0;">
+      <span>
+        <b style="font-size:12.5px;color:var(--text);">اطلاع با پیامک</b>
+        <small id="tk-sms-cost" style="display:block;font-size:11px;color:var(--muted);
+               margin-top:3px;line-height:1.8;"></small>
+      </span>
+    </label>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tk')">انصراف</button>
+      <button class="btn btn-primary" id="tk-send-btn" onclick="tkSend()">ارسال تیکت</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+let TK = { box:'all', status:'', list:[], current:null, peers:null };
+
+document.getElementById('sidebar').innerHTML = renderSidebar('tickets');
+document.getElementById('topbar').innerHTML  = renderTopbar('تیکت‌ها','ارتباط بین اعضای تیم');
+
+function tkBox(b){
+    TK.box = b; TK.status = '';
+    ['all','inbox','sent','open','closed'].forEach(k =>
+        document.getElementById('tb-'+k).classList.toggle('on', k===b));
+    tkLoad();
+}
+function tkStatus(st){
+    TK.status = st; TK.box = 'all';
+    ['all','inbox','sent','open','closed'].forEach(k =>
+        document.getElementById('tb-'+k).classList.toggle('on', k===st));
+    tkLoad();
+}
+
+async function tkLoad(){
+    let q = '?box=' + TK.box;
+    if (TK.status) q += '&status=' + TK.status;
+    const d = await api('/tickets' + q);
+    if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+    TK.list = d.tickets || [];
+    if (typeof kcSetBell === 'function') kcSetBell(d.unread || 0);
+    tkRender();
+}
+
+function tkRender(){
+    const el = document.getElementById('tk-list');
+    if (!TK.list.length) { el.innerHTML = '<div class="tk-empty">تیکتی نیست</div>'; return; }
+
+    el.innerHTML = TK.list.map(t => {
+        const pri = t.priority>1 ? `<span class="tk-pri p${t.priority}">${t.priority===3?'فوری':'مهم'}</span>` : '';
+        const stL = {open:'باز', answered:'پاسخ داده', closed:'بسته'}[t.status] || t.status;
+        return `<div class="tk-item ${t.unread?'unread':''} ${TK.current===t.id?'active':''}"
+                     onclick="tkOpen(${t.id})">
+            <div class="tk-subj">
+                ${t.unread?'<span class="tk-dot"></span>':''}
+                <span style="flex:1;">${esc(t.subject)}</span> ${pri}
+            </div>
+            <div class="tk-meta">
+                <span>${t.is_mine ? 'به: '+esc(t.to_name) : 'از: '+esc(t.from_name)}</span>
+                <span class="tk-st ${t.status}">${stL}</span>
+                ${t.replies>1?`<span>${t.replies} پیام</span>`:''}
+            </div>
+            ${t.last?`<div class="tk-last">${esc(t.last)}</div>`:''}
+        </div>`;
+    }).join('');
+}
+
+async function tkOpen(id){
+    TK.current = id;
+    tkRender();
+    if (window.innerWidth <= 900) {
+        document.getElementById('tk-list').classList.add('hide');
+        document.getElementById('tk-thread').classList.add('on');
+    }
+    const th = document.getElementById('tk-thread');
+    th.innerHTML = '<div style="text-align:center;padding:36px;"><div class="spinner"></div></div>';
+
+    const d = await api('/tickets/' + id);
+    if (!d?.success) { th.innerHTML = '<div class="tk-empty">'+(d?.error||'خطا')+'</div>'; return; }
+    if (typeof kcSetBell === 'function') kcSetBell(d.unread || 0);
+
+    const t = d.ticket;
+    const stL = {open:'باز', answered:'پاسخ داده', closed:'بسته'}[t.status] || t.status;
+    const msgs = (d.replies||[]).map(r => `
+        <div class="tk-msg ${r.is_mine?'me':'them'}">
+            <div class="tk-who">${esc(r.name)} · ${esc(r.role)} · ${fmtDT(r.at)}</div>
+            ${esc(r.body)}${tkImgHtml(r.images)}
+        </div>`).join('');
+
+    th.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;
+                    gap:10px;padding-bottom:14px;margin-bottom:14px;
+                    border-bottom:1px solid rgba(255,255,255,.07);">
+          <div>
+            <div style="font-size:14.5px;font-weight:800;color:var(--text);">${esc(t.subject)}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:5px;">
+              ${t.is_mine ? 'به: '+esc(t.to_name) : 'از: '+esc(t.from_name)+' · '+esc(t.from_role)}
+              · <span class="tk-st ${t.status}">${stL}</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${window.innerWidth<=900?`<button class="btn btn-ghost btn-sm" onclick="tkBack()">بازگشت</button>`:''}
+            ${t.status!=='closed'&&t.can_close?`<button class="btn btn-ghost btn-sm" onclick="tkClose(${id})">بستن</button>`:''}
+          </div>
+        </div>
+
+        <div style="max-height:52vh;overflow-y:auto;padding:2px;">${msgs}</div>
+
+        ${t.status==='closed' ? `
+          <div style="text-align:center;padding:16px;color:var(--muted);font-size:12.5px;
+                      border-top:1px solid rgba(255,255,255,.07);margin-top:12px;">
+            این تیکت بسته شده است
+          </div>` : `
+          <div style="border-top:1px solid rgba(255,255,255,.07);padding-top:14px;margin-top:14px;">
+            <textarea id="tk-reply" class="form-input" rows="3" placeholder="پاسخ خود را بنویسید..."></textarea>
+            <div class="tk-pick" id="tk-pick-reply"></div>
+            <input type="file" id="tk-file-reply" accept="image/*" multiple style="display:none"
+                   onchange="tkPickImgs(this,'reply')">
+            <button class="btn btn-primary" id="tk-reply-btn" onclick="tkReply(${id})"
+                    style="width:auto;padding:9px 22px;margin-top:10px;">ارسال پاسخ</button>
+          </div>`}`;
+
+    TK_IMG.reply = []; tkRenderPick('reply');
+    tkLoadImages(th);
+}
+
+function tkBack(){
+    document.getElementById('tk-list').classList.remove('hide');
+    document.getElementById('tk-thread').classList.remove('on');
+}
+
+async function tkReply(id){
+    const body = (document.getElementById('tk-reply').value||'').trim();
+    if (body.length < 2) { showToast('متن پاسخ را بنویسید','error'); return; }
+    setLoading('tk-reply-btn', true);
+    const d = await api('/tickets/'+id+'/reply','POST',{ body, images: TK_IMG.reply });
+    setLoading('tk-reply-btn', false);
+    if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+    showToast(d.img_error ? ('پاسخ ثبت شد — ' + d.img_error) : 'پاسخ ثبت شد');
+    TK_IMG.reply = [];
+    tkOpen(id); tkLoad();
+}
+
+async function tkClose(id){
+    const d = await api('/tickets/'+id+'/close','POST',{});
+    if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+    showToast('تیکت بسته شد');
+    tkOpen(id); tkLoad();
+}
+
+async function tkNew(){
+    if (!TK.peers) {
+        const d = await api('/tickets/peers');
+        if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+        TK.peers = d;
+    }
+    const sel = document.getElementById('tk-to');
+    let html = '<option value="">— انتخاب کنید —</option>';
+    if (TK.peers.roles?.length) {
+        html += '<optgroup label="ارسال به نقش">';
+        TK.peers.roles.forEach(r => {
+            html += `<option value="role:${r.role}">همهٔ ${esc(r.label)} (${r.count} نفر)</option>`;
+        });
+        html += '</optgroup>';
+    }
+    if (TK.peers.users?.length) {
+        html += '<optgroup label="ارسال به شخص">';
+        TK.peers.users.forEach(u => {
+            html += `<option value="user:${u.id}">${esc(u.name)} — ${esc(u.role_label)}</option>`;
+        });
+        html += '</optgroup>';
+    }
+    sel.innerHTML = html;
+
+    document.getElementById('tk-subject').value = '';
+    document.getElementById('tk-body').value = '';
+    document.getElementById('tk-priority').value = '1';
+    document.getElementById('tk-sms').checked = false;
+    hideAlert('tk-alert');
+
+    const w = document.getElementById('tk-sms-wrap');
+    if (TK.peers.sms_enabled) {
+        w.style.display = 'flex';
+        document.getElementById('tk-sms-cost').textContent =
+            'هر پیامک ' + Number(TK.peers.sms_unit_price).toLocaleString('en-US') +
+            ' تومان از کیف پول شرکت کسر می‌شود';
+    } else { w.style.display = 'none'; }
+
+    TK_IMG.new = []; tkRenderPick('new'); tkLoadQuota();
+    openModal('modal-tk');
+}
+
+async function tkSend(){
+    const to = document.getElementById('tk-to').value;
+    const subject = document.getElementById('tk-subject').value.trim();
+    const body = document.getElementById('tk-body').value.trim();
+
+    if (!to)            { showAlert('tk-alert','گیرنده را انتخاب کنید'); return; }
+    if (subject.length<3){ showAlert('tk-alert','موضوع را وارد کنید'); return; }
+    if (body.length<3)  { showAlert('tk-alert','متن تیکت را وارد کنید'); return; }
+
+    const p = { subject, body,
+                priority: parseInt(document.getElementById('tk-priority').value)||1,
+                sms: document.getElementById('tk-sms').checked,
+                images: TK_IMG.new };
+    if (to.startsWith('role:')) p.to_role = to.slice(5);
+    else p.to_user_id = parseInt(to.slice(5));
+
+    hideAlert('tk-alert');
+    setLoading('tk-send-btn', true);
+    const d = await api('/tickets','POST',p);
+    setLoading('tk-send-btn', false);
+    if (!d?.success) { showAlert('tk-alert', d?.error||'خطا'); return; }
+
+    closeModal('modal-tk');
+    TK_IMG.new = []; tkRenderPick('new');
+    let m = 'تیکت ثبت شد';
+    if (d.sms?.sent)      m += ' — پیامک به ' + d.sms.sent + ' نفر ارسال شد';
+    else if (d.sms?.error) m += ' — ' + d.sms.error;
+    showToast(m);
+    tkLoad();
+}
+
+function esc(x){
+    return String(x==null?'':x).replace(/[&<>"']/g,
+        c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+function fmtDT(s){
+    if(!s) return '';
+    try { return new Date(s.replace(' ','T')).toLocaleString('fa-IR-u-nu-latn',
+        {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+    catch(e){ return s; }
+}
+
+tkLoad();
+
+// ═══ ticket-img-v1 — پیوست عکس ═══
+let TK_IMG = { new: [], reply: [] };
+let TK_MAXIMG = 3;
+
+async function tkLoadQuota(){
+    const d = await api('/tickets/quota');
+    if (!d?.success) return;
+    TK_MAXIMG = d.max_per_msg || 3;
+    const el = document.getElementById('tk-quota');
+    if (el) el.textContent = 'حداکثر ' + TK_MAXIMG + ' تصویر · فضای مصرفی شرکت: ' +
+        d.used_mb + ' از ' + d.quota_mb + ' مگابایت';
+}
+
+function tkPickImgs(input, slot){
+    const files = Array.from(input.files || []);
+    input.value = '';
+    files.forEach(f => {
+        if (TK_IMG[slot].length >= TK_MAXIMG) {
+            showToast('حداکثر ' + TK_MAXIMG + ' تصویر', 'error'); return;
+        }
+        if (!f.type.startsWith('image/')) return;
+        if (f.size > 12 * 1024 * 1024) { showToast('تصویر بیش از ۱۲ مگابایت است','error'); return; }
+
+        const rd = new FileReader();
+        rd.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const sc = Math.min(1, 1600 / Math.max(img.width, img.height));
+                const cv = document.createElement('canvas');
+                cv.width  = Math.round(img.width * sc);
+                cv.height = Math.round(img.height * sc);
+                cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                TK_IMG[slot].push(cv.toDataURL('image/jpeg', 0.8));
+                tkRenderPick(slot);
+            };
+            img.src = rd.result;
+        };
+        rd.readAsDataURL(f);
+    });
+}
+
+function tkRenderPick(slot){
+    const el = document.getElementById(slot === 'new' ? 'tk-pick' : 'tk-pick-reply');
+    if (!el) return;
+    const inputId = slot === 'new' ? 'tk-file' : 'tk-file-reply';
+    let h = TK_IMG[slot].map((src, i) =>
+        `<div class="tk-thumb"><img src="${src}" alt="">` +
+        `<b onclick="tkDelImg('${slot}',${i})">✕</b></div>`).join('');
+    if (TK_IMG[slot].length < TK_MAXIMG)
+        h += `<div class="tk-addimg" onclick="document.getElementById('${inputId}').click()">+</div>`;
+    el.innerHTML = h;
+}
+
+function tkDelImg(slot, i){
+    TK_IMG[slot].splice(i, 1);
+    tkRenderPick(slot);
+}
+
+function tkImgHtml(images){
+    if (!images || !images.length) return '';
+    return '<div class="tk-imgs">' + images.map(im =>
+        `<img data-img="${im.id}" alt="تصویر" onclick="tkLb(this.src)">`).join('') + '</div>';
+}
+
+/** بارگذاری امن تصاویر — با توکن، سپس Blob */
+async function tkLoadImages(root){
+    const els = (root || document).querySelectorAll('img[data-img]:not([data-done])');
+    for (const el of els) {
+        el.setAttribute('data-done', '1');
+        try {
+            const res = await fetch(API + '/tickets/img/' + el.getAttribute('data-img'),
+                { headers: { 'Authorization': 'Bearer ' + authToken } });
+            if (!res.ok) continue;
+            el.src = URL.createObjectURL(await res.blob());
+        } catch (e) { /* بی‌صدا */ }
+    }
+}
+
+function tkLb(src){
+    if (!src) return;
+    document.getElementById('tk-lb-img').src = src;
+    document.getElementById('tk-lb').classList.add('on');
+}
+function tkCloseLb(){
+    document.getElementById('tk-lb').classList.remove('on');
+}
+
+</script>
+<div class="tk-lightbox" id="tk-lb" onclick="tkCloseLb()">
+  <button class="x" onclick="tkCloseLb()">✕</button>
+  <img id="tk-lb-img" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+</body>
+</html>

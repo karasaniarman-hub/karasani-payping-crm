@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد حسابداری</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<script src="/assets/lib/chart.umd.js"></script>
+<style>.kpi-icon svg{width:22px;height:22px;}</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<!-- finance-panel-v1 — اعلان سررسید تسویه -->
+<div id="due-alert" style="display:none;margin-bottom:16px;"></div>
+
+<!-- ═══ acc-dash-v1 ═══ -->
+<!-- شاخص‌ها از گزارش‌های حسابداری می‌آیند. نقش حسابدار به
+     analytics و visits و orders دسترسی ندارد، پس صفحهٔ پیشین
+     پنج کارت خالی نشان می‌داد. -->
+<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-val" id="k-sales">—</div><div class="kpi-label">فروش خالص ماه (T)</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 22V12"/></svg></div><div class="kpi-val" id="k-cogs">—</div><div class="kpi-label">بهای تمام‌شده ماه (T)</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></div><div class="kpi-val" id="k-gross">—</div><div class="kpi-label">سود ناخالص ماه (T)</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></div><div class="kpi-val" id="k-net">—</div><div class="kpi-label">سود خالص ماه (T)</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></div><div class="kpi-val" id="k-ar">—</div><div class="kpi-label">مانده دریافتنی (T)</div></div>
+</div>
+
+<!-- پرچم‌های راستی‌آزمایی: اگر گزارشی تراز نشد یا حسابی بیرون
+     از گروه‌های شناخته‌شده جنبید، اینجا دیده می‌شود -->
+<div id="acc-warn" style="display:none;margin:16px 0;"></div>
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:16px 0;">
+
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-4 4"/></svg> صورت سود و زیان</div>
+        <span class="badge badge-orange" id="pnl-period">ماه جاری</span>
+    </div>
+    <div id="pnl-table"><div class="spinner"></div></div>
+</div>
+
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M12 3v18"/><path d="M3 8h18"/><path d="M6 8l-3 6h6z"/><path d="M18 8l-3 6h6z"/></svg> ترازنامه</div>
+        <span id="bs-badge"></span>
+    </div>
+    <div id="bs-table"><div class="spinner"></div></div>
+</div>
+
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M4 4h16v16H4z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg> آخرین اسناد</div>
+        <a href="journal.html" class="btn btn-ghost btn-sm">دفتر روزنامه</a>
+    </div>
+    <div id="entries-list"><div class="spinner"></div></div>
+</div>
+
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:6px;"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 17h14"/></svg> تراز آزمایشی</div>
+        <a href="accounting.html" class="btn btn-ghost btn-sm">حسابداری</a>
+    </div>
+    <div id="trial-list"><div class="spinner"></div></div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+const color = currentComp?.color || '#10B981';
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد حسابداری', currentComp?.name||'');
+
+let weeklyChart = null;
+
+// ═══ finance-panel-v1 — اعلان سررسید تسویه ═══
+// حسابدار با باز کردن پنل باید فوراً ببیند امروز و فردا سراغ چه
+// کسانی برود. بدون این، سررسیدها فقط با جست‌وجوی دستی پیدا می‌شدند.
+async function loadDueAlert(){
+    const box = document.getElementById('due-alert');
+    if(!box) return;
+    let d;
+    try { d = await api('/settlements/due?days=1'); } catch(e){ return; }
+    if(!d?.success || !d.count) return;   // چیزی نبود: نوار پنهان می‌ماند
+
+    const parts = [];
+    if(d.overdue) parts.push('<b style="color:#EF4444;">' + d.overdue + '</b> سررسید گذشته');
+    if(d.today)   parts.push('<b style="color:#F5820A;">' + d.today   + '</b> امروز');
+    if(d.soon)    parts.push('<b style="color:#3B82F6;">' + d.soon    + '</b> فردا');
+
+    box.style.display = 'block';
+    box.innerHTML =
+        '<div style="background:var(--card);border:1px solid var(--border);'
+      + 'border-right:3px solid ' + (d.overdue ? '#EF4444' : '#F5820A') + ';'
+      + 'border-radius:12px;padding:14px 16px;display:flex;align-items:center;'
+      + 'gap:12px;flex-wrap:wrap;">'
+      + '<div style="flex:1;min-width:200px;">'
+      +   '<div style="font-size:13.5px;font-weight:700;color:var(--text);">'
+      +     'تسویه‌های سررسیدشده: ' + parts.join(' · ')
+      +   '</div>'
+      +   '<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">'
+      +     'مجموع مانده: ' + Number(d.total||0).toLocaleString('en-US') + ' تومان'
+      +   '</div>'
+      + '</div>'
+      + '<a class="btn btn-primary btn-sm" href="settlements.html" '
+      +   'style="text-decoration:none;">مشاهده و پیگیری</a>'
+      + '</div>';
+}
+loadDueAlert();
+
+// ═══ acc-dash-v1 ═══
+// همهٔ داده از مسیرهایی می‌آید که نقش حسابدار حق دارد.
+// هیچ فراخوانی به analytics و visits و orders نمانده است.
+async function loadDashboard(){
+    const today  = new Date().toISOString().split('T')[0];
+    const mStart = today.slice(0,8) + '01';
+    document.getElementById('pnl-period').textContent =
+        'از ' + mStart + ' تا ' + today;
+
+    const [pnl, bs, ent, tr] = await Promise.all([
+        api('/accounting/pnl?from=' + mStart + '&to=' + today),
+        api('/accounting/balance?as_of=' + today),
+        api('/accounting/entries?from=' + mStart),
+        api('/accounting/trial?from=' + mStart + '&to=' + today),
+    ]);
+
+    const warn = [];
+    const set  = (id, v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+    const num  = v => formatNum(Number(v)||0);
+    const row  = (label, val, bold) =>
+        '<div style="display:flex;justify-content:space-between;padding:6px 0;'
+      + (bold ? 'border-top:1px solid var(--border);margin-top:4px;' : '')
+      + '"><div style="font-size:12px;' + (bold?'font-weight:800;':'') + 'color:var(--text);">'
+      + label + '</div><div style="font-size:12px;' + (bold?'font-weight:800;':'')
+      + 'color:' + (Number(val)<0 ? '#EF4444' : 'var(--text)') + ';">'
+      + num(val) + '</div></div>';
+
+    // ───────── کارت‌های شاخص و صورت سود و زیان
+    const pnlEl = document.getElementById('pnl-table');
+    if (pnl && pnl.success) {
+        const t = pnl.totals || {};
+        set('k-sales', num(t.net_sales));
+        set('k-cogs',  num(t.cogs));
+        set('k-gross', num(t.gross_profit));
+        set('k-net',   num(t.net_profit));
+
+        const s = pnl.sections || {};
+        let html = '';
+        ['sales','cogs','selling','admin','other_income','other_exp'].forEach(k => {
+            const sec = s[k];
+            if (!sec || !(sec.rows||[]).length) return;
+            html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">'
+                  + sec.title + '</div>';
+            sec.rows.forEach(r => { html += row(r.code + ' · ' + r.name, r.amount); });
+            html += row('جمع ' + sec.title, sec.total, true);
+        });
+
+        if (html) {
+            html += '<div style="height:10px;"></div>'
+                  + row('سود ناخالص',   t.gross_profit,     true)
+                  + row('سود عملیاتی',  t.operating_profit, true)
+                  + row('سود خالص',     t.net_profit,       true);
+            pnlEl.innerHTML = html;
+        } else {
+            pnlEl.innerHTML = '<div class="empty"><p>در این بازه سندی ثبت نشده</p></div>';
+        }
+
+        if (pnl.reconciled === false)
+            warn.push('صورت سود و زیان با جمع مستقل نمی‌خواند (اختلاف تا '
+                    + num(pnl.check_value) + ') — احتمالاً حسابی بیرون از گروه‌بندی جنبیده');
+        if ((pnl.unclassified||[]).length)
+            warn.push(pnl.unclassified.length + ' حساب طبقه‌بندی‌نشده در سود و زیان');
+    } else {
+        pnlEl.innerHTML = '<div class="empty"><p>گزارش در دسترس نیست</p></div>';
+        warn.push('سود و زیان: ' + ((pnl && pnl.message) || 'پاسخی نیامد'));
+    }
+
+    // ───────── ترازنامه
+    const bsEl = document.getElementById('bs-table');
+    if (bs && bs.success) {
+        const t = bs.totals || {};
+        const s = bs.sections || {};
+
+        // مانده دریافتنی: حساب ۱۱۰۳ اگر جنبیده باشد
+        let ar = null;
+        Object.keys(s).forEach(k => {
+            (s[k].rows||[]).forEach(r => { if (r.code === '1103') ar = r; });
+        });
+        set('k-ar', ar ? num(ar.amount) : '—');
+
+        let html = '';
+        ['current_assets','non_current_assets','current_liab','non_current_liab','equity']
+        .forEach(k => {
+            const sec = s[k];
+            if (!sec || !(sec.rows||[]).length) return;
+            html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">'
+                  + sec.title + '</div>';
+            sec.rows.forEach(r => { html += row(r.code + ' · ' + r.name, r.amount); });
+        });
+
+        html += '<div style="height:10px;"></div>'
+              + row('جمع دارایی', t.assets, true)
+              + row('جمع بدهی',   t.liabilities, true)
+              + row('سود دوره',   t.period_profit)
+              + row('جمع بدهی و سرمایه', t.liab_and_equity, true);
+
+        bsEl.innerHTML = html;
+
+        const ok = bs.balanced === true;
+        document.getElementById('bs-badge').innerHTML =
+            '<span class="badge ' + (ok ? 'badge-green' : 'badge-red') + '">'
+          + (ok ? 'تراز است' : 'تراز نیست') + '</span>';
+        if (!ok) warn.push('ترازنامه تراز نیست: دارایی ' + num(t.assets)
+                         + ' در برابر ' + num(t.liab_and_equity));
+        if ((bs.unclassified||[]).length)
+            warn.push(bs.unclassified.length + ' حساب طبقه‌بندی‌نشده در ترازنامه');
+    } else {
+        bsEl.innerHTML = '<div class="empty"><p>گزارش در دسترس نیست</p></div>';
+        warn.push('ترازنامه: ' + ((bs && bs.message) || 'پاسخی نیامد'));
+    }
+
+    // ───────── آخرین اسناد
+    const entEl  = document.getElementById('entries-list');
+    const eList  = (ent && ent.entries ? ent.entries : []).slice(0,6);
+    const kindFa = {opening:'افتتاحیه', normal:'عادی', closing:'اختتامیه', auto:'خودکار'};
+    entEl.innerHTML = eList.length ? eList.map(e =>
+        '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;'
+      + 'border-bottom:1px solid rgba(255,255,255,0.04);">'
+      + '<div style="flex:1;min-width:0;">'
+      +   '<div style="font-size:12px;font-weight:700;color:var(--text);'
+      +   'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
+      +     (e.description || e.entry_no) + '</div>'
+      +   '<div style="font-size:10px;color:var(--muted);">'
+      +     e.entry_no + ' · ' + e.entry_date + ' · '
+      +     (kindFa[e.kind] || e.kind) + '</div>'
+      + '</div>'
+      + '<div style="text-align:left;">'
+      +   '<div style="font-size:12px;font-weight:700;color:#10B981;">'
+      +     num(e.total_debit) + ' ت</div>'
+      +   '<div style="font-size:10px;color:var(--muted);">'
+      +     (e.status === 'posted' ? 'ثبت‌شده' : e.status === 'draft' ? 'پیش‌نویس' : 'باطل')
+      +   '</div>'
+      + '</div>'
+      + '</div>'
+    ).join('') : '<div class="empty"><p>در این ماه سندی ثبت نشده</p></div>';
+
+    // ───────── تراز آزمایشی
+    const trEl   = document.getElementById('trial-list');
+    const tRows  = (tr && tr.rows ? tr.rows : []).slice(0,8);
+    if (tRows.length) {
+        trEl.innerHTML = tRows.map(r =>
+            '<div style="display:flex;justify-content:space-between;padding:6px 0;'
+          + 'border-bottom:1px solid rgba(255,255,255,0.04);">'
+          + '<div style="font-size:12px;color:var(--text);min-width:0;'
+          + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
+          +   r.code + ' · ' + r.name + '</div>'
+          + '<div style="font-size:12px;color:var(--muted);white-space:nowrap;">'
+          +   num(r.balance) + '</div>'
+          + '</div>'
+        ).join('')
+        + '<div style="margin-top:10px;font-size:11px;color:var(--muted);">'
+        + 'بدهکار ' + num(tr.total_debit) + ' · بستانکار ' + num(tr.total_credit)
+        + (tr.balanced ? '' : ' — تراز نیست') + '</div>';
+        if (tr.balanced === false) warn.push('تراز آزمایشی موازن نیست');
+    } else {
+        trEl.innerHTML = '<div class="empty"><p>در این بازه گردشی نبوده</p></div>';
+    }
+
+    // ───────── پرچم‌های هشدار
+    if (warn.length) {
+        const w = document.getElementById('acc-warn');
+        w.style.display = 'block';
+        w.innerHTML =
+            '<div style="background:var(--card);border:1px solid var(--border);'
+          + 'border-right:3px solid #F5820A;border-radius:12px;padding:12px 16px;">'
+          + '<div style="font-size:13px;font-weight:700;color:var(--text);'
+          + 'margin-bottom:6px;">نکته‌های گزارش</div>'
+          + warn.map(x => '<div style="font-size:11.5px;color:var(--muted);'
+                        + 'margin-top:3px;">• ' + x + '</div>').join('')
+          + '</div>';
+    }
+}
+loadDashboard();
+</script>
+</body>
+</html>

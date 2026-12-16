@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابداری — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> مدیریت مالی</div>
+        <div class="page-sub">فاکتورها · نسیه · چک · امانی</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <input type="month" id="filter-month" class="form-input" style="width:160px;" onchange="loadAll()">
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px;">
+    <div class="kpi" style="--c:#22C55E"><div class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></div><div class="kpi-val" id="k-cash">۰</div><div class="kpi-label">فروش نقدی (T)</div></div>
+    <div class="kpi" style="--c:#EF4444"><div class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></div><div class="kpi-val" id="k-credit">۰</div><div class="kpi-label">مانده نسیه (T)</div></div>
+    <div class="kpi" style="--c:#3B82F6"><div class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></div><div class="kpi-val" id="k-check">۰</div><div class="kpi-label">چک‌های دریافتی (T)</div></div>
+    <div class="kpi" style="--c:#A855F7"><div class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><div class="kpi-val" id="k-consign">۰</div><div class="kpi-label">امانی جاری (T)</div></div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs" style="margin-bottom:16px;">
+    <button class="tab active" id="tab-btn-credit" onclick="showTab('credit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> نسیه‌ها</button>
+    <button class="tab" id="tab-btn-check" onclick="showTab('check')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> چک‌ها</button>
+    <button class="tab" id="tab-btn-consign" onclick="showTab('consign')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg> امانی</button>
+    <button class="tab" id="tab-btn-all" onclick="showTab('all')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/></svg> همه فاکتورها</button>
+</div>
+
+<!-- Credit tab -->
+<div id="tab-credit">
+    <div class="card-sm" style="margin-bottom:14px;background:rgba(239,68,68,0.06);border-color:rgba(239,68,68,0.2);">
+        <div style="font-size:12px;color:#EF9A9A;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> لیست بدهکاران به ترتیب تاریخ تسویه — قرمز: سررسید گذشته · نارنجی: کمتر از ۷ روز</div>
+    </div>
+    <div id="credit-list"><div class="spinner"></div></div>
+</div>
+
+<!-- Check tab -->
+<div id="tab-check" style="display:none;">
+    <div class="card-sm" style="margin-bottom:14px;background:rgba(59,130,246,0.06);border-color:rgba(59,130,246,0.2);">
+        <div style="font-size:12px;color:#93C5FD;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> چک‌های صیادی دریافتی به ترتیب تاریخ وصول</div>
+    </div>
+    <div id="check-list"><div class="spinner"></div></div>
+</div>
+
+<!-- Consignment tab -->
+<div id="tab-consign" style="display:none;">
+    <div class="card-sm" style="margin-bottom:14px;background:rgba(168,85,247,0.06);border-color:rgba(168,85,247,0.2);">
+        <div style="font-size:12px;color:#C4B5FD;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg> کالاهای امانی در فروشگاه‌ها — هر هفته پیگیری تسویه</div>
+    </div>
+    <div id="consign-list"><div class="spinner"></div></div>
+</div>
+
+<!-- All tab -->
+<div id="tab-all" style="display:none;">
+    <div id="all-list"><div class="spinner"></div></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+
+// invoice-link-v1 — لینک فاکتور دیگر توکن پنل را در آدرس نمی‌برد.
+// سرور یک لینک امضاشدهٔ مخصوص همان سفارش می‌سازد.
+async function openInvoice(ev, orderId){
+    if (ev) ev.preventDefault();
+    const d = await api('/invoices/' + orderId + '/link');
+    if (!d?.success || !d.url) { showToast(d?.error || 'لینک فاکتور ساخته نشد', 'error'); return; }
+    window.open(d.url, '_blank');
+}
+document.getElementById('sidebar').innerHTML = renderSidebar('accounting');
+document.getElementById('topbar').innerHTML  = renderTopbar('حسابداری','مدیریت مالی و پرداخت‌ها');
+
+const color = currentComp?.color || '#10B981';
+
+// Set current month
+const now = new Date();
+document.getElementById('filter-month').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+let allOrders = [];
+
+function showTab(tab){
+    ['credit','check','consign','all'].forEach(t=>{
+        document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+        document.getElementById('tab-btn-'+t).classList.toggle('active', t===tab);
+    });
+}
+
+async function loadAll(){
+    const month = document.getElementById('filter-month').value;
+    const data  = await api(`/orders?month=${month}`);
+    if(!data) return;
+    allOrders = data.orders || [];
+
+    // KPIs
+    const cash    = allOrders.filter(o=>o.payment_type==='cash'||!o.payment_type);
+    const credit  = allOrders.filter(o=>o.payment_type==='credit');
+    const check   = allOrders.filter(o=>o.payment_type==='check');
+    const consign = allOrders.filter(o=>o.payment_type==='consignment');
+
+    const sum = arr => arr.reduce((s,o)=>s+(parseInt(o.final_amount)||0),0);
+    document.getElementById('k-cash').textContent    = fNum(sum(cash));
+    document.getElementById('k-credit').textContent  = fNum(sum(credit));
+    document.getElementById('k-check').textContent   = fNum(sum(check));
+    document.getElementById('k-consign').textContent = fNum(sum(consign));
+
+    renderCredit(credit);
+    renderCheck(check);
+    renderConsign(consign);
+    renderAll(allOrders);
+}
+
+function fNum(n){return Number(n||0).toLocaleString('en-US');}
+function fDate(d){if(!d)return'—';return new Date(d).toLocaleDateString('fa-IR-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});}
+
+function daysDiff(d){
+    if(!d) return null;
+    return Math.ceil((new Date(d)-new Date())/86400000);
+}
+
+function renderCredit(list){
+    const el = document.getElementById('credit-list');
+    // Sort by due date
+    const sorted = [...list].sort((a,b)=>new Date(a.payment_due_date)-new Date(b.payment_due_date));
+    if(!sorted.length){
+        el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><p>هیچ نسیه‌ای وجود ندارد</p></div>';
+        return;
+    }
+    el.innerHTML=`<div class="table-wrap"><table>
+        <thead><tr>
+            <th>فروشگاه</th><th>شماره فاکتور</th><th>مبلغ</th>
+            <th>تاریخ صدور</th><th>تاریخ تسویه</th><th>روزشمار</th><th>ویزیتور</th>
+        </tr></thead>
+        <tbody>
+        ${sorted.map(o=>{
+            const days = daysDiff(o.payment_due_date);
+            const rowColor = days<0?'rgba(239,68,68,0.08)':days<=7?'rgba(16,185,129,.06)':'transparent';
+            const daysLabel = days===null?'—':days<0?`<span style="color:#EF4444;font-weight:700;">${Math.abs(days)} روز گذشته <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>`:days===0?`<span style="color:#EF4444;">امروز!</span>`:`<span style="color:${days<=7?'#10B981':'#22C55E'};">${days} روز مانده</span>`;
+            return `<tr style="background:${rowColor};">
+                <td><div style="font-weight:700;">${o.store_name||'—'}</div><div style="font-size:11px;color:var(--muted);">${o.store_area||''}</div></td>
+                <td><a href="#" onclick="openInvoice(event,${o.id})" style="color:${color};font-family:monospace;font-size:12px;">${o.order_no}</a></td>
+                <td style="font-weight:700;color:var(--text);">${fNum(o.final_amount)} ت</td>
+                <td style="font-size:12px;color:#9B98A8;">${fDate(o.created_at)}</td>
+                <td style="font-size:12px;color:var(--text);">${fDate(o.payment_due_date)}</td>
+                <td>${daysLabel}</td>
+                <td style="font-size:12px;color:#9B98A8;">${o.visitor_name||o.user_name||'—'}</td>
+            </tr>`;
+        }).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+function renderCheck(list){
+    const el = document.getElementById('check-list');
+    const sorted = [...list].sort((a,b)=>new Date(a.check_date)-new Date(b.check_date));
+    if(!sorted.length){
+        el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg></div><p>هیچ چکی ثبت نشده</p></div>';
+        return;
+    }
+    el.innerHTML=`<div class="table-wrap"><table>
+        <thead><tr>
+            <th>فروشگاه</th><th>شماره فاکتور</th><th>مبلغ</th>
+            <th>شماره چک</th><th>بانک</th><th>تاریخ وصول</th><th>روزشمار</th>
+        </tr></thead>
+        <tbody>
+        ${sorted.map(o=>{
+            const days = daysDiff(o.check_date);
+            const daysLabel = days===null?'—':days<0?`<span style="color:#EF4444;font-weight:700;">سررسید گذشت</span>`:days===0?`<span style="color:#EF4444;">امروز!</span>`:`<span style="color:${days<=7?'#10B981':'#22C55E'};">${days} روز مانده</span>`;
+            return `<tr>
+                <td style="font-weight:700;">${o.store_name||'—'}</td>
+                <td><a href="#" onclick="openInvoice(event,${o.id})" style="color:${color};font-family:monospace;font-size:12px;">${o.order_no}</a></td>
+                <td style="font-weight:700;">${fNum(o.final_amount)} ت</td>
+                <td style="font-family:monospace;color:#3B82F6;">${o.check_number||'—'}</td>
+                <td style="font-size:12px;">${o.check_bank||'—'}</td>
+                <td style="font-size:12px;">${fDate(o.check_date)}</td>
+                <td>${daysLabel}</td>
+            </tr>`;
+        }).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+function renderConsign(list){
+    const el = document.getElementById('consign-list');
+    if(!list.length){
+        el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><p>هیچ کالای امانی ندارید</p></div>';
+        return;
+    }
+    el.innerHTML=`<div class="table-wrap"><table>
+        <thead><tr>
+            <th>فروشگاه</th><th>شماره فاکتور</th><th>مبلغ کل</th>
+            <th>تاریخ ارسال</th><th>ویزیتور</th><th>وضعیت</th>
+        </tr></thead>
+        <tbody>
+        ${list.map(o=>`<tr>
+            <td><div style="font-weight:700;">${o.store_name||'—'}</div><div style="font-size:11px;color:var(--muted);">${o.store_area||''}</div></td>
+            <td><a href="#" onclick="openInvoice(event,${o.id})" style="color:${color};font-family:monospace;font-size:12px;">${o.order_no}</a></td>
+            <td style="font-weight:700;">${fNum(o.final_amount)} ت</td>
+            <td style="font-size:12px;">${fDate(o.created_at)}</td>
+            <td style="font-size:12px;">${o.visitor_name||o.user_name||'—'}</td>
+            <td><span class="badge ${o.status==='delivered'?'badge-green':'badge-orange'}">${o.status==='delivered'?'تحویل داده شده':'در جریان'}</span></td>
+        </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+function renderAll(list){
+    const el = document.getElementById('all-list');
+    const payLabel={cash:'نقدی',credit:'نسیه',check:'چک',consignment:'امانی'};
+    if(!list.length){
+        el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/></svg></div><p>فاکتوری یافت نشد</p></div>';
+        return;
+    }
+    el.innerHTML=`<div class="table-wrap"><table>
+        <thead><tr>
+            <th>شماره فاکتور</th><th>فروشگاه</th><th>مبلغ</th>
+            <th>نوع پرداخت</th><th>تاریخ</th><th>ویزیتور</th><th>عملیات</th>
+        </tr></thead>
+        <tbody>
+        ${list.map(o=>`<tr>
+            <td style="font-family:monospace;font-size:12px;color:${color};">${o.order_no}</td>
+            <td style="font-weight:700;">${o.store_name||'—'}</td>
+            <td style="font-weight:700;">${fNum(o.final_amount)} ت</td>
+            <td><span class="badge ${o.payment_type==='cash'?'badge-green':o.payment_type==='credit'?'badge-red':o.payment_type==='check'?'badge-blue':'badge-purple'}">${payLabel[o.payment_type]||'نقدی'}</span></td>
+            <td style="font-size:12px;">${fDate(o.created_at)}</td>
+            <td style="font-size:12px;">${o.visitor_name||o.user_name||'—'}</td>
+            <td><a href="#" onclick="openInvoice(event,${o.id})" class="btn btn-ghost btn-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/></svg> فاکتور</a></td>
+        </tr>`).join('')}
+        </tbody>
+    </table></div>`;
+}
+
+loadAll();
+</script>
+</body>
+</html>

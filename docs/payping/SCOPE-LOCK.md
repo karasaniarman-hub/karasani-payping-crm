@@ -1,32 +1,38 @@
 # KARASANI CRM — PayPing Scope Lock
-**Version:** 1.0 | **Status:** Approved by customer | **Date:** 2026-12-11
+**نسخه:** 1.0 | **وضعیت:** مورد تأیید کارفرما | **تاریخ:** 2026-12-11
 
-## Goal
-Add PayPing collections to existing CRM orders, invoices, and statements and complete the salesperson, driver, credit/consignment reminder, and accounting-history workflows without creating an online store or parallel financial system.
+## هدف
+افزودن دریافت وجه PayPing به سفارش‌ها، فاکتورها و صورتحساب‌های موجود CRM و تکمیل گردش ویزیتور، راننده، یادآوری اعتباری/امانی و سوابق حسابداری؛ بدون ساخت فروشگاه اینترنتی یا سامانه مالی موازی.
 
-## In scope
-1. Payment link alongside salesperson order SMS for cash orders; independent link control in the superadmin panel.
-2. Driver app: detect prior payment; choose POS or link for unpaid cash orders; enter destination mobile number.
-3. Credit reminders daily at 10:00 from due date until fully settled.
-4. Arbitrary partial payment and 7-day consignment reminders; independent balance per invoice.
-5. Payment, link, SMS, receipt, and balance history in the accounting supervisor panel.
-6. Independent PayPing key per company, server-side Verify, duplicate prevention, and tenant isolation.
-7. Preserve existing CRM structures and integrate only after inspecting actual code and database.
+## داخل محدوده
+1. لینک همراه پیامک سفارش ویزیتور برای سفارش نقدی؛ کنترل مستقل لینک در پنل مدیرکل.
+2. اپ راننده: تشخیص پرداخت قبلی؛ انتخاب کارتخوان/لینک برای نقدی پرداخت‌نشده؛ ورود شماره موبایل مقصد.
+3. یادآوری اعتباری روزانه ساعت ۱۰ از سررسید تا تسویه.
+4. پرداخت جزئی دلخواه و یادآوری امانی هر ۷ روز؛ مانده مستقل هر فاکتور.
+5. سوابق پرداخت، لینک، پیامک، دریافت و مانده در پنل سرپرست حسابداری.
+6. کلید مستقل PayPing هر شرکت، Verify سمت سرور، جلوگیری از ثبت تکراری و جداسازی Tenantها.
+7. حفظ ساختار فعلی CRM و اتصال به آن پس از بررسی کد/DB واقعی.
 
-## Out of scope
-- Online store, cart, or online goods sales.
-- New sale/settlement type named `online`.
-- Independent accounting engine, ledger, or parallel collections system.
-- General redesign of finance, invoices, or receipts.
-- Changes to salesperson, sales-supervisor, or territory assignment.
-- Coupling link control to order-SMS settings; these controls are independent.
-- Unrelated driver/salesperson app or panel development.
-- Splitting one transaction across multiple invoices without a newly approved need.
-- Platform subscriptions, platform wallet, and payments unrelated to CRM orders.
-- Worker activation or Production changes without explicit authorization.
+## خارج از محدوده
+- فروشگاه اینترنتی، سبد خرید یا فروش آنلاین کالا.
+- نوع فروش/تسویه جدید به نام `online`.
+- موتور مستقل حسابداری، دفترکل یا وصول مطالبات موازی.
+- بازطراحی عمومی مالی، فاکتورها یا دریافت‌ها.
+- تغییر انتساب ویزیتور، سرپرست فروش یا مناطق.
+- وابسته‌کردن کنترل لینک به تنظیم پیامک سفارش؛ این دو مستقل‌اند.
+- توسعه نامرتبط اپ راننده/ویزیتور یا پنل‌های دیگر.
+- تقسیم یک تراکنش بین چند فاکتور، مگر با نیاز و تأیید جدید.
+- اشتراک‌ها، کیف پول پلتفرم و پرداخت‌های غیرمرتبط با سفارش.
+- فعال‌کردن Worker یا تغییر Production بدون مجوز صریح.
 
-## Scope-change control
-Changes to roles, control locations, driver workflow, schedules, balance calculations, or financial structure require explicit customer approval. A technical proposal is not an approved decision until confirmed. Approved changes must be recorded in a new version while preserving the previous version. Every code change must identify effects on business rules and acceptance tests.
+## کنترل تغییر دامنه
+- تغییر نقش‌ها، محل کنترل‌ها، گردش راننده، زمان‌بندی، محاسبه مانده یا ساختار مالی فقط با تأیید صریح کارفرما.
+- پیشنهاد فنی تا زمان تأیید صریح، تصمیم قطعی نیست.
+- تغییر مصوب در نسخه جدید ثبت می‌شود؛ نسخه قبلی حفظ می‌شود.
+- هر تغییر کد باید اثر بر قواعد و تست‌های پذیرش را مشخص کند.
 
-## Environment and release
-Production must not be changed without explicit authorization. Development and testing begin in Sandbox. Existing branches/versions must not be deleted or replaced without backup and approval. The release is not Production-ready until real PayPing, Verify, security, tenant-isolation, and acceptance testing are complete.
+## محیط و انتشار
+- Production بدون مجوز صریح تغییر نمی‌کند.
+- توسعه و تست ابتدا در Sandbox است.
+- شاخه/نسخه موجود بدون پشتیبان و تأیید حذف یا جایگزین نمی‌شود.
+- تا تکمیل تست واقعی PayPing، Verify، امنیت، جداسازی شرکت‌ها و آزمون پذیرش، نسخه Production-ready نیست.

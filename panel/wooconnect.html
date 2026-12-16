@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اتصال ووکامرس — فروش هوشمند</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- woo-connect-v3 -->
+<style>
+.key-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);
+  border-radius:9px;padding:10px 12px;font-family:monospace;font-size:11.5px;
+  direction:ltr;text-align:left;word-break:break-all;user-select:all;}
+.step{display:flex;gap:11px;margin-bottom:13px;}
+.step-n{flex-shrink:0;width:23px;height:23px;border-radius:50%;
+  background:rgba(16,185,129,.15);color:var(--green);font-size:11.5px;
+  font-weight:800;display:flex;align-items:center;justify-content:center;}
+.step-t{font-size:12.5px;line-height:1.95;color:var(--sub,var(--muted));}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>اتصال فروشگاه اینترنتی</div>
+        <div class="page-sub">دریافت خودکار سفارش‌های سایت و همگام‌سازی موجودی</div>
+    </div>
+</div>
+
+<div class="settings-grid">
+
+    <!-- وضعیت -->
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;margin-bottom:12px;">وضعیت اتصال</div>
+        <div id="st-box"><div style="text-align:center;padding:20px;"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- ساخت اتصال -->
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;margin-bottom:10px;">آدرس سایت</div>
+        <div class="alert alert-error" id="w-alert" style="display:none;"></div>
+        <div class="form-group">
+            <label class="form-label">نشانی فروشگاه اینترنتی</label>
+            <input type="text" id="w-url" class="form-input" placeholder="https://shop.example.com" dir="ltr">
+        </div>
+        <button class="btn btn-primary" id="w-save" data-label="ساخت کلید اتصال"
+                onclick="setupConn()" style="width:auto;padding:10px 22px;">ساخت کلید اتصال</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:9px;line-height:1.9;">
+            با هر بار ساخت، کلید قبلی بی‌اعتبار می‌شود و باید افزونه را دوباره تنظیم کنید.
+        </div>
+    </div>
+
+    <!-- کلیدها — فقط پس از ساخت -->
+    <div class="card" id="cred-card" style="display:none;border:1.5px solid rgba(16,185,129,.35);">
+        <div style="font-size:14px;font-weight:800;color:var(--green);margin-bottom:6px;">کلیدهای اتصال</div>
+        <div style="font-size:11.5px;color:#F59E0B;margin-bottom:13px;line-height:1.9;">
+            کلید محرمانه فقط همین یک بار نمایش داده می‌شود. آن را در افزونهٔ وردپرس وارد کنید و
+            جای امنی نگه دارید. با بستن این صفحه دیگر قابل بازیابی نیست.
+        </div>
+        <div class="form-group">
+            <label class="form-label">آدرس سرور</label>
+            <div class="key-box" id="c-endpoint">—</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">کلید عمومی</label>
+            <div class="key-box" id="c-key">—</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">کلید محرمانه</label>
+            <div class="key-box" id="c-secret" style="border-color:rgba(16,185,129,.45);">—</div>
+        </div>
+        <button class="btn btn-ghost" onclick="copyAll()" style="width:auto;padding:9px 20px;">کپی هر سه</button>
+    </div>
+
+    <!-- تنظیمات -->
+    <div class="card" id="opt-card" style="display:none;">
+        <div style="font-size:14px;font-weight:800;margin-bottom:12px;">تنظیمات</div>
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-bottom:14px;">
+            <input type="checkbox" id="o-stock" style="width:17px;height:17px;margin-top:2px;accent-color:var(--green);" onchange="saveOpts()">
+            <span>
+                <span style="font-size:12.5px;color:var(--text);">همگام‌سازی موجودی با سایت</span>
+                <span style="display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.85;">
+                    موجودی انبار شما روی محصولات سایت نشانده می‌شود.
+                </span>
+            </span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+            <input type="checkbox" id="o-auto" style="width:17px;height:17px;margin-top:2px;accent-color:var(--green);" onchange="saveOpts()">
+            <span>
+                <span style="font-size:12.5px;color:var(--text);">تأیید خودکار سفارش‌های سایت</span>
+                <span style="display:block;font-size:11px;color:#F59E0B;margin-top:3px;line-height:1.85;">
+                    پیشنهاد نمی‌شود. با روشن بودن این گزینه سفارش بدون بررسی سرپرست فروش
+                    مستقیم به انبار می‌رود.
+                </span>
+            </span>
+        </label>
+        <div style="border-top:1px solid rgba(255,255,255,.07);margin-top:16px;padding-top:14px;">
+            <button class="btn btn-ghost" onclick="disableConn()"
+                    style="width:auto;padding:9px 20px;color:#EF4444;">قطع اتصال</button>
+        </div>
+    </div>
+
+    <!-- راهنما -->
+    <div class="card">
+        <div style="font-size:14px;font-weight:800;margin-bottom:13px;">راهنمای نصب افزونه</div>
+        <div class="step"><div class="step-n">۱</div><div class="step-t">
+            فایل افزونه را دانلود کنید و در وردپرس از مسیر
+            <b>افزونه‌ها ← افزودن ← بارگذاری افزونه</b> نصب و فعالش کنید.
+        </div></div>
+        <div class="step"><div class="step-n">۲</div><div class="step-t">
+            در وردپرس به <b>ووکامرس ← فروش هوشمند</b> بروید.
+        </div></div>
+        <div class="step"><div class="step-n">۳</div><div class="step-t">
+            آدرس سرور، کلید عمومی و کلید محرمانه را از بالا کپی و آنجا وارد کنید.
+        </div></div>
+        <div class="step"><div class="step-n">۴</div><div class="step-t">
+            دکمهٔ <b>تست اتصال</b> را بزنید. اگر سبز شد، آماده است.
+        </div></div>
+        <div class="step"><div class="step-n">۵</div><div class="step-t">
+            در بخش <b>نگاشت محصولات</b>، محصولات سایت را به محصولات سامانه وصل کنید.
+            تطبیق خودکار با کد کالا انجام می‌شود.
+        </div></div>
+    </div>
+
+</div>
+</div></div></div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('wooconnect');
+document.getElementById('topbar').innerHTML  = renderTopbar('اتصال ووکامرس','فروشگاه اینترنتی');
+
+// ═══ woo-connect-v3 ═══
+let CRED = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fa(d){ return d ? String(d).slice(0,16).replace('T',' ') : '—'; }
+
+async function loadStatus(){
+    const d = await api('/woo-admin/status');
+    const box = document.getElementById('st-box');
+    if(!d?.success){
+        box.innerHTML = '<div style="color:#EF4444;font-size:12px;">' + esc(d?.error||'خطا') + '</div>';
+        return;
+    }
+    const s = d.stats || {};
+    if(!d.connected){
+        box.innerHTML = '<div style="font-size:12.5px;color:var(--muted);line-height:2;">'
+                      + 'هنوز اتصالی ساخته نشده است.<br>'
+                      + 'برای شروع، آدرس سایت را وارد کنید و کلید بسازید.</div>';
+        document.getElementById('opt-card').style.display = 'none';
+        return;
+    }
+    const g = d.integration;
+    document.getElementById('w-url').value = g.site_url || '';
+    document.getElementById('o-stock').checked = !!g.sync_stock;
+    document.getElementById('o-auto').checked  = !!g.auto_confirm;
+    document.getElementById('opt-card').style.display = 'block';
+
+    const on = g.status === 'active';
+    box.innerHTML =
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">'
+      +   '<span class="badge ' + (on ? 'badge-green' : 'badge-gray') + '">'
+      +     (on ? 'فعال' : 'قطع') + '</span>'
+      +   '<span style="font-size:12px;direction:ltr;color:var(--muted);">' + esc(g.site_url) + '</span>'
+      + '</div>'
+      + row('کلید عمومی', '<span style="font-family:monospace;font-size:11px;direction:ltr;">' + esc(g.api_key) + '</span>')
+      + row('سفارش‌های سایت', Number(s.orders||0).toLocaleString('en-US'))
+      + row('در انتظار تأیید', Number(s.pending||0).toLocaleString('en-US'))
+      + row('مشتریان', Number(s.customers||0).toLocaleString('en-US'))
+      + row('محصولات نگاشت‌شده', Number(s.mapped||0).toLocaleString('en-US'))
+      + (Number(s.unmatched) > 0
+          ? row('اقلام بدون تطابق', '<span style="color:#F59E0B;">' + Number(s.unmatched).toLocaleString('en-US') + '</span>')
+          : '')
+      + row('آخرین سفارش', fa(g.last_order_at))
+      + row('آخرین همگام‌سازی', fa(g.last_sync_at));
+}
+
+function row(k, v){
+    return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:4px 0;">'
+         + '<span style="color:var(--muted);">' + k + '</span><span>' + v + '</span></div>';
+}
+
+async function setupConn(){
+    const url = document.getElementById('w-url').value.trim();
+    if(!url){ showAlert('w-alert','آدرس سایت را وارد کنید'); return; }
+    if(!confirm('کلید تازه ساخته می‌شود و کلید قبلی (اگر باشد) بی‌اعتبار می‌شود.\n\nادامه می‌دهید؟')) return;
+
+    hideAlert('w-alert');
+    setLoading('w-save', true);
+    const d = await api('/woo-admin/setup', 'POST', { site_url: url });
+    setLoading('w-save', false);
+    if(!d?.success){ showAlert('w-alert', d?.error || 'ساخته نشد'); return; }
+
+    CRED = d;
+    document.getElementById('c-endpoint').textContent = d.endpoint;
+    document.getElementById('c-key').textContent      = d.api_key;
+    document.getElementById('c-secret').textContent   = d.api_secret;
+    document.getElementById('cred-card').style.display = 'block';
+    document.getElementById('cred-card').scrollIntoView({ behavior:'smooth', block:'center' });
+    showToast(d.message || 'کلید ساخته شد');
+    loadStatus();
+}
+
+function copyAll(){
+    if(!CRED) return;
+    const t = 'آدرس سرور: ' + CRED.endpoint + '\n'
+            + 'کلید عمومی: ' + CRED.api_key + '\n'
+            + 'کلید محرمانه: ' + CRED.api_secret;
+    if(navigator.clipboard) navigator.clipboard.writeText(t);
+    showToast('کلیدها کپی شد');
+}
+
+async function saveOpts(){
+    const d = await api('/woo-admin/settings', 'PUT', {
+        sync_stock:   document.getElementById('o-stock').checked ? 1 : 0,
+        auto_confirm: document.getElementById('o-auto').checked ? 1 : 0,
+    });
+    if(!d?.success){ showToast(d?.error || 'ذخیره نشد','error'); loadStatus(); return; }
+    showToast('تنظیمات ذخیره شد');
+}
+
+async function disableConn(){
+    if(!confirm('اتصال قطع شود؟\n\nسایت دیگر نمی‌تواند سفارش بفرستد و موجودی همگام نمی‌شود.')) return;
+    const d = await api('/woo-admin/disable', 'DELETE');
+    if(!d?.success){ showToast(d?.error || 'انجام نشد','error'); return; }
+    showToast('اتصال قطع شد');
+    loadStatus();
+}
+
+loadStatus();
+</script>
+</body>
+</html>

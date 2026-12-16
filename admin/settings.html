@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تنظیمات — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="assets/icons.js"></script>
+<style>.settings-grid{column-width:290px;column-gap:14px;}.settings-grid>.card{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 14px;padding:16px;}.settings-grid .form-group{margin-bottom:12px;}@media(max-width:700px){.sysinfo-grid{grid-template-columns:repeat(2,1fr) !important;}}</style>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title" id="pt-settings" style="display:flex;align-items:center;gap:8px;"></div>
+        <div class="page-sub">پیکربندی و تنظیمات کلی سیستم</div>
+    </div>
+</div>
+
+<!-- System Info (بالای صفحه) -->
+<div class="card" style="margin-bottom:16px;">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;" id="hdr-sysinfo"></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;" class="sysinfo-grid">
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">نسخه سیستم</div>
+            <div style="font-size:16px;font-weight:800;color:var(--green);">v1.0.0</div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">آدرس API</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text);font-family:monospace;" id="api-url">—</div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">وضعیت دیتابیس</div>
+            <div style="font-size:14px;font-weight:800;color:var(--green);" id="db-status">بررسی...</div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">توسعه‌دهنده</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text);">آرمان ایرانمهر</div>
+            <div style="font-size:10px;color:var(--muted);">آینده نگاران کاراسانی</div>
+        </div>
+    </div>
+</div>
+
+<div class="settings-grid">
+
+<!-- Profile -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:20px;display:flex;align-items:center;gap:8px;" id="hdr-profile"></div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+        <div style="width:60px;height:60px;background:linear-gradient(135deg,#F5820A,#e07000);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;flex-shrink:0;" id="profile-avatar">A</div>
+        <div>
+            <div style="font-size:16px;font-weight:800;color:var(--text);" id="profile-name">آرمان ایرانمهر</div>
+            <div style="font-size:12px;color:var(--green);margin-top:2px;">Super Admin</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="profile-username">@admin</div>
+        </div>
+    </div>
+    <div class="alert alert-success" id="profile-success" style="display:none;">پروفایل بروزرسانی شد</div>
+    <div class="form-group">
+        <label class="form-label">نام کامل</label>
+        <input type="text" id="p-name" class="form-input" placeholder="آرمان ایرانمهر">
+    </div>
+    <div class="form-group">
+        <label class="form-label">موبایل</label>
+        <input type="text" id="p-phone" class="form-input" placeholder="09xxxxxxxxx" dir="ltr" style="text-align:right;">
+    </div>
+    <div class="form-group">
+        <label class="form-label">ایمیل</label>
+        <input type="email" id="p-email" class="form-input" placeholder="admin@karasanicrm.ir" dir="ltr" style="text-align:right;">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;gap:6px;" id="btn-save-profile" onclick="saveProfile()"></button>
+</div>
+
+<!-- Change password -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:20px;display:flex;align-items:center;gap:8px;" id="hdr-password"></div>
+    <div class="alert alert-error"   id="pw-error"   style="display:none;"></div>
+    <div class="alert alert-success" id="pw-success" style="display:none;">رمز عبور تغییر کرد</div>
+    <div class="form-group">
+        <label class="form-label">رمز فعلی</label>
+        <input type="password" id="pw-current" class="form-input" placeholder="رمز عبور فعلی">
+    </div>
+    <div class="form-group">
+        <label class="form-label">رمز جدید</label>
+        <input type="password" id="pw-new" class="form-input" placeholder="حداقل ۸ کاراکتر">
+    </div>
+    <div class="form-group">
+        <label class="form-label">تکرار رمز جدید</label>
+        <input type="password" id="pw-confirm" class="form-input" placeholder="تکرار رمز جدید">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;gap:6px;" id="btn-change-pw" onclick="changePassword()"></button>
+</div>
+
+<!-- AI Settings -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:20px;display:flex;align-items:center;gap:8px;" id="hdr-ai"></div>
+    <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.10);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:1.7;">
+        کلید API آنتروپیک برای فعال‌سازی دستیار فروش هوشمند الزامی است.
+        از <a href="https://console.anthropic.com" target="_blank" style="color:var(--green);">console.anthropic.com</a> یا
+        <a href="https://avalai.ir" target="_blank" style="color:var(--green);">avalai.ir</a> تهیه کنید.
+    </div>
+    <div class="form-group">
+        <label class="form-label">کلید API آنتروپیک</label>
+        <input type="password" id="ai-key" class="form-input" placeholder="sk-ant-api03-..." style="direction:ltr;font-family:monospace;">
+    </div>
+    <div id="ai-status" style="font-size:12px;margin-bottom:12px;"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;gap:6px;" id="btn-save-ai" onclick="saveAIKey()"></button>
+</div>
+
+<!-- Map Settings (نشان) -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;" id="hdr-map"></div>
+    <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.10);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:1.9;">
+        کلیدها از <a href="https://platform.neshan.org" target="_blank" style="color:var(--green);">platform.neshan.org</a> گرفته می‌شوند.<br>
+        کلید وب: برای نمایش نقشه — دامنه karasanicrm.ir و www باید در نشان ثبت شود.<br>
+        کلید سرویس: برای مسیریابی (سمت سرور) — IP سرور 46.34.163.249 باید در نشان مجاز شود.
+    </div>
+    <div class="alert alert-success" id="map-ok" style="display:none;">کلیدهای نقشه ذخیره شد</div>
+    <div style="display:grid;grid-template-columns:1fr;gap:14px;" class="map-grid">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">کلید وب نشان (نمایش نقشه)</label>
+            <input type="text" id="neshan-web" class="form-input" placeholder="web.xxxxxxxx" style="direction:ltr;font-family:monospace;">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">کلید سرویس نشان (مسیریابی)</label>
+            <input type="password" id="neshan-service" class="form-input" placeholder="service.xxxxxxxx" style="direction:ltr;font-family:monospace;">
+        </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveMapKeys()" style="width:auto;padding:10px 24px;margin-top:16px;gap:6px;" id="map-save-btn"></button>
+</div>
+
+<!-- SMS Settings (هما) — homa-sms-admin-v1 -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;" id="hdr-sms"></div>
+    <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:1.9;">
+        توکن از پنل هما: <b>Settings ← API Token ← Generate Token</b><br>
+        این تنظیمات برای پیامک‌های <b>ورود و کد تأیید</b> کل پلتفرم استفاده می‌شود.<br>
+        پیامک‌های عملیاتی هر مستأجر از حساب خودش ارسال می‌شود.
+    </div>
+    <div class="alert alert-success" id="sms-ok" style="display:none;">تنظیمات پیامک ذخیره شد</div>
+
+    <div style="display:grid;grid-template-columns:1fr;gap:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">توکن API هما</label>
+            <input type="password" id="homa-token" class="form-input" placeholder="a1B2c3D4-..." style="direction:ltr;font-family:monospace;">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">خط ارسال</label>
+            <div style="display:flex;gap:8px;">
+                <select id="homa-sender" class="form-input" style="flex:1;">
+                    <option value="">— ابتدا خطوط را دریافت کنید —</option>
+                </select>
+                <button class="btn btn-ghost" onclick="loadHomaNumbers()" id="sms-lines-btn"
+                        style="width:auto;padding:10px 16px;white-space:nowrap;">دریافت خطوط</button>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.8;">
+                بدون انتخاب خط، ارسال از مسیر «لیست سیاه» انجام می‌شود که نیاز به تأیید WhoIS دارد
+                و ممکن است کد تأیید به همهٔ شماره‌ها نرسد.
+            </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">نوع سرور</label>
+            <input type="number" id="homa-stype" class="form-input" value="1" min="1" style="direction:ltr;">
+        </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px;background:rgba(255,255,255,0.02);border-radius:10px;">
+        <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text);">فعال‌سازی ارسال پیامک</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px;">اگر خاموش باشد، کد تأیید ارسال نمی‌شود</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="homa-enabled"><span class="slider"></span></label>
+    </div>
+
+    <div id="sms-status" style="display:none;margin-top:14px;padding:12px;border-radius:10px;font-size:12.5px;line-height:2;"></div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveSmsSettings()" style="width:auto;padding:10px 24px;gap:6px;" id="sms-save-btn"></button>
+        <button class="btn btn-ghost" onclick="testHoma()" style="width:auto;padding:10px 20px;" id="sms-test-btn">آزمایش اتصال</button>
+        <button class="btn btn-ghost" onclick="sendTestSms()" style="width:auto;padding:10px 20px;">ارسال پیامک آزمایشی</button>
+    </div>
+</div>
+
+<!-- Zibal Gateway — zibal-gateway-v1 -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;" id="hdr-zibal"></div>
+    <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:1.9;">
+        شناسه پذیرنده از پنل زیبال ← بخش «درگاه‌های پرداخت».<br>
+        آدرس بازگشت که باید در پنل زیبال ثبت شود:<br>
+        <code style="color:#10B981;direction:ltr;display:inline-block;margin-top:4px;">https://karasanicrm.ir/api/payment/zibal-verify</code>
+    </div>
+    <div class="alert alert-success" id="zibal-ok" style="display:none;">تنظیمات درگاه ذخیره شد</div>
+
+    <div class="form-group">
+        <label class="form-label">درگاه فعال</label>
+        <select id="pay-provider" class="form-input">
+            <option value="zibal">زیبال</option>
+            <option value="zarinpal">زرین‌پال</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">شناسه پذیرنده زیبال (Merchant)</label>
+        <input type="text" id="zibal-merchant" class="form-input" placeholder="zibal یا شناسه واقعی" style="direction:ltr;font-family:monospace;">
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+            برای آزمایش، مقدار <b>zibal</b> را بگذارید تا حالت تستی فعال شود.
+        </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:12px;background:rgba(255,255,255,0.02);border-radius:10px;">
+        <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text);">فعال‌سازی درگاه زیبال</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px;">تا روشن نشود، پرداختی انجام نمی‌شود</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="zibal-enabled"><span class="slider"></span></label>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveZibal()" style="width:auto;padding:10px 24px;margin-top:16px;gap:6px;" id="zibal-save-btn"></button>
+</div>
+
+<!-- Payment Gateway (زرین‌پال) -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;" id="hdr-pay"></div>
+    <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.10);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:1.9;">
+        درگاه پرداخت برای خرید قابلیت‌ها توسط شرکت‌ها استفاده می‌شود.<br>
+        شناسه پذیرنده (Merchant ID) را از پنل <a href="https://zarinpal.com" target="_blank" style="color:var(--green);">zarinpal.com</a> دریافت کنید — یک کد ۳۶ کاراکتری است.<br>
+        تا زمانی که درگاه فعال نشود، خرید قابلیت‌ها به‌صورت «درخواست به ادمین» ثبت می‌شود.
+    </div>
+    <div class="alert alert-success" id="pay-ok" style="display:none;">تنظیمات درگاه ذخیره شد</div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--card2);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;">
+        <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text);">فعال‌سازی درگاه زرین‌پال</div>
+            <div style="font-size:11px;color:var(--muted);">با فعال‌کردن، شرکت‌ها می‌توانند مستقیم خرید کنند</div>
+        </div>
+        <label class="switch">
+            <input type="checkbox" id="zp-enabled">
+            <span class="switch-slider"></span>
+        </label>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">شناسه پذیرنده (Merchant ID)</label>
+        <input type="text" id="zp-merchant" class="form-input" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" style="direction:ltr;font-family:monospace;">
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--card2);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;">
+        <div>
+            <div style="font-size:13px;font-weight:700;color:var(--text);">حالت آزمایشی (Sandbox)</div>
+            <div style="font-size:11px;color:var(--muted);">برای تست بدون پرداخت واقعی — قبل از راه‌اندازی نهایی خاموش کنید</div>
+        </div>
+        <label class="switch">
+            <input type="checkbox" id="zp-sandbox">
+            <span class="switch-slider"></span>
+        </label>
+    </div>
+
+    <button class="btn btn-primary" onclick="savePayment()" style="width:auto;padding:10px 24px;gap:6px;" id="pay-save-btn"></button>
+</div>
+</div>
+
+</div>
+</div>
+<!-- Factory Reset — factory-reset-v1 -->
+<div class="card" style="border:1.5px solid rgba(239,68,68,.30);background:rgba(239,68,68,.03);">
+    <div style="font-size:14px;font-weight:800;color:#EF4444;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        منطقه خطر — بازگشت به تنظیمات کارخانه
+    </div>
+
+    <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.20);border-radius:10px;padding:13px;margin-bottom:16px;font-size:12px;color:var(--sub);line-height:2;">
+        این عملیات <b style="color:#EF4444;">برگشت‌ناپذیر</b> است.<br>
+        پیش از اجرا، بکاپ خودکار گرفته می‌شود، اما به آن تکیه نکنید.<br>
+        <b>حفظ می‌شود:</b> تنظیمات سامانه، بسته‌ها، قابلیت‌ها، پلن‌ها، کوپن‌ها، و حساب سوپرادمین.
+    </div>
+
+    <div id="fr-preview" style="display:none;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:16px;font-size:12.5px;line-height:2;"></div>
+
+    <button class="btn btn-ghost" onclick="frPreview()" id="fr-prev-btn"
+            style="width:auto;padding:9px 20px;margin-bottom:16px;">مشاهده آنچه پاک می‌شود</button>
+
+    <div id="fr-actions" style="display:none;">
+        <div class="form-group">
+            <label class="form-label">دامنه پاک‌سازی</label>
+            <select id="fr-scope" class="form-input" onchange="frScope()">
+                <option value="operational">فقط داده‌های عملیاتی — شرکت‌ها و مدیرانشان می‌مانند</option>
+                <option value="full">کامل — همه شرکت‌ها و کاربران حذف می‌شوند</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">برای تأیید، این عبارت را دقیقاً تایپ کنید:
+                <b id="fr-phrase" style="color:#EF4444;">—</b></label>
+            <input type="text" id="fr-confirm" class="form-input" placeholder="عبارت تأیید"
+                   oninput="frCheck()" autocomplete="off">
+        </div>
+
+        <button class="btn" id="fr-go" disabled onclick="frRun()"
+                style="width:auto;padding:11px 26px;background:#EF4444;color:#fff;border:none;
+                       border-radius:10px;font-weight:800;opacity:.4;cursor:not-allowed;">
+            اجرای پاک‌سازی
+        </button>
+    </div>
+</div>
+
+
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('settings');
+document.getElementById('topbar').innerHTML  = renderTopbar('تنظیمات','پیکربندی سیستم');
+
+document.getElementById('pt-settings').innerHTML = ICON('refresh',20) + ' تنظیمات سیستم';
+document.getElementById('hdr-sysinfo').innerHTML = ICON('barChart',16) + ' اطلاعات سیستم';
+document.getElementById('hdr-profile').innerHTML = ICON('users',16) + ' پروفایل مدیر';
+document.getElementById('hdr-password').innerHTML = ICON('lock',16) + ' تغییر رمز عبور';
+document.getElementById('hdr-ai').innerHTML = ICON('barChart',16) + ' تنظیمات هوش مصنوعی';
+document.getElementById('hdr-map').innerHTML = ICON('company',16) + ' تنظیمات نقشه (نشان)';
+document.getElementById('btn-save-profile').innerHTML = ICON('save',15) + ' ذخیره پروفایل';
+document.getElementById('btn-change-pw').innerHTML = ICON('lock',15) + ' تغییر رمز عبور';
+document.getElementById('btn-save-ai').innerHTML = ICON('save',15) + ' ذخیره کلید AI';
+document.getElementById('map-save-btn').innerHTML = ICON('save',15) + ' ذخیره کلیدهای نقشه';
+document.getElementById('hdr-sms').innerHTML = ICON('bell',16) + ' تنظیمات پیامک (هما)';
+document.getElementById('sms-save-btn').innerHTML = ICON('save',15) + ' ذخیره تنظیمات پیامک';
+document.getElementById('hdr-zibal').innerHTML = ICON('money',16) + ' درگاه پرداخت (زیبال)';
+document.getElementById('zibal-save-btn').innerHTML = ICON('save',15) + ' ذخیره تنظیمات درگاه';
+document.getElementById('hdr-pay').innerHTML = ICON('money',16) + ' درگاه پرداخت (زرین‌پال)';
+document.getElementById('pay-save-btn').innerHTML = ICON('save',15) + ' ذخیره تنظیمات درگاه';
+
+async function loadSettings(){
+    const data = await api('/auth/me');
+    if(data?.user){
+        const u = data.user;
+        document.getElementById('profile-name').textContent     = u.full_name || '—';
+        document.getElementById('profile-username').textContent = '@' + u.username;
+        document.getElementById('profile-avatar').textContent   = (u.full_name||'A')[0];
+        document.getElementById('p-name').value  = u.full_name || '';
+        document.getElementById('p-phone').value = u.phone     || '';
+        document.getElementById('p-email').value = u.email     || '';
+    }
+
+    document.getElementById('api-url').textContent = window.location.origin + '/api';
+
+    const ping = await api('/ping');
+    document.getElementById('db-status').textContent = ping?.success ? 'متصل' : 'خطا';
+    document.getElementById('db-status').style.color = ping?.success ? 'var(--green)' : '#EF4444';
+
+    document.getElementById('ai-status').innerHTML = '<span style="color:var(--muted);">وضعیت: بررسی نشده</span>';
+
+    loadMapKeys();
+}
+
+async function saveProfile(){
+    const body = {
+        full_name: document.getElementById('p-name').value.trim(),
+        phone:     document.getElementById('p-phone').value.trim(),
+        email:     document.getElementById('p-email').value.trim(),
+    };
+    const data = await api(`/users/${currentUser.id}`, 'PUT', body);
+    if(data?.success){
+        document.getElementById('profile-success').style.display = 'flex';
+        document.getElementById('profile-name').textContent = body.full_name;
+        setTimeout(()=>document.getElementById('profile-success').style.display='none', 3000);
+        showToast('پروفایل بروزرسانی شد');
+    } else {
+        showToast(data?.error||'خطا','error');
+    }
+}
+
+async function changePassword(){
+    const current = document.getElementById('pw-current').value;
+    const newPw   = document.getElementById('pw-new').value;
+    const confirmPw = document.getElementById('pw-confirm').value;
+
+    hideAlert('pw-error');
+    if(!current||!newPw){ showAlert('pw-error','همه فیلدها الزامی است'); return; }
+    if(newPw.length < 8){ showAlert('pw-error','رمز جدید باید حداقل ۸ کاراکتر باشد'); return; }
+    if(newPw !== confirmPw){ showAlert('pw-error','رمز جدید و تکرار آن یکسان نیستند'); return; }
+
+    const data = await api(`/users/${currentUser.id}`, 'PUT', {password: newPw});
+    if(data?.success){
+        document.getElementById('pw-success').style.display = 'flex';
+        document.getElementById('pw-current').value = '';
+        document.getElementById('pw-new').value     = '';
+        document.getElementById('pw-confirm').value = '';
+        setTimeout(()=>document.getElementById('pw-success').style.display='none', 3000);
+    } else {
+        showAlert('pw-error', data?.error||'خطا در تغییر رمز');
+    }
+}
+
+async function saveAIKey(){
+    const key = document.getElementById('ai-key').value.trim();
+    if(!key){ showToast('کلید API الزامی است','error'); return; }
+    showToast('در حال تست کلید...');
+    const data = await api('/ai/chat','POST',{message:'سلام',history:[]});
+    if(data?.reply){
+        document.getElementById('ai-status').innerHTML = '<span style="color:var(--green);">کلید معتبر است و AI کار می‌کند</span>';
+        showToast('کلید AI با موفقیت تنظیم و تست شد');
+    } else {
+        document.getElementById('ai-status').innerHTML = '<span style="color:#EF4444;">کلید معتبر نیست</span>';
+        showToast('کلید AI نامعتبر است','error');
+    }
+}
+
+async function loadMapKeys(){
+    const data = await api('/admin/settings');
+    if(data?.settings){
+        document.getElementById('neshan-web').value     = data.settings.neshan_web_key     || '';
+        document.getElementById('neshan-service').value = data.settings.neshan_service_key || '';
+        // زرین‌پال
+        document.getElementById('zp-merchant').value = data.settings.zarinpal_merchant_id || '';
+        document.getElementById('zp-enabled').checked = data.settings.zarinpal_enabled === '1';
+        document.getElementById('zp-sandbox').checked = data.settings.zarinpal_sandbox === '1';
+        // زیبال
+        document.getElementById('zibal-merchant').value  = data.settings.zibal_merchant || '';
+        document.getElementById('zibal-enabled').checked = data.settings.zibal_enabled === '1';
+        document.getElementById('pay-provider').value    = data.settings.payment_provider || 'zibal';
+        // پیامک هما
+        document.getElementById('homa-token').value    = data.settings.homa_token ? '••••••••••••' : '';
+        document.getElementById('homa-stype').value    = data.settings.homa_server_type || '1';
+        document.getElementById('homa-enabled').checked = data.settings.homa_enabled === '1';
+        const _hs = data.settings.homa_sender_id || '';
+        if(_hs){
+            const sel = document.getElementById('homa-sender');
+            const o = document.createElement('option');
+            o.value = _hs; o.textContent = 'شناسه ' + _hs; o.selected = true;
+            sel.appendChild(o);
+        }
+    }
+}
+
+
+// ═══ homa-sms-admin-v1 — تنظیمات پیامک هما ═══
+function smsStatus(html, kind){
+    const el = document.getElementById('sms-status');
+    const c = kind === 'ok'  ? '16,185,129' : kind === 'warn' ? '245,130,10' : '239,68,68';
+    el.style.display = 'block';
+    el.style.background = 'rgba(' + c + ',0.08)';
+    el.style.border = '1px solid rgba(' + c + ',0.25)';
+    el.style.color = 'var(--text)';
+    el.innerHTML = html;
+}
+
+async function saveSmsSettings(){
+    const tok = document.getElementById('homa-token').value.trim();
+    setLoading('sms-save-btn', true);
+    const body = {
+        homa_sender_id:   document.getElementById('homa-sender').value,
+        homa_server_type: document.getElementById('homa-stype').value || '1',
+        homa_enabled:     document.getElementById('homa-enabled').checked ? '1' : '0',
+        sms_provider:     'homa'
+    };
+    // توکن فقط وقتی فرستاده می‌شود که کاربر تغییرش داده باشد
+    if (tok && tok.indexOf('•') < 0) body.homa_token = tok;
+
+    const data = await api('/admin/settings','PUT',body);
+    setLoading('sms-save-btn', false);
+    if(data?.success){
+        document.getElementById('sms-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('sms-ok').style.display='none',3000);
+        showToast('تنظیمات پیامک ذخیره شد');
+    } else showToast(data?.error||'خطا','error');
+}
+
+async function testHoma(){
+    setLoading('sms-test-btn', true);
+    smsStatus('در حال بررسی…','warn');
+    const d = await api('/admin/sms/verify');
+    setLoading('sms-test-btn', false);
+    if(!d?.success){ smsStatus('❌ ' + (d?.error||'خطا در بررسی'),'err'); return; }
+
+    const v = d.verify || {};
+    const c = d.credit || {};
+    let html = '✅ توکن معتبر است<br>';
+    html += 'کد پرتال: <b>' + (v.portalCode||'—') + '</b><br>';
+    html += 'مجوز ارسال: ' + (v.canSend ? '✅ دارد' : '❌ ندارد') + '<br>';
+    if(c.balanceToman !== undefined){
+        html += 'اعتبار: <b>' + Number(c.balanceToman).toLocaleString('en-US') + '</b> تومان';
+        if(c.estimatedMessages) html += ' (حدود ' + Number(c.estimatedMessages).toLocaleString('en-US') + ' پیامک)';
+    }
+    smsStatus(html, v.canSend ? 'ok' : 'warn');
+}
+
+async function loadHomaNumbers(){
+    setLoading('sms-lines-btn', true);
+    const d = await api('/admin/sms/numbers');
+    setLoading('sms-lines-btn', false);
+    const sel = document.getElementById('homa-sender');
+    if(!d?.success){ showToast(d?.error||'دریافت خطوط ناموفق','error'); return; }
+    const rows = d.numbers || [];
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— بدون خط (لیست سیاه) —</option>';
+    rows.forEach(r=>{
+        const o = document.createElement('option');
+        o.value = r.id; o.textContent = r.number + ' (شناسه ' + r.id + ')';
+        sel.appendChild(o);
+    });
+    if(cur) sel.value = cur;
+    showToast(rows.length ? (rows.length + ' خط دریافت شد') : 'خطی تعریف نشده');
+}
+
+async function sendTestSms(){
+    const to = prompt('شماره موبایل برای ارسال پیامک آزمایشی:');
+    if(!to) return;
+    smsStatus('در حال ارسال…','warn');
+    const d = await api('/admin/sms/test','POST',{mobile:to});
+    if(d?.success) smsStatus('✅ ارسال شد — شناسه پیام: <b>' + (d.messageId||'—') + '</b><br>گوشی را بررسی کنید.','ok');
+    else smsStatus('❌ ' + (d?.error||'ارسال ناموفق'),'err');
+}
+
+
+// ═══ zibal-gateway-v1 ═══
+async function saveZibal(){
+    setLoading('zibal-save-btn', true);
+    const data = await api('/admin/settings','PUT',{
+        zibal_merchant:   document.getElementById('zibal-merchant').value.trim(),
+        zibal_enabled:    document.getElementById('zibal-enabled').checked ? '1' : '0',
+        payment_provider: document.getElementById('pay-provider').value
+    });
+    setLoading('zibal-save-btn', false);
+    if(data?.success){
+        document.getElementById('zibal-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('zibal-ok').style.display='none',3000);
+        showToast('تنظیمات درگاه ذخیره شد');
+    } else showToast(data?.error||'خطا','error');
+}
+
+async function savePayment(){
+    const merchant = document.getElementById('zp-merchant').value.trim();
+    const enabled  = document.getElementById('zp-enabled').checked;
+    const sandbox  = document.getElementById('zp-sandbox').checked;
+
+    if(enabled && merchant.length !== 36){
+        showToast('برای فعال‌سازی، شناسه پذیرنده معتبر (۳۶ کاراکتر) لازم است','error');
+        return;
+    }
+    setLoading('pay-save-btn', true);
+    const data = await api('/admin/settings','PUT',{
+        zarinpal_merchant_id: merchant,
+        zarinpal_enabled: enabled ? '1' : '0',
+        zarinpal_sandbox: sandbox ? '1' : '0',
+    });
+    setLoading('pay-save-btn', false);
+    if(data?.success){
+        document.getElementById('pay-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('pay-ok').style.display='none',3000);
+        showToast('تنظیمات درگاه ذخیره شد');
+    } else {
+        showToast(data?.error||'خطا','error');
+    }
+}
+
+async function saveMapKeys(){
+    const web = document.getElementById('neshan-web').value.trim();
+    const service = document.getElementById('neshan-service').value.trim();
+    setLoading('map-save-btn', true);
+    const data = await api('/admin/settings','PUT',{neshan_web_key:web, neshan_service_key:service});
+    setLoading('map-save-btn', false);
+    if(data?.success){
+        document.getElementById('map-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('map-ok').style.display='none',3000);
+        showToast('کلیدهای نقشه ذخیره شد');
+    } else {
+        showToast(data?.error||'خطا','error');
+    }
+}
+
+loadSettings();
+
+// ═══ factory-reset-v1 ═══
+let FR = { operational: '', full: '' };
+
+async function frPreview(){
+    setLoading('fr-prev-btn', true);
+    const d = await api('/admin/factory-reset');
+    setLoading('fr-prev-btn', false);
+    if(!d?.success){ showToast(d?.error || 'خطا', 'error'); return; }
+
+    FR.operational = d.phrase_operational;
+    FR.full        = d.phrase_full;
+
+    let h = '<b>شرکت‌ها (' + (d.companies||[]).length + '):</b><br>';
+    (d.companies||[]).forEach(c => {
+        h += '&nbsp;&nbsp;#' + c.id + ' ' + c.name + ' (' + c.slug + ')<br>';
+    });
+    h += '<br><b>رکوردها:</b><br>';
+    const t = d.tables || {};
+    Object.keys(t).sort().forEach(k => {
+        h += '&nbsp;&nbsp;' + k + ' — ' + Number(t[k]).toLocaleString('en-US') + '<br>';
+    });
+    h += '<br><b>مجموع:</b> ' + Number(d.total||0).toLocaleString('en-US') + ' رکورد';
+    h += ' · <b>' + Number(d.users||0).toLocaleString('en-US') + '</b> کاربر (به‌جز سوپرادمین)';
+    h += '<br><br><span style="color:var(--muted);">حفظ می‌شود: ' + (d.protected||[]).join('، ') + '</span>';
+
+    const p = document.getElementById('fr-preview');
+    p.innerHTML = h;
+    p.style.display = 'block';
+    document.getElementById('fr-actions').style.display = 'block';
+    frScope();
+}
+
+function frScope(){
+    const s = document.getElementById('fr-scope').value;
+    document.getElementById('fr-phrase').textContent = FR[s] || '—';
+    document.getElementById('fr-confirm').value = '';
+    frCheck();
+}
+
+function frCheck(){
+    const s = document.getElementById('fr-scope').value;
+    const ok = document.getElementById('fr-confirm').value.trim() === (FR[s] || '\u0000');
+    const b = document.getElementById('fr-go');
+    b.disabled = !ok;
+    b.style.opacity = ok ? '1' : '.4';
+    b.style.cursor  = ok ? 'pointer' : 'not-allowed';
+}
+
+async function frRun(){
+    // fr-confirm-fix-v1
+    const scope = document.getElementById('fr-scope').value;
+    const conf  = document.getElementById('fr-confirm').value.trim();
+    const label = scope === 'full' ? 'کل سامانه' : 'داده‌های عملیاتی';
+    const msg   = 'آخرین هشدار! ' + label + ' پاک می‌شود و این کار برگشت‌ناپذیر است. ادامه می‌دهید؟';
+
+    // پنل ادمین confirm سفارشی با callback دارد؛ اگر نبود، به نسخهٔ مرورگر برمی‌گردیم
+    if (typeof confirmDialog === 'function') {
+        confirmDialog(msg, function(ok){ if(ok) frDoReset(scope, conf); });
+    } else if (typeof window.confirm === 'function' && window.confirm.length < 2) {
+        if (window.confirm(msg)) frDoReset(scope, conf);
+    } else {
+        frDoReset(scope, conf);   // عبارت تأیید از قبل تایپ شده — همان کافی است
+    }
+}
+
+async function frDoReset(scope, conf){
+    const b = document.getElementById('fr-go');
+    b.disabled = true; b.textContent = 'در حال پاک‌سازی…';
+
+    const d = await api('/admin/factory-reset', 'POST', { scope: scope, confirm: conf });
+
+    b.textContent = 'اجرای پاک‌سازی';
+    if(d?.success){
+        let m = 'انجام شد. ' + Number(d.total||0).toLocaleString('en-US') + ' رکورد حذف شد.';
+        m += ' شرکت باقی‌مانده: ' + (d.remaining?.companies ?? '?');
+        m += ' · کاربر باقی‌مانده: ' + (d.remaining?.users ?? '?');
+        if(d.backup) m += ' · بکاپ: ' + d.backup;
+        showToast(m);
+        setTimeout(function(){ location.reload(); }, 2500);
+    } else {
+        showToast(d?.error || 'پاک‌سازی ناموفق بود', 'error');
+        frCheck();
+    }
+}
+
+</script>
+</body>
+</html>

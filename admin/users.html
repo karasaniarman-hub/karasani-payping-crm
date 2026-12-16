@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کاربران — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="assets/icons.js"></script>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title" id="pt-users" style="display:flex;align-items:center;gap:8px;"></div>
+        <div class="page-sub">مدیرعامل شرکت‌های مستأجر</div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card-sm" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="search" class="form-input" placeholder="جستجوی شرکت یا مدیرعامل..." style="flex:1;min-width:180px;" oninput="filterUsers()">
+        <select id="filter-status" class="form-input form-select" style="width:130px;" onchange="filterUsers()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+        </select>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>نام شرکت</th>
+                <th>نام مدیرعامل</th>
+                <th>شماره همراه</th>
+                <th>آخرین ورود</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="users-body">
+            <tr><td colspan="8" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Add -->
+<div class="modal-bg" id="modal-add">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title" id="mt-add" style="display:flex;align-items:center;gap:8px;"></div>
+        <button class="modal-close" onclick="closeModal('modal-add')" id="mc-add"></button>
+    </div>
+    <div class="alert alert-error" id="add-alert" style="display:none;"></div>
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">نام کامل *</label>
+            <input type="text" id="add-name" class="form-input" placeholder="علی رضایی">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نام کاربری *</label>
+            <input type="text" id="add-username" class="form-input" placeholder="ali.rezaei">
+        </div>
+        <div class="form-group">
+            <label class="form-label">رمز عبور *</label>
+            <input type="text" id="add-password" class="form-input" placeholder="حداقل ۶ کاراکتر">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل</label>
+            <input type="text" id="add-phone" class="form-input" placeholder="09xxxxxxxxx">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نقش *</label>
+            <select id="add-role" class="form-input form-select">
+                <option value="visitor">ویزیتور</option>
+                <option value="supervisor">سرپرست فروش</option>
+                <option value="manager">مدیر شرکت</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">شرکت</label>
+            <select id="add-company" class="form-input form-select">
+                <option value="">انتخاب شرکت</option>
+            </select>
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add')">انصراف</button>
+        <button class="btn btn-primary" id="add-btn" data-label="ایجاد کاربر" onclick="addUser()">ایجاد کاربر</button>
+    </div>
+</div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal-bg" id="modal-edit">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title" id="mt-edit" style="display:flex;align-items:center;gap:8px;"></div>
+        <button class="modal-close" onclick="closeModal('modal-edit')" id="mc-edit"></button>
+    </div>
+    <input type="hidden" id="edit-id">
+    <div class="form-grid">
+        <div class="form-group">
+            <label class="form-label">نام کامل</label>
+            <input type="text" id="edit-name" class="form-input">
+        </div>
+        <div class="form-group">
+            <label class="form-label">موبایل</label>
+            <input type="text" id="edit-phone" class="form-input">
+        <div id="phone-warn" style="font-size:10.5px;color:var(--orange);margin-top:5px;line-height:1.8;">شماره موبایل کلید ورود است — با تغییر آن، کاربر فقط با شمارهٔ جدید می‌تواند وارد شود.</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">نقش</label>
+            <select id="edit-role" class="form-input form-select">
+                <option value="visitor">ویزیتور</option>
+                <option value="supervisor">سرپرست</option>
+                <option value="manager">مدیر</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">رمز جدید (اختیاری)</label>
+            <input type="text" id="edit-password" class="form-input" placeholder="خالی = بدون تغییر">
+        </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-edit')">انصراف</button>
+        <button class="btn btn-primary" id="edit-btn" data-label="ذخیره تغییرات" onclick="saveEdit()">ذخیره تغییرات</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('users');
+document.getElementById('topbar').innerHTML  = renderTopbar('مدیران شرکت‌ها','مدیرعامل مستأجرها');
+document.getElementById('pt-users').innerHTML = ICON('users',20) + ' مدیران شرکت‌ها';
+document.getElementById('mt-add').innerHTML = ICON('plus',18) + ' کاربر جدید';
+document.getElementById('mc-add').innerHTML = ICON('close',16);
+document.getElementById('mt-edit').innerHTML = ICON('edit',18) + ' ویرایش کاربر';
+document.getElementById('mc-edit').innerHTML = ICON('close',16);
+
+let allUsers = [];
+
+const roleMap = {
+    superadmin: {label:'سوپر ادمین', cls:'badge-purple'},
+    manager:    {label:'مدیر',        cls:'badge-orange'},
+    supervisor: {label:'سرپرست',     cls:'badge-blue'},
+    visitor:    {label:'ویزیتور',    cls:'badge-gray'},
+};
+
+async function loadUsers(){
+    const [usersData, companiesData] = await Promise.all([api('/users'), api('/companies')]);
+    if(!usersData) return;
+    allUsers = usersData.users || [];
+
+    // Fill company select
+    const companies = companiesData?.companies || [];
+    const sel = document.getElementById('add-company');
+    companies.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; opt.textContent = c.name;
+        sel.appendChild(opt);
+    });
+
+    renderTable(allUsers);
+}
+
+function renderTable(list){
+    const tbody = document.getElementById('users-body');
+    if(!list.length){
+        tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon" id="ic-empty-u"></div><p>هیچ مدیری یافت نشد</p></div></td></tr>';
+        document.getElementById('ic-empty-u').innerHTML = ICON('users', 28);
+        return;
+    }
+    tbody.innerHTML = list.map(u => {
+        return `<tr class="fade-in">
+            <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    ${avatar(esc(u.company_name||u.full_name),'#10B981','sm')}
+                    <strong>${esc(u.company_name)||'—'}</strong>
+                </div>
+            </td>
+            <td style="font-size:13px;">${esc(u.full_name)||'—'}</td>
+            <td style="font-size:12px;direction:ltr;text-align:right;">${esc(u.phone)||'—'}</td>
+            <td style="font-size:11px;color:var(--muted);">${u.last_login?formatDate(u.last_login):'هرگز'}</td>
+            <td>${u.status==='active'?'<span class="badge badge-green"><span class="dot"></span>فعال</span>':'<span class="badge badge-red"><span class="dot"></span>غیرفعال</span>'}</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:9px;">
+                    <label class="switch" title="${u.status==='active'?'فعال':'غیرفعال'}">
+                        <input type="checkbox" data-action="toggle" data-id="${u.id}" data-status="${esc(u.status)}" ${u.status==='active'?'checked':''}>
+                        <span class="switch-slider"></span>
+                    </label>
+                    <button class="btn btn-ghost btn-sm" data-action="edit"
+                            data-id="${u.id}" data-name="${esc(u.full_name||'')}"
+                            data-phone="${esc(u.phone||'')}" data-role="${esc(u.role||'')}">ویرایش</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-action="toggle"]').forEach(el=>{
+        el.addEventListener('change', ()=> toggleUser(el.dataset.id, el.dataset.status));
+    });
+    tbody.querySelectorAll('[data-action="edit"]').forEach(el=>{
+        el.addEventListener('click', ()=> openEdit(
+            el.dataset.id, el.dataset.name, el.dataset.phone, el.dataset.role));
+    });
+}
+
+function filterUsers(){
+    const q      = document.getElementById('search').value.toLowerCase();
+    const status = document.getElementById('filter-status').value;
+    renderTable(allUsers.filter(u =>
+        (!q || (u.full_name||'').toLowerCase().includes(q) || (u.company_name||'').toLowerCase().includes(q)) &&
+        (!status || u.status === status)
+    ));
+}
+
+async function addUser(){
+    const body = {
+        full_name:  document.getElementById('add-name').value.trim(),
+        username:   document.getElementById('add-username').value.trim(),
+        password:   document.getElementById('add-password').value.trim(),
+        phone:      document.getElementById('add-phone').value.trim(),
+        role:       document.getElementById('add-role').value,
+        company_id: document.getElementById('add-company').value || null,
+    };
+    if(!body.full_name||!body.username||!body.password){ showAlert('add-alert','فیلدهای ستاره‌دار الزامی است'); return; }
+    hideAlert('add-alert');
+    setLoading('add-btn',true);
+    const data = await api('/users','POST',body);
+    setLoading('add-btn',false);
+    if(!data?.success){ showAlert('add-alert',data?.error||'خطا'); return; }
+    closeModal('modal-add');
+    showToast('کاربر با موفقیت ایجاد شد');
+    loadUsers();
+}
+
+function openEdit(id, name, phone, role){
+    document.getElementById('edit-id').value       = id;
+    document.getElementById('edit-name').value     = name;
+    document.getElementById('edit-phone').value    = phone;
+    document.getElementById('edit-role').value     = role;
+    document.getElementById('edit-password').value = '';
+    openModal('modal-edit');
+}
+
+async function saveEdit(){
+    const id   = document.getElementById('edit-id').value;
+    const body = {
+        full_name: document.getElementById('edit-name').value.trim(),
+        phone:     document.getElementById('edit-phone').value.trim(),
+        role:      document.getElementById('edit-role').value,
+    };
+    const pw = document.getElementById('edit-password').value.trim();
+    if(pw) body.password = pw;
+    setLoading('edit-btn',true);
+    const data = await api(`/users/${id}`,'PUT',body);
+    setLoading('edit-btn',false);
+    if(!data?.success){ showToast(data?.error||'خطا','error'); return; }
+    closeModal('modal-edit');
+    showToast('کاربر بروزرسانی شد');
+    loadUsers();
+}
+
+async function toggleUser(id, status){
+    const newStatus = status==='active'?'inactive':'active';
+    confirm(`وضعیت این مدیر به "${newStatus==='active'?'فعال':'غیرفعال'}" تغییر کند؟`, async(ok)=>{
+        if(!ok){ loadUsers(); return; } // اگر لغو شد، سوییچ به حالت قبل برگردد
+        const data = await api(`/users/${id}`,'PUT',{status:newStatus});
+        if(data?.success){ showToast('وضعیت تغییر کرد'); loadUsers(); }
+        else { showToast(data?.error||'خطا','error'); loadUsers(); }
+    });
+}
+
+loadUsers();
+</script>
+</body>
+</html>

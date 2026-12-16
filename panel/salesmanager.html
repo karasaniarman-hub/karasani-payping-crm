@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ویزیتورها — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<link rel="stylesheet" href="/assets/lib/persian-datepicker.min.css">
+<style>
+/* salesmgr-form-v1 */
+.req{color:#EF4444;font-weight:700;margin-right:2px;}
+.fld-hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.8;}
+.sec-line{font-size:12.5px;font-weight:700;color:var(--text);
+  margin:22px 0 14px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);}
+.sec-opt{color:var(--muted);font-weight:400;font-size:11.5px;}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:640px){.form-row2{grid-template-columns:1fr;}}
+.form-actions{margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.07);
+  display:flex;gap:10px;justify-content:flex-end;}
+.form-actions .btn{width:auto;min-width:130px;padding:12px 26px;}
+.up-slot{display:flex;align-items:center;justify-content:center;height:96px;
+  border:1px dashed rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.03);
+  color:var(--muted);font-size:12px;cursor:pointer;overflow:hidden;}
+.up-slot:hover{border-color:rgba(16,185,129,.45);}
+.up-slot img{width:100%;height:100%;object-fit:cover;}
+.jdate-wrap{position:relative;}
+.jdate-wrap input{padding-left:38px !important;cursor:pointer;}
+.jdate-wrap .jdate-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;display:flex;}
+.jdate-wrap .jdate-clear{position:absolute;left:34px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;
+  line-height:1;padding:2px 4px;display:none;}
+.jdate-wrap .jdate-clear.on{display:block;}
+.datepicker-plot-area{direction:rtl;font-family:Tahoma,sans-serif !important;}
+.datepicker-plot-area .header-row{background:#1c1c1c !important;}
+.datepicker-plot-area .table-days td.selected{background:var(--green) !important;}
+.datepicker-plot-area .table-days td:hover{background:rgba(16,185,129,.22) !important;}
+</style>
+<style>
+/* regions-fix-v1 */
+.rg-nat{display:flex;align-items:flex-start;gap:10px;padding:13px;margin-bottom:12px;
+  border:1px solid rgba(16,185,129,.25);border-radius:10px;
+  background:rgba(16,185,129,.06);cursor:pointer;}
+.rg-nat input{margin-top:2px;width:17px;height:17px;accent-color:#10B981;cursor:pointer;flex-shrink:0;}
+.rg-nat b{display:block;font-size:13px;color:var(--text);}
+.rg-nat small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.8;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>مدیریت ویزیتورها</div>
+        <div class="page-sub">مدیریت فروش میدانی</div>
+    </div>
+    <button class="btn btn-primary" onclick="openAddVisitor()">+ ویزیتور جدید</button>
+</div>
+
+<!-- Stats -->
+<!-- نوار خلاصه -->
+<div class="summary-bar">
+    <div class="s-item"><span class="s-val" id="k-total">—</span><span class="s-label">کل ویزیتور</span></div>
+    <div class="s-item"><span class="s-val green" id="k-active">—</span><span class="s-label">فعال</span></div>
+    <div class="s-item"><span class="s-val" id="k-visits">—</span><span class="s-label">بازدید امروز</span></div>
+    <div class="s-item"><span class="s-val" id="k-orders">—</span><span class="s-label">سفارش امروز</span></div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <input type="text" id="search" class="form-input" placeholder="جستجو..." style="width:250px;" oninput="filterVisitors()">
+        <select id="filter-status" class="form-input form-select" style="width:140px;" onchange="filterVisitors()">
+            <option value="">همه</option>
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+        </select>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ویزیتور</th>
+                <th>نام کاربری</th>
+                <th>موبایل</th>
+                <th>بازدید امروز</th>
+                <th>فروش این ماه</th>
+                <th>نرخ تبدیل</th>
+                <th>آخرین ورود</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="visitors-body">
+            <tr><td colspan="9" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Add -->
+<div class="modal-bg" id="modal-add">
+<div class="modal">
+    <div class="modal-header">
+        <div class="modal-title">ویزیتور جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    
+    <!-- salesmgr-form-v1 -->
+    <div class="alert alert-error" id="add-alert" style="display:none;"></div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">نام و نام خانوادگی <b class="req">*</b></label>
+        <input type="text" id="add-name" class="form-input" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">نام پدر <b class="req">*</b></label>
+        <input type="text" id="add-father" class="form-input">
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">شماره موبایل <b class="req">*</b></label>
+        <input type="tel" id="add-phone" class="form-input" dir="ltr" maxlength="11"
+               placeholder="09xxxxxxxxx" oninput="uDigits(this)">
+        <div class="fld-hint">ورود به اپ با همین شماره و کد پیامکی انجام می‌شود</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">کد ملی <b class="req">*</b></label>
+        <input type="tel" id="add-nid" class="form-input" dir="ltr" maxlength="10"
+               oninput="uDigits(this)">
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">جنسیت <b class="req">*</b></label>
+        <select id="add-gender" class="form-input">
+          <option value="">— انتخاب کنید —</option>
+          <option value="male">مرد</option>
+          <option value="female">زن</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ضریب پورسانت
+          <span style="color:var(--muted);font-size:11px;">(۱ = عادی)</span></label>
+        <input type="number" id="add-factor" class="form-input" step="0.1" min="0" value="1" dir="ltr">
+      </div>
+    </div>
+
+      <div class="sec-line">ساعت کاری و هدف</div>
+      <div class="form-row2">
+        <div class="form-group">
+          <label class="form-label">شروع ساعت کاری</label>
+          <input type="time" id="add-work-start" class="form-input" dir="ltr" value="08:00">
+          <div class="fld-hint">ردیابی فقط در این بازه ثبت می‌شود</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">پایان ساعت کاری</label>
+          <input type="time" id="add-work-end" class="form-input" dir="ltr" value="18:00">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">هدف بازدید ماهانه</label>
+        <input type="tel" id="add-visit-target" class="form-input" dir="ltr" placeholder="پیش‌فرض شرکت">
+      </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تاریخ تولد <b class="req">*</b></label>
+        <div class="jdate-wrap">
+              <input type="text" id="add-birth-sh" class="form-input" readonly placeholder="انتخاب تاریخ تولد">
+              <span class="jdate-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg></span>
+              <button type="button" class="jdate-clear" id="add-birth-clr"
+                      onclick="jdClear('add-birth')" title="پاک کردن">✕</button>
+              <input type="hidden" id="add-birth">
+            </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">تاریخ شروع همکاری <b class="req">*</b></label>
+        <div class="jdate-wrap">
+              <input type="text" id="add-hire-sh" class="form-input" readonly placeholder="انتخاب تاریخ شروع">
+              <span class="jdate-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg></span>
+              <button type="button" class="jdate-clear" id="add-hire-clr"
+                      onclick="jdClear('add-hire')" title="پاک کردن">✕</button>
+              <input type="hidden" id="add-hire">
+            </div>
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تلفن ثابت</label>
+        <input type="tel" id="add-landline" class="form-input" dir="ltr"
+               maxlength="15" placeholder="۰۲۱..." oninput="uDigits(this)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">شماره بیمه</label>
+        <input type="tel" id="add-insurance" class="form-input" dir="ltr"
+               maxlength="20" oninput="uDigits(this)">
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">ایمیل</label>
+        <input type="email" id="add-email" class="form-input" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label class="form-label">کد پستی <b class="req">*</b></label>
+        <input type="tel" id="add-postal" class="form-input" dir="ltr" maxlength="10"
+               oninput="uDigits(this)">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">نشانی <b class="req">*</b></label>
+      <textarea id="add-address" class="form-input" rows="2"></textarea>
+    </div>
+
+    <div class="sec-line">مدارک <span class="sec-opt">(اختیاری)</span></div>
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">عکس پرسنلی</label>
+        <div class="up-slot" id="add-photo-slot" onclick="document.getElementById('add-photo').click()">
+          <span>انتخاب تصویر</span>
+        </div>
+        <input type="file" id="add-photo" accept="image/*" style="display:none"
+               onchange="uPick(this,'add-photo')">
+      </div>
+      <div class="form-group">
+        <label class="form-label">تصویر کارت ملی</label>
+        <div class="up-slot" id="add-idcard-slot" onclick="document.getElementById('add-idcard').click()">
+          <span>انتخاب تصویر</span>
+        </div>
+        <input type="file" id="add-idcard" accept="image/*" style="display:none"
+               onchange="uPick(this,'add-idcard')">
+        <div class="fld-hint">در محل محافظت‌شده ذخیره می‌شود</div>
+      </div>
+    </div>
+
+    <input type="hidden" id="add-role" value="visitor">
+
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add')">انصراف</button>
+      <button class="btn btn-primary" id="add-btn" data-label="ایجاد ویزیتور" onclick="addVisitor()">ایجاد ویزیتور</button>
+    </div>
+</div>
+</div>
+
+<!-- Modal Edit -->
+<!-- salesmgr-form-v1 — مودال ویرایش حذف شد -->
+
+<script defer src="/assets/lib/jquery.min.js"></script>
+<script defer src="/assets/lib/persian-date.min.js"></script>
+<script defer src="/assets/lib/persian-datepicker.min.js"></script>
+<script src="/visitor/locations.js"></script><!-- cleanup-v1 — منتقل شد از /app -->
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('visitors');
+document.title = 'مدیریت ویزیتورها ' + (currentComp?.name||'');
+const roleTitles={manager:'مدیرکل',marketing:'سرپرست فروش',supervisor:'سرپرست فروش'};
+document.getElementById('topbar').innerHTML  = renderTopbar(roleTitles[currentUser?.role]||'مدیریت','مدیریت ویزیتورها');
+
+let allVisitors = [];
+const today = new Date().toISOString().split('T')[0];
+const month = today.slice(0,7);
+
+async function loadVisitors(){
+    const [usersData, analytics] = await Promise.all([
+        api('/users'),
+        api(`/analytics/compare?month=${month}`)
+    ]);
+    if(!usersData) return;
+    if(!analytics?.comparison){
+        showToast('آمار بازدید و سفارش دریافت نشد — اعداد ممکن است صفر باشند','error');
+    }
+    const visitors = (usersData.users||[]).filter(u=>u.role==='visitor');
+    allVisitors = visitors;
+    document.getElementById('k-total').textContent  = visitors.length;
+    document.getElementById('k-active').textContent = visitors.filter(v=>v.status==='active').length;
+    const compareMap = {};
+    (analytics?.comparison||[]).forEach(c=>{ compareMap[c.id]=c; });
+    let totalVisits=0, totalOrders=0;
+    visitors.forEach(v=>{ const c=compareMap[v.id]; if(c){totalVisits+=parseInt(c.visits||0);totalOrders+=parseInt(c.orders||0);} });
+    document.getElementById('k-visits').textContent = totalVisits;
+    document.getElementById('k-orders').textContent = totalOrders;
+    renderTable(visitors, compareMap);
+}
+
+function renderTable(list, compareMap={}){
+    const tbody = document.getElementById('visitors-body');
+    const color = currentComp?.color||'#10B981';
+    const roleLabels = {visitor:'ویزیتور',supervisor:'سرپرست',marketing:'فروش',warehouse:'انبار',dispatcher:'پخش',accountant:'حسابداری'};
+    if(!list.length){ tbody.innerHTML='<tr><td colspan="9"><div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.3;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><p>هنوز کاربری اضافه نشده</p></div></td></tr>'; return; }
+    tbody.innerHTML = list.map(v=>{
+        const c = compareMap[v.id]||{};
+        return `<tr class="fade-in">
+            <td><div style="display:flex;align-items:center;gap:8px;">${avatar(v.full_name,color,'sm')}<strong>${v.full_name}</strong></div></td>
+            <td style="font-family:monospace;color:${color};font-size:12px;">${v.username}</td>
+            <td style="font-size:12px;">${v.phone||'—'}</td>
+            <td style="text-align:center;font-weight:700;color:var(--text);">${c.visits||0}</td>
+            <td style="font-weight:700;color:#22C55E;">${formatNum(c.revenue||0)} ت</td>
+            <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress" style="flex:1;"><div class="progress-bar" style="width:${c.conv_rate||0}%;background:${color};"></div></div><span style="font-size:11px;color:${color};font-weight:700;">${c.conv_rate||0}٪</span></div></td>
+            <td style="font-size:11px;color:var(--muted);">${v.last_login?formatDate(v.last_login):'هرگز'}</td>
+            <td>${statusBadge(v.status)} <span style="font-size:10px;color:var(--muted);">${roleLabels[v.role]||v.role}</span></td>
+            <td><div style="display:flex;gap:6px;">
+                <a href="visitor-detail.html?id=${v.id}" class="btn btn-primary btn-sm" style="text-decoration:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg> جزئیات</a>
+                <button class="btn btn-sm" style="background:rgba(59,130,246,0.15);color:#3B82F6;border:1px solid rgba(59,130,246,0.3);" onclick="openRegions(${v.id},'${v.full_name}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>مناطق</button>
+                <button class="btn btn-ghost btn-sm" onclick="openEdit(${v.id},'${v.full_name}','${v.phone||''}','${v.role}')">ویرایش</button>
+                <button class="btn btn-sm ${v.status==='active'?'btn-danger':'btn-ghost'}" onclick="toggleUser(${v.id},'${v.status}')">${v.status==='active'?'غیرفعال':'فعال'}</button>
+                <button class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:#EF4444;border:1px solid rgba(239,68,68,0.3);" onclick="deleteUser(${v.id},'${v.full_name}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            </div></td>
+        </tr>`;
+    }).join('');
+}
+
+function filterVisitors(){
+    const q=document.getElementById('search').value.toLowerCase();
+    const st=document.getElementById('filter-status').value;
+    renderTable(allVisitors.filter(v=>(!q||v.full_name.toLowerCase().includes(q)||v.username.toLowerCase().includes(q))&&(!st||v.status===st)));
+}
+
+
+
+
+async function toggleUser(id,status){
+    const ns=status==='active'?'inactive':'active';
+    confirmDialog('وضعیت کاربر تغییر کند؟',async(ok)=>{
+        if(!ok)return;
+        const data=await api(`/users/${id}`,'PUT',{status:ns});
+        if(data?.success){showToast('وضعیت تغییر کرد');loadVisitors();}
+        else showToast(data?.error||'خطا','error');
+    });
+}
+
+async function deleteUser(id, name){
+    confirmDialog('آیا از حذف "' + name + '" مطمئن هستید؟', async(ok)=>{
+        if(!ok) return;
+        const data = await api('/users/'+id, 'DELETE');
+        if(data?.success){ showToast('کاربر حذف شد'); loadVisitors(); }
+        else showToast(data?.error||'خطا', 'error');
+    });
+}
+
+loadVisitors();
+
+</script>
+<!-- Modal: تخصیص منطقه به ویزیتور (محدود به مناطق سرپرسT) -->
+<div class="modal-bg" id="modal-regions">
+<div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+        <div class="modal-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>مناطق ویزیتور <span id="rg-user-name"></span></div>
+        <button class="modal-close" onclick="closeModal('modal-regions')">✕</button>
+    </div>
+    <div style="padding:0 4px;">
+        <div id="rg-no-regions" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:12px;font-size:12px;color:#EF4444;margin-bottom:10px;">شما محدودیت منطقه‌ای ندارید و می‌توانید هر منطقه‌ای را تخصیص دهید.</div>
+        <!-- regions-fix-v1 -->
+        <label class="rg-nat" for="rg-nationwide">
+          <input type="checkbox" id="rg-nationwide" onchange="rgToggleNat()">
+          <span>
+            <b>کل کشور</b>
+            <small>ویزیتور به همهٔ استان‌ها دسترسی دارد و نیازی به تعیین منطقه نیست</small>
+          </span>
+        </label>
+        <div id="rg-manual">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div><label class="form-label">استان</label>
+                <select id="rg-province" class="form-input" onchange="rgFillCounties()"><option value="">انتخاب</option></select></div>
+            <div><label class="form-label">شهرستان</label>
+                <select id="rg-county" class="form-input" onchange="rgFillDistricts()"><option value="">— کل —</option></select></div>
+            <div><label class="form-label">منطقه</label>
+                <select id="rg-district" class="form-input"><option value="">— کل —</option></select></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:14px;" onclick="addRegion()">افزودن منطقه</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">مناطق این ویزیتور:</div>
+        <div id="rg-list" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;"></div>
+    </div>
+</div>
+</div>
+<script>
+let rgVisitorId = null;
+let myRegions = [];
+async function loadMyRegions(){
+    const d = await api(`/regions?user_id=${currentUser.id}`);
+    myRegions = d?.regions||[];
+}
+function openRegions(uid, name){
+    rgVisitorId = uid;
+    document.getElementById('rg-user-name').textContent = '— ' + name;
+    const noReg = document.getElementById('rg-no-regions');
+    noReg.style.display = myRegions.length ? 'none' : 'block';
+    // وضعیت کل کشور برای این ویزیتور
+    const _u = (allVisitors||[]).find(function(x){ return String(x.id)===String(uid); });
+    const _nat = _u && Number(_u.all_provinces) === 1;
+    const _cb = document.getElementById('rg-nationwide');
+    if (_cb) _cb.checked = !!_nat;
+    const _man = document.getElementById('rg-manual');
+    if (_man) _man.style.display = _nat ? 'none' : 'block';
+    // اگر سرپرست کل کشور را پوشش می‌دهد، همهٔ استان‌ها؛ وگرنه فقط مناطق خودش
+    const provinces = myRegions.length
+        ? [...new Set(myRegions.map(r=>r.province))]
+        : (typeof LOCATIONS !== 'undefined' ? Object.keys(LOCATIONS) : []);
+    document.getElementById('rg-province').innerHTML = '<option value="">انتخاب استان</option>' + provinces.map(p=>`<option value="${p}">${p}</option>`).join('');
+    document.getElementById('rg-county').innerHTML = '<option value="">— کل —</option>';
+    document.getElementById('rg-district').innerHTML = '<option value="">— کل —</option>';
+    loadVisitorRegions();
+    openModal('modal-regions');
+}
+function rgFillCounties(){
+    const p = document.getElementById('rg-province').value;
+    const cs = document.getElementById('rg-county');
+    document.getElementById('rg-district').innerHTML = '<option value="">— کل —</option>';
+    if(!p){ cs.innerHTML='<option value="">— کل —</option>'; return; }
+    const hasWholeProvince = !myRegions.length || myRegions.some(r=>r.province===p && !r.county);
+    let counties;
+    if(hasWholeProvince && LOCATIONS[p]){ counties = Object.keys(LOCATIONS[p]); }
+    else { counties = [...new Set(myRegions.filter(r=>r.province===p && r.county).map(r=>r.county))]; }
+    cs.innerHTML = '<option value="">— کل استان —</option>' + counties.map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+function rgFillDistricts(){
+    const p = document.getElementById('rg-province').value;
+    const cty = document.getElementById('rg-county').value;
+    const ds = document.getElementById('rg-district');
+    if(!p || !cty){ ds.innerHTML='<option value="">— کل —</option>'; return; }
+    const hasWholeProvince = !myRegions.length || myRegions.some(r=>r.province===p && !r.county);
+    const hasWholeCounty = !myRegions.length || myRegions.some(r=>r.province===p && r.county===cty && !r.district);
+    let districts;
+    if((hasWholeProvince || hasWholeCounty) && LOCATIONS[p] && LOCATIONS[p][cty]){ districts = LOCATIONS[p][cty]; }
+    else { districts = [...new Set(myRegions.filter(r=>r.province===p && r.county===cty && r.district).map(r=>r.district))]; }
+    ds.innerHTML = '<option value="">— کل شهرستان —</option>' + districts.map(d=>`<option value="${d}">${d}</option>`).join('');
+}
+async function loadVisitorRegions(){
+    const d = await api(`/regions?user_id=${rgVisitorId}`);
+    const list = document.getElementById('rg-list');
+    const regions = d?.regions||[];
+    if(!regions.length){ list.innerHTML='<div style="color:var(--muted);font-size:12px;padding:10px;text-align:center;">هنوز منطقه‌ای ندارد</div>'; return; }
+    list.innerHTML = regions.map(r=>{
+        const label = r.province + (r.county?(' › '+r.county):' (کل استان)') + (r.district?(' › '+r.district):(r.county?' (کل شهرستان)':''));
+        return `<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 12px;">
+            <span style="font-size:13px;color:var(--text);">${label}</span>
+            <button class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:#EF4444;border:none;" onclick="delRegion(${r.id})">حذف</button></div>`;
+    }).join('');
+}
+async function addRegion(){
+    const province = document.getElementById('rg-province').value;
+    const county = document.getElementById('rg-county').value;
+    const district = document.getElementById('rg-district').value;
+    if(!province){ showToast('استان را انتخاب کنید','error'); return; }
+    const d = await api('/regions','POST',{user_id:rgVisitorId, province, county, district});
+    if(d?.success){ showToast('منطقه افزوده شد'); loadVisitorRegions(); }
+    else showToast(d?.error||'خطا','error');
+}
+async function delRegion(id){
+    const d = await api('/regions/'+id,'DELETE');
+    if(d?.success){ showToast('حذف شد'); loadVisitorRegions(); }
+    else showToast(d?.error||'خطا','error');
+}
+loadMyRegions();
+
+// ═══ salesmgr-form-v1 — فرم مشترک افزودن و ویرایش ═══
+let EDIT_ID = null;
+const U_IMG = {};
+
+function uVal(id){ const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function uFill(id, v){ const e = document.getElementById(id); if (e) e.value = (v==null?'':v); }
+
+function uDigits(el){
+  const fa=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], ar=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  let v = el.value;
+  for(let i=0;i<10;i++) v = v.split(fa[i]).join(String(i)).split(ar[i]).join(String(i));
+  el.value = v.replace(/\D+/g,'');
+}
+
+function uOkNid(c){
+  if(!/^\d{10}$/.test(c)) return false;
+  if(/^(\d)\1{9}$/.test(c)) return false;
+  let s=0; for(let i=0;i<9;i++) s+=parseInt(c[i])*(10-i);
+  const r=s%11, ch=parseInt(c[9]);
+  return r<2 ? ch===r : ch===11-r;
+}
+
+function jdClear(id){
+  uFill(id,''); uFill(id+'-sh','');
+  const b=document.getElementById(id+'-clr'); if(b) b.classList.remove('on');
+}
+
+function jdSet(id, iso){
+  if(!iso){ jdClear(id); return; }
+  uFill(id, iso);
+  try {
+    const d = new persianDate(new Date(iso));
+    uFill(id+'-sh', d.format('YYYY/MM/DD'));
+    const b=document.getElementById(id+'-clr'); if(b) b.classList.add('on');
+  } catch(e){ uFill(id+'-sh', iso); }
+}
+
+
+function uPick(input, key){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(f.size > 8*1024*1024){ showToast('حجم تصویر بیش از ۸ مگابایت است','error'); return; }
+  const rd = new FileReader();
+  rd.onload = function(){
+    const img = new Image();
+    img.onload = function(){
+      const sc = Math.min(1, 1000/Math.max(img.width,img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      U_IMG[key] = cv.toDataURL('image/jpeg',0.75);
+      const s2 = document.getElementById(key+'-slot');
+      if(s2) s2.innerHTML = '<img src="'+U_IMG[key]+'" alt="">';
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+
+function uResetImages(){
+  delete U_IMG['add-photo']; delete U_IMG['add-idcard'];
+  ['add-photo','add-idcard'].forEach(function(k){
+    const s2=document.getElementById(k+'-slot');
+    if(s2) s2.innerHTML='<span>انتخاب تصویر</span>';
+    const i=document.getElementById(k); if(i) i.value='';
+  });
+}
+
+function uFormReset(){
+  ['add-name','add-father','add-phone','add-nid','add-gender',
+   'add-landline','add-insurance','add-email','add-postal','add-address'
+  ].forEach(function(k){ uFill(k,''); });
+  uFill('add-factor','1');
+  uFill('add-work-start','08:00'); uFill('add-work-end','18:00');
+  uFill('add-visit-target','');
+  jdClear('add-birth'); jdClear('add-hire');
+  uResetImages(); hideAlert('add-alert');
+}
+
+function uFormMode(isEdit, name){
+  const t = document.querySelector('#modal-add .modal-title');
+  if(t) t.textContent = isEdit ? ('ویرایش ' + (name||'ویزیتور')) : 'ویزیتور جدید';
+  const b = document.getElementById('add-btn');
+  if(b){ b.textContent = isEdit ? 'ذخیره تغییرات' : 'ایجاد ویزیتور';
+         b.setAttribute('data-label', b.textContent); }
+}
+
+function openAddVisitor(){
+  EDIT_ID = null; uFormReset(); uFormMode(false);
+  openModal('modal-add'); setTimeout(jdInitAll, 60);
+}
+
+function openEdit(id){
+  const u = (allVisitors||[]).find(function(x){ return String(x.id)===String(id); });
+  if(!u){ showToast('اطلاعات یافت نشد','error'); return; }
+  EDIT_ID = id; uFormReset();
+  uFill('add-name',u.full_name);      uFill('add-father',u.father_name);
+  uFill('add-phone',u.phone);         uFill('add-nid',u.national_id);
+  uFill('add-gender',u.gender);       uFill('add-factor',u.commission_factor||1);
+  uFill('add-work-start', u.work_start ? String(u.work_start).slice(0,5) : '');
+  uFill('add-work-end',   u.work_end   ? String(u.work_end).slice(0,5)   : '');
+  uFill('add-visit-target', u.visit_target || '');
+  uFill('add-landline',u.landline);   uFill('add-insurance',u.insurance_no);
+  uFill('add-email',u.email);         uFill('add-postal',u.postal_code);
+  uFill('add-address',u.address);
+  jdSet('add-birth',u.birth_date); jdSet('add-hire',u.hire_date);
+  if(u.photo){ const s2=document.getElementById('add-photo-slot');
+               if(s2) s2.innerHTML='<img src="'+u.photo+'" alt="">'; }
+  uFormMode(true,u.full_name); openModal('modal-add'); setTimeout(jdInitAll, 60);
+}
+
+async function addVisitor(){
+  jdSync('add-birth'); jdSync('add-hire');
+  const need = [
+    ['add-name','نام و نام خانوادگی'], ['add-father','نام پدر'],
+    ['add-phone','شماره موبایل'],      ['add-nid','کد ملی'],
+    ['add-gender','جنسیت'],            ['add-birth','تاریخ تولد'],
+    ['add-hire','تاریخ شروع همکاری'],  ['add-postal','کد پستی'],
+    ['add-address','نشانی']
+  ];
+  for(let i=0;i<need.length;i++){
+    if(!uVal(need[i][0])){
+      showAlert('add-alert','فیلد «'+need[i][1]+'» الزامی است');
+      const el=document.getElementById(need[i][0]+'-sh')||document.getElementById(need[i][0]);
+      if(el){ try{ el.focus(); }catch(e){} }
+      return;
+    }
+  }
+  const phone = uVal('add-phone');
+  if(!/^09\d{9}$/.test(phone)){ showAlert('add-alert','شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود'); return; }
+  if(!uOkNid(uVal('add-nid'))){ showAlert('add-alert','کد ملی معتبر نیست'); return; }
+  if(uVal('add-postal').length !== 10){ showAlert('add-alert','کد پستی باید ۱۰ رقم باشد'); return; }
+
+  const body = {
+    full_name: uVal('add-name'),   father_name: uVal('add-father'),
+    phone: phone,                  national_id: uVal('add-nid'),
+    role: 'visitor',               gender: uVal('add-gender'),
+    birth_date: uVal('add-birth'), hire_date: uVal('add-hire'),
+    postal_code: uVal('add-postal'), address: uVal('add-address'),
+    landline: uVal('add-landline'), insurance_no: uVal('add-insurance'),
+    email: uVal('add-email'),
+    commission_factor: parseFloat(uVal('add-factor')) || 1,
+    work_start:   uVal('add-work-start') || null,
+    work_end:     uVal('add-work-end') || null,
+    visit_target: parseInt(uVal('add-visit-target')) || null
+  };
+  if(U_IMG['add-photo'])  body.photo         = U_IMG['add-photo'];
+  if(U_IMG['add-idcard']) body.id_card_photo = U_IMG['add-idcard'];
+
+  hideAlert('add-alert'); setLoading('add-btn',true);
+  const data = EDIT_ID
+    ? await api('/users/'+EDIT_ID,'PUT',body)
+    : await api('/users','POST',body);
+  setLoading('add-btn',false);
+  if(!data?.success){ showAlert('add-alert', data?.error||'خطا'); return; }
+  closeModal('modal-add');
+  showToast(EDIT_ID ? 'تغییرات ذخیره شد' : 'ویزیتور اضافه شد');
+  EDIT_ID = null;
+  loadVisitors();
+}
+
+window.addEventListener('load', function(){
+  if(typeof $ === 'function'){ jdInit('add-birth'); jdInit('add-hire'); }
+});
+
+
+// ═══ jdate-fix-v2 ═══
+function jdPad(n){ return String(n).padStart(2,'0'); }
+
+/** متن شمسی نمایش‌داده‌شده را به میلادی تبدیل و در فیلد مخفی می‌گذارد */
+function jdSync(id){
+  const shEl = document.getElementById(id + '-sh');
+  const gEl  = document.getElementById(id);
+  if (!shEl || !gEl) return;
+
+  const txt = (shEl.value || '').trim()
+      .replace(/[۰-۹]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+
+  if (!txt) { gEl.value = ''; return; }
+
+  const m = txt.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (!m) return;
+
+  try {
+    const g = new persianDate([+m[1], +m[2], +m[3]]).toDate();
+    gEl.value = g.getFullYear() + '-' + jdPad(g.getMonth()+1) + '-' + jdPad(g.getDate());
+    const b = document.getElementById(id + '-clr');
+    if (b) b.classList.add('on');
+  } catch (e) { /* تاریخ نامعتبر */ }
+}
+
+function jdInit(id){
+  const $sh = $('#' + id + '-sh');
+  if (!$sh.length || typeof $sh.persianDatepicker !== 'function') return;
+  if ($sh.data('jd-ready')) return;          // فقط یک بار
+
+  $sh.persianDatepicker({
+    format: 'YYYY/MM/DD',
+    initialValue: false,
+    observer: true,
+    theme: 'dark',
+    calendarType: 'persian',
+    autoClose: true,
+    onSelect: function(){ setTimeout(function(){ jdSync(id); }, 30); }
+  });
+
+  // پشتیبان: هر تغییری در متن نمایشی همگام شود
+  $sh.on('change keyup blur', function(){ jdSync(id); });
+  $sh.data('jd-ready', true);
+}
+
+/** راه‌اندازی هنگام باز شدن مودال — نه بارگذاری صفحه */
+function jdInitAll(){
+  if (typeof $ !== 'function' || typeof persianDate !== 'function') return;
+  jdInit('add-birth');
+  jdInit('add-hire');
+}
+
+
+// ═══ regions-fix-v1 ═══
+function rgToggleNat(){
+  const on = document.getElementById('rg-nationwide').checked;
+  const man = document.getElementById('rg-manual');
+  if (man) man.style.display = on ? 'none' : 'block';
+  rgSaveNat(on);
+}
+
+async function rgSaveNat(on){
+  const d = await api('/users/' + rgVisitorId, 'PUT', { all_provinces: on ? 1 : 0 });
+  if (d?.success) {
+    showToast(on ? 'دسترسی کل کشور فعال شد' : 'دسترسی کل کشور غیرفعال شد');
+    const u = (allVisitors||[]).find(function(x){ return String(x.id)===String(rgVisitorId); });
+    if (u) u.all_provinces = on ? 1 : 0;
+  } else {
+    showToast(d?.error || 'خطا', 'error');
+    document.getElementById('rg-nationwide').checked = !on;
+    const man = document.getElementById('rg-manual');
+    if (man) man.style.display = on ? 'block' : 'none';
+  }
+}
+
+</script>
+
+</body>
+</html>

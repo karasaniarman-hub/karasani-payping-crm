@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد سرپرست فروش — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<script src="/assets/lib/chart.umd.js"></script>
+<style>
+  .sec-lbl{font-size:12px;color:var(--muted);margin:0 0 8px 2px;}
+  .act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  @media(max-width:760px){.act-grid{grid-template-columns:1fr;}}
+  .act{border-radius:12px;padding:14px 16px;border:1px solid var(--ac);background:var(--ab);cursor:pointer;transition:transform .12s;}
+  .act:hover{transform:translateY(-2px);}
+  .act .t{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ac);font-weight:700;}
+  .act .v{font-size:28px;font-weight:900;color:var(--text);margin:6px 0 2px;direction:ltr;text-align:right;}
+  .act .s{font-size:10.5px;color:var(--muted);}
+  .prog-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:20px;}
+  .bar{height:9px;background:rgba(255,255,255,.07);border-radius:20px;overflow:hidden;margin:6px 0 5px;}
+  .bar span{display:block;height:100%;background:#10B981;border-radius:20px;transition:width .5s;}
+  .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;border-top:1px solid var(--border);padding-top:13px;margin-top:14px;}
+  @media(max-width:700px){.mini{grid-template-columns:repeat(2,1fr);}}
+  .mini .l{font-size:11px;color:var(--muted);}
+  .mini .n{font-size:19px;font-weight:800;color:var(--text);direction:ltr;text-align:right;}
+  .ch-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:20px;}
+  @media(max-width:900px){.ch-grid{grid-template-columns:1fr;}}
+  .card2{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;}
+  .card2 .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .card2 .hd .t{font-size:13px;font-weight:800;color:var(--text);}
+  .tabs{display:flex;gap:4px;}
+  .tabs button{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:3px 10px;font-family:inherit;font-size:11px;cursor:pointer;}
+  .tabs button.on{background:#10B981;border-color:#10B981;color:#fff;font-weight:700;}
+  .rk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .rk:last-child{border-bottom:none;}
+  .rk .no{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.06);color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .rk .nm{flex:1;font-size:13px;color:var(--text);}
+  .rk .bb{flex:1.3;height:6px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden;}
+  .rk .bb span{display:block;height:100%;background:#10B981;}
+  .rk .am{font-size:12px;color:var(--muted);min-width:70px;text-align:left;direction:ltr;}
+  .num{direction:ltr;unicode-bidi:embed;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+  <div>
+    <div class="page-title">داشبورد فروش</div>
+    <div class="page-sub">وضعیت تیم و عملکرد ماه جاری</div>
+  </div>
+  <button class="btn btn-ghost" onclick="openTarget()">تعیین هدف فروش</button>
+</div>
+
+<div class="sec-lbl">کارهای امروز من</div>
+<div class="act-grid">
+  <div class="act" style="--ac:#EF4444;--ab:rgba(239,68,68,.09);" onclick="location.href='orders.html'">
+    <div class="t">منتظر تأیید من</div>
+    <div class="v num" id="a-pending">—</div>
+    <div class="s">با تأیید، حواله به انبار ارسال می‌شود</div>
+  </div>
+  <div class="act" style="--ac:#10B981;--ab:rgba(16,185,129,.06);" onclick="location.href='visitors.html'">
+    <div class="t">ویزیتور شروع‌نکرده</div>
+    <div class="v num" id="a-idle">—</div>
+    <div class="s" id="a-team">—</div>
+  </div>
+  <div class="act" style="--ac:#9B98A8;--ab:rgba(255,255,255,.04);" onclick="location.href='orders.html'">
+    <div class="t">برگشتی از پخش</div>
+    <div class="v num" id="a-returned">—</div>
+    <div class="s">نیازمند بررسی مجدد</div>
+  </div>
+</div>
+
+<div class="sec-lbl">عملکرد در برابر هدف</div>
+<div class="prog-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">
+    <span style="font-size:13px;color:var(--muted);">فروش این ماه</span>
+    <span style="font-size:13px;color:var(--text);"><b class="num" id="t-achieved" style="font-size:19px;">—</b> <span id="t-of"></span></span>
+  </div>
+  <div class="bar"><span id="t-bar" style="width:0%"></span></div>
+  <div style="font-size:11px;color:var(--muted);" id="t-note">—</div>
+  <div class="mini">
+    <div><div class="l">فروش امروز</div><div class="n num" id="k-today">—</div></div>
+    <div><div class="l">بازدید امروز</div><div class="n num" id="k-visits">—</div></div>
+    <div><div class="l">نرخ تبدیل ماه</div><div class="n num" id="k-conv">—</div></div>
+    <div><div class="l">پوشش منطقه</div><div class="n num" id="k-cov">—</div><div class="l num" id="k-cov-s"></div></div>
+  </div>
+</div>
+
+<div class="sec-lbl">روند و ترکیب</div>
+<div class="ch-grid">
+  <div class="card2">
+    <div class="hd">
+      <div class="t">روند فروش</div>
+      <div class="tabs">
+        <button id="tb-week" class="on" onclick="setTrend('week')">هفته</button>
+        <button id="tb-months" onclick="setTrend('months')">۱۲ ماه</button>
+      </div>
+    </div>
+    <div style="height:200px;"><canvas id="ch-trend"></canvas></div>
+  </div>
+  <div class="card2">
+    <div class="hd"><div class="t">سهم ویزیتورها</div></div>
+    <div style="height:200px;"><canvas id="ch-share"></canvas></div>
+  </div>
+</div>
+
+<div class="sec-lbl">تیم فروش</div>
+<div class="card2" style="margin-bottom:20px;">
+  <div class="hd"><div class="t">رتبه‌بندی این ماه</div><a href="analytics.html" style="font-size:11.5px;color:var(--muted);">تحلیل کامل ←</a></div>
+  <div id="rank"><div class="spinner"></div></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<div class="modal-bg" id="modal-target">
+<div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+        <div class="modal-title">هدف فروش ماه</div>
+        <button class="modal-close" onclick="closeModal('modal-target')">✕</button>
+    </div>
+    <label style="font-size:12px;color:var(--muted);">مبلغ هدف (تومان)</label>
+    <input type="number" id="tg-amount" class="form-input num" style="direction:ltr;text-align:right;">
+    <button class="btn btn-primary" id="tg-btn" style="width:100%;justify-content:center;margin-top:14px;" onclick="saveTarget()">ذخیره هدف</button>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد فروش', currentComp?.name||'');
+
+const EN = n => Number(n||0).toLocaleString('en-US');
+const M  = n => { n=Number(n||0); if(n>=1e9) return (n/1e9).toFixed(1)+'B'; if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=1e3) return (n/1e3).toFixed(0)+'K'; return EN(n); };
+let DATA=null, chTrend=null, chShare=null, trendMode='week';
+
+async function load(){
+  const d = await api('/analytics/sales-dashboard');
+  if(!d?.success){ showToast('خطا در دریافت آمار','error'); return; }
+  DATA=d;
+  const a=d.actions||{}, t=d.target||{}, k=d.today||{};
+  document.getElementById('a-pending').textContent  = EN(a.pending_approval);
+  document.getElementById('a-idle').textContent     = EN(a.visitors_idle);
+  document.getElementById('a-team').textContent     = 'از ' + EN(a.team_size) + ' ویزیتور تیم';
+  document.getElementById('a-returned').textContent = EN(a.returned);
+
+  const ach=Number(t.achieved||0), tgt=Number(t.amount||0);
+  document.getElementById('t-achieved').textContent = M(ach);
+  document.getElementById('t-of').textContent = tgt>0 ? ('از ' + M(tgt) + ' تومان') : 'تومان';
+  const pct = tgt>0 ? Math.min(100, Math.round(ach*100/tgt)) : 0;
+  document.getElementById('t-bar').style.width = pct+'%';
+  document.getElementById('t-note').textContent = tgt>0
+    ? (EN(pct) + '% هدف — ' + EN(t.days_left) + ' روز باقی‌مانده')
+    : ('هدفی تعیین نشده — ' + EN(t.days_left) + ' روز تا پایان ماه');
+
+  document.getElementById('k-today').textContent  = M(k.sales);
+  document.getElementById('k-visits').textContent = EN(k.visits);
+  document.getElementById('k-conv').textContent   = EN(k.conversion)+'%';
+  document.getElementById('k-cov').textContent    = EN(k.coverage)+'%';
+  document.getElementById('k-cov-s').textContent  = EN(k.stores_seen)+' / '+EN(k.stores_total);
+
+  renderTrend(); renderShare(); renderRank(d.ranking||[]);
+}
+
+function axisOpts(){
+  const c=getComputedStyle(document.body).getPropertyValue('--muted')||'#888';
+  return {responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:c,font:{size:11},boxWidth:12}}},
+    scales:{x:{ticks:{color:c,font:{size:10}},grid:{display:false}},
+            y:{ticks:{color:c,font:{size:10},callback:v=>M(v)},grid:{color:'rgba(255,255,255,.06)'}}}};
+}
+function setTrend(m){
+  trendMode=m;
+  document.getElementById('tb-week').classList.toggle('on',m==='week');
+  document.getElementById('tb-months').classList.toggle('on',m==='months');
+  renderTrend();
+}
+function renderTrend(){
+  if(!DATA) return;
+  const tr=DATA.trend||{}, ctx=document.getElementById('ch-trend').getContext('2d');
+  if(chTrend) chTrend.destroy();
+  let cfg;
+  if(trendMode==='week'){
+    const w=tr.week||{labels:[],current:[],previous:[]};
+    cfg={type:'line',data:{labels:w.labels,datasets:[
+      {label:'این هفته',data:w.current,borderColor:'#10B981',backgroundColor:'rgba(16,185,129,.13)',fill:true,tension:.35,pointRadius:3},
+      {label:'هفته قبل',data:w.previous,borderColor:'#6B7280',borderDash:[4,4],tension:.35,pointRadius:0}]},options:axisOpts()};
+  } else {
+    const m=tr.months||{labels:[],values:[]};
+    cfg={type:'bar',data:{labels:m.labels,datasets:[{label:'فروش ماهانه',data:m.values,backgroundColor:'#10B981',borderRadius:5}]},options:axisOpts()};
+  }
+  chTrend=new Chart(ctx,cfg);
+}
+function renderShare(){
+  const r=(DATA.ranking||[]).slice(0,5);
+  const ctx=document.getElementById('ch-share').getContext('2d');
+  if(chShare) chShare.destroy();
+  const c=getComputedStyle(document.body).getPropertyValue('--muted')||'#888';
+  chShare=new Chart(ctx,{type:'doughnut',
+    data:{labels:r.map(x=>x.full_name||'—'),datasets:[{data:r.map(x=>Number(x.amount||0)),
+      backgroundColor:['#10B981','#3B82F6','#10B981','#A855F7','#EF4444'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{position:'bottom',labels:{color:c,font:{size:11},boxWidth:10,padding:8}}}}});
+}
+function renderRank(list){
+  const box=document.getElementById('rank');
+  if(!list.length){ box.innerHTML='<div style="text-align:center;color:var(--muted);font-size:12px;padding:16px;">سفارشی در این ماه ثبت نشده</div>'; return; }
+  const max=Math.max(...list.map(x=>Number(x.amount||0)),1);
+  box.innerHTML=list.map((x,i)=>`<div class="rk">
+      <span class="no num">${i+1}</span>
+      <span class="nm">${x.full_name||'—'}</span>
+      <span class="bb"><span style="width:${Math.round(Number(x.amount||0)*100/max)}%"></span></span>
+      <span class="am">${M(x.amount)} / ${EN(x.orders)}</span>
+    </div>`).join('');
+}
+
+function openTarget(){
+  document.getElementById('tg-amount').value = DATA?.target?.amount || '';
+  openModal('modal-target');
+}
+async function saveTarget(){
+  const amount=parseInt(document.getElementById('tg-amount').value)||0;
+  const btn=document.getElementById('tg-btn'); btn.disabled=true;
+  const d=await api('/analytics/sales-target','POST',{amount}); btn.disabled=false;
+  if(d?.success){ showToast('هدف ذخیره شد'); closeModal('modal-target'); load(); }
+  else showToast(d?.error||'خطا','error');
+}
+
+load();
+</script>
+</body>
+</html>

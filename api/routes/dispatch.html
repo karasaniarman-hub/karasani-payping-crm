@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت پخش — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1782577387">
+<style>
+  .disp-board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start;}
+  @media(max-width:1100px){.disp-board{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:640px){.disp-board{grid-template-columns:1fr;}}
+  .disp-col{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px;min-height:120px;}
+  .disp-col-hd{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 10px;font-size:12.5px;font-weight:800;color:var(--text);border-bottom:2px solid var(--col-c);margin-bottom:10px;}
+  .disp-col-hd .cnt{background:var(--col-c);color:#fff;border-radius:20px;padding:1px 9px;font-size:11px;}
+  .disp-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:9px;}
+  .disp-card .no{font-size:12px;font-weight:800;color:var(--text);direction:ltr;text-align:right;}
+  .disp-card .store{font-size:12.5px;font-weight:700;color:var(--text);margin-top:4px;}
+  .disp-card .addr{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.6;}
+  .disp-card .meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);}
+  .disp-card .tag{display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:7px;margin-top:6px;}
+  .disp-btn{width:100%;margin-top:9px;border:none;border-radius:8px;padding:8px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:#fff;background:var(--col-c);}
+  .disp-btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+  .disp-empty{text-align:center;color:var(--muted);font-size:11px;padding:20px 0;}
+  .modal-bg2{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;}
+  .modal-bg2.open{display:flex;}
+  .modal2{background:var(--card);border:1px solid var(--border);border-radius:16px;max-width:440px;width:100%;padding:20px;max-height:90vh;overflow:auto;}
+  .chip{display:inline-block;border:1px solid var(--border);background:var(--card2);border-radius:20px;padding:5px 12px;font-size:11px;cursor:pointer;margin:0 0 6px 6px;color:var(--text);}
+  .chip:hover{border-color:var(--green);color:var(--green);}
+  .m-opt{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;}
+  .m-opt.sel{border-color:var(--green);background:rgba(16,185,129,.06);}
+</style>
+</head>
+<body>
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+  <div>
+    <div class="page-title">🚚 مدیریت پخش</div>
+    <div class="page-sub">تحویل از انبار · بسته‌بندی · ارسال</div>
+  </div>
+  <button class="btn btn-ghost" onclick="openMethods()">⚙️ روش‌های ارسال</button>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px;">
+  <div class="kpi" style="--c:#F5820A"><div class="kpi-icon">📥</div><div class="kpi-val" id="k-pending">۰</div><div class="kpi-label">در انتظار تحویل</div></div>
+  <div class="kpi" style="--c:#3B82F6"><div class="kpi-icon">📦</div><div class="kpi-val" id="k-received">۰</div><div class="kpi-label">در انتظار بسته‌بندی</div></div>
+  <div class="kpi" style="--c:#A855F7"><div class="kpi-icon">✅</div><div class="kpi-val" id="k-packed">۰</div><div class="kpi-label">آماده ارسال</div></div>
+  <div class="kpi" style="--c:#22C55E"><div class="kpi-icon">🚚</div><div class="kpi-val" id="k-dispatched">۰</div><div class="kpi-label">ارسال‌شده امروز</div></div>
+</div>
+
+<div class="disp-board" id="board">
+  <div class="disp-empty" style="grid-column:1/-1;">در حال بارگذاری...</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- مودال بسته‌بندی -->
+<div class="modal-bg2" id="m-pack">
+  <div class="modal2">
+    <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px;">بسته‌بندی سفارش</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px;" id="pack-order"></div>
+    <label class="form-label" style="font-size:12px;">نوع بسته‌بندی</label>
+    <input type="text" id="pack-type" class="form-input" placeholder="مثلاً کارتن بزرگ">
+    <div style="margin:8px 0 4px;">
+      <span class="chip" onclick="setPack('کارتن')">کارتن</span>
+      <span class="chip" onclick="setPack('نایلون')">نایلون</span>
+      <span class="chip" onclick="setPack('جعبه')">جعبه</span>
+      <span class="chip" onclick="setPack('پالت')">پالت</span>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeM('m-pack')">انصراف</button>
+      <button class="btn btn-primary" style="flex:2;justify-content:center;" id="pack-btn" onclick="doPack()">ثبت بسته‌بندی</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال ارسال -->
+<div class="modal-bg2" id="m-ship">
+  <div class="modal2">
+    <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px;">ارسال سفارش</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px;" id="ship-order"></div>
+    <label class="form-label" style="font-size:12px;">نحوه ارسال</label>
+    <div id="ship-methods" style="margin-bottom:10px;"></div>
+    <div id="ship-driver-wrap" style="display:none;margin-bottom:10px;">
+      <label class="form-label" style="font-size:12px;">راننده</label>
+      <select id="ship-driver" class="form-input"></select>
+    </div>
+    <div id="ship-ext-wrap" style="display:none;">
+      <label class="form-label" style="font-size:12px;">کد رهگیری (اختیاری)</label>
+      <input type="text" id="ship-ref" class="form-input" style="direction:ltr;text-align:right;margin-bottom:8px;">
+      <label class="form-label" style="font-size:12px;">هزینه ارسال (تومان، اختیاری)</label>
+      <input type="number" id="ship-cost" class="form-input" style="direction:ltr;text-align:right;">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeM('m-ship')">انصراف</button>
+      <button class="btn btn-primary" style="flex:2;justify-content:center;" id="ship-btn" onclick="doShip()">ثبت ارسال</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال مدیریت روش‌ها -->
+<div class="modal-bg2" id="m-methods">
+  <div class="modal2">
+    <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:14px;">روش‌های ارسال</div>
+    <div id="methods-list" style="margin-bottom:14px;"></div>
+    <div style="display:flex;gap:8px;border-top:1px solid var(--border);padding-top:14px;">
+      <input type="text" id="new-method" class="form-input" placeholder="نام روش جدید" style="flex:1;">
+      <button class="btn btn-primary" onclick="addMethod()">افزودن</button>
+    </div>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:12px;" onclick="closeM('m-methods')">بستن</button>
+  </div>
+</div>
+
+<script src="assets/app.js?v=1782577387"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('dispatch');
+document.getElementById('topbar').innerHTML  = renderTopbar('مدیریت پخش', currentComp?.name||'');
+
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fn(n){ return Number(n||0).toLocaleString('en-US'); }
+function closeM(id){ document.getElementById(id).classList.remove('open'); }
+
+const COLS = [
+  {key:'pending',    label:'در انتظار تحویل از انبار', c:'#F5820A', action:'receive', btn:'تحویل از انبار'},
+  {key:'received',   label:'در انتظار بسته‌بندی',      c:'#3B82F6', action:'pack',    btn:'بسته‌بندی'},
+  {key:'packed',     label:'آماده ارسال',             c:'#A855F7', action:'ship',    btn:'ارسال'},
+  {key:'dispatched', label:'ارسال‌شده',               c:'#22C55E', action:null,      btn:null},
+];
+let METHODS = [], DRIVERS = [];
+
+async function loadBoard(){
+  const data = await api('/dispatch/board');
+  if(!data || !data.success){ document.getElementById('board').innerHTML='<div class="disp-empty" style="grid-column:1/-1;">خطا در بارگذاری</div>'; return; }
+  const b = data.board, c = data.counts;
+  document.getElementById('k-pending').textContent    = fn(c.pending);
+  document.getElementById('k-received').textContent   = fn(c.received);
+  document.getElementById('k-packed').textContent     = fn(c.packed);
+  document.getElementById('k-dispatched').textContent = fn(data.dispatched_today);
+
+  document.getElementById('board').innerHTML = COLS.map(col=>{
+    const items = b[col.key] || [];
+    const cards = items.length ? items.map(o=>card(o,col)).join('') : '<div class="disp-empty">—</div>';
+    return `<div class="disp-col" style="--col-c:${col.c}">
+      <div class="disp-col-hd"><span>${col.label}</span><span class="cnt">${fn(items.length)}</span></div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+function card(o, col){
+  let extra = '';
+  if(col.key==='dispatched'){
+    extra = `<div class="tag" style="color:${col.c};background:rgba(34,197,94,.12);">${esc(o.method_name||'ارسال شد')}${o.driver_name?' · '+esc(o.driver_name):''}</div>`
+          + (o.shipping_ref?`<div class="addr">کد رهگیری: ${esc(o.shipping_ref)}</div>`:'');
+  } else if(col.key==='packed' && o.packaging){
+    extra = `<div class="tag" style="color:#A855F7;background:rgba(168,85,247,.12);">بسته‌بندی: ${esc(o.packaging)}</div>`;
+  }
+  const btn = col.action
+    ? `<button class="disp-btn" onclick='doAction(${o.id},"${col.action}",${JSON.stringify(esc(o.order_no))})'>${col.btn}</button>`
+    : `<button class="disp-btn ghost" onclick="doRevert(${o.id})">بازگشت</button>`;
+  return `<div class="disp-card">
+    <div class="no">${esc(o.order_no)}</div>
+    <div class="store">${esc(o.store_name)}</div>
+    <div class="addr">${esc(o.city||'')} ${o.store_address?'· '+esc(o.store_address):''}</div>
+    ${extra}
+    <div class="meta"><span>${fn(o.items_count)} قلم · ${fn(o.units_count)} عدد</span><span>${fn(o.final_amount)} ت</span></div>
+    ${btn}
+  </div>`;
+}
+
+// اکشن‌ها
+function doAction(oid, action, orderNo){
+  if(action==='receive'){ postAction(oid,'receive',{}); return; }
+  if(action==='pack'){ openPack(oid, orderNo); return; }
+  if(action==='ship'){ openShip(oid, orderNo); return; }
+}
+async function postAction(oid, action, body){
+  const data = await api('/dispatch/order/'+oid+'/'+action, 'POST', body);
+  if(data && data.success){ showToast(data.message||'انجام شد'); loadBoard(); return true; }
+  showToast((data&&data.error)||'خطا','error'); return false;
+}
+async function doRevert(oid){ postAction(oid,'revert',{}); }
+
+// بسته‌بندی
+let packOid=null;
+function openPack(oid, orderNo){ packOid=oid; document.getElementById('pack-order').textContent='سفارش '+orderNo; document.getElementById('pack-type').value=''; document.getElementById('m-pack').classList.add('open'); }
+function setPack(v){ document.getElementById('pack-type').value=v; }
+async function doPack(){
+  const packaging=document.getElementById('pack-type').value.trim();
+  const btn=document.getElementById('pack-btn'); btn.disabled=true;
+  const ok=await postAction(packOid,'pack',{packaging}); btn.disabled=false;
+  if(ok) closeM('m-pack');
+}
+
+// ارسال
+let shipOid=null, shipMethodId=null;
+function openShip(oid, orderNo){
+  shipOid=oid; shipMethodId=null;
+  document.getElementById('ship-order').textContent='سفارش '+orderNo;
+  document.getElementById('ship-ref').value=''; document.getElementById('ship-cost').value='';
+  document.getElementById('ship-driver-wrap').style.display='none';
+  document.getElementById('ship-ext-wrap').style.display='none';
+  const active=METHODS.filter(m=>m.active==1);
+  document.getElementById('ship-methods').innerHTML = active.map(m=>
+    `<div class="m-opt" id="mo-${m.id}" onclick="selMethod(${m.id},'${m.kind}')">
+      <span style="font-size:16px;">${m.kind==='driver'?'🚗':'📮'}</span>
+      <span style="font-size:12.5px;font-weight:700;color:var(--text);">${esc(m.name)}</span>
+    </div>`).join('') || '<div class="disp-empty">روشی تعریف نشده</div>';
+  document.getElementById('ship-driver').innerHTML = '<option value="">انتخاب راننده...</option>' +
+    DRIVERS.map(d=>`<option value="${d.id}">${esc(d.full_name)}${d.phone?' — '+esc(d.phone):''}</option>`).join('');
+  document.getElementById('m-ship').classList.add('open');
+}
+function selMethod(id, kind){
+  shipMethodId=id;
+  document.querySelectorAll('#ship-methods .m-opt').forEach(e=>e.classList.remove('sel'));
+  document.getElementById('mo-'+id).classList.add('sel');
+  document.getElementById('ship-driver-wrap').style.display = kind==='driver'?'block':'none';
+  document.getElementById('ship-ext-wrap').style.display    = kind==='driver'?'none':'block';
+}
+async function doShip(){
+  if(!shipMethodId){ showToast('نحوه ارسال را انتخاب کنید','error'); return; }
+  const body={ shipping_method_id:shipMethodId,
+    driver_id:parseInt(document.getElementById('ship-driver').value)||0,
+    shipping_ref:document.getElementById('ship-ref').value.trim(),
+    shipping_cost:parseInt(document.getElementById('ship-cost').value)||0 };
+  const btn=document.getElementById('ship-btn'); btn.disabled=true;
+  const ok=await postAction(shipOid,'ship',body); btn.disabled=false;
+  if(ok) closeM('m-ship');
+}
+
+// روش‌های ارسال
+async function loadMethods(){ const d=await api('/dispatch/methods'); METHODS=(d&&d.methods)||[]; }
+async function loadDrivers(){ const d=await api('/dispatch/drivers'); DRIVERS=(d&&d.drivers)||[]; }
+function openMethods(){ renderMethods(); document.getElementById('m-methods').classList.add('open'); }
+function renderMethods(){
+  document.getElementById('methods-list').innerHTML = METHODS.map(m=>
+    `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:12.5px;color:var(--text);">${m.kind==='driver'?'🚗 ':''}${esc(m.name)}</span>
+      <button class="chip" style="margin:0;" onclick="toggleMethod(${m.id},${m.active==1?0:1})">${m.active==1?'فعال':'غیرفعال'}</button>
+    </div>`).join('');
+}
+async function addMethod(){
+  const name=document.getElementById('new-method').value.trim();
+  if(!name){ showToast('نام روش را وارد کنید','error'); return; }
+  const d=await api('/dispatch/methods','POST',{name, kind:'external'});
+  if(d&&d.success){ document.getElementById('new-method').value=''; await loadMethods(); renderMethods(); showToast('اضافه شد'); }
+  else showToast((d&&d.error)||'خطا','error');
+}
+async function toggleMethod(id, active){
+  const d=await api('/dispatch/methods/'+id,'PUT',{active});
+  if(d&&d.success){ await loadMethods(); renderMethods(); } else showToast((d&&d.error)||'خطا','error');
+}
+
+(async function(){ await loadMethods(); await loadDrivers(); loadBoard(); })();
+</script>
+</body>
+</html>

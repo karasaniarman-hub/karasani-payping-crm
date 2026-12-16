@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پیش‌فاکتور — کاراسانی CRM</title>
+<style>
+/* quote-page-v1 */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9edf2;font-family:'iransans','IRANSansWeb','Vazirmatn',Tahoma,sans-serif;
+  font-size:13px;line-height:1.9;color:#1a1a1a;padding:24px 14px;direction:rtl}
+.toolbar{max-width:820px;margin:0 auto 16px;display:flex;gap:10px;justify-content:flex-end}
+.tb{border:0;border-radius:9px;padding:11px 20px;font-family:inherit;font-size:13px;
+  font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+.tb-print{background:linear-gradient(95deg,#059DFF 15%,#6549D5 45%,#E33FA1 75%,#FB5343 100%);color:#fff}
+.tb-back{background:#fff;color:#334155;border:1px solid #cbd5e1}
+.page{max-width:820px;margin:0 auto;background:#fff;border-radius:14px;
+  box-shadow:0 4px 24px rgba(0,0,0,.10);overflow:hidden}
+/* هدر */
+.q-header{padding:26px 30px 20px;border-bottom:2px solid #f0f0f0;display:flex;
+  justify-content:space-between;align-items:flex-start;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;
+  justify-content:center;background:linear-gradient(135deg,#059DFF,#6549D5);flex-shrink:0}
+.brand-mark img{width:34px;height:34px;object-fit:contain}
+.brand .name{font-size:17px;font-weight:800;color:#0f172a}
+.brand .sub{font-size:11px;color:#64748b;margin-top:2px}
+.q-meta{text-align:left;font-size:11.5px;color:#475569;line-height:2.1}
+.q-meta .no{font-size:14px;font-weight:800;color:#0f172a}
+.q-badge{display:inline-block;background:#eff6ff;color:#1d4ed8;font-size:10.5px;font-weight:700;
+  padding:3px 11px;border-radius:20px;margin-top:5px}
+/* عنوان */
+.q-title{padding:16px 30px 0}
+.q-title h1{font-size:17px;font-weight:800;color:#0f172a}
+.q-title p{font-size:11.5px;color:#64748b;margin-top:3px}
+/* اطلاعات */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 30px}
+.info-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:13px 15px}
+.info-box .label{font-size:10.5px;color:#64748b;font-weight:700;margin-bottom:7px}
+.info-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:12px}
+.info-row .k{color:#64748b}
+.info-row .v{font-weight:700;color:#0f172a}
+/* جدول */
+.items-wrap{padding:6px 30px 0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:#0f172a;color:#fff;padding:9px 10px;text-align:right;font-weight:700;font-size:11.5px}
+thead th:first-child{border-radius:0 8px 0 0}
+thead th:last-child{border-radius:8px 0 0 0}
+tbody td{border-bottom:1px solid #eef2f6;padding:10px;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.item-name{font-weight:700;color:#0f172a}
+.item-note{font-size:10.5px;color:#64748b;margin-top:2px}
+.tc{text-align:center}.tl{text-align:left}
+.mono{font-family:'DejaVu Sans Mono',monospace;direction:ltr;display:inline-block}
+.free{color:#059669;font-weight:700}
+/* جمع */
+.totals{display:flex;justify-content:flex-start;padding:16px 30px 0}
+.totals-box{width:340px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:14px 16px}
+.total-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12.5px}
+.total-row .lbl{color:#475569}
+.total-row .val{font-weight:700;color:#0f172a}
+.total-row.grand{border-top:2px solid #cbd5e1;margin-top:8px;padding-top:10px}
+.total-row.grand .lbl{font-size:13.5px;font-weight:800;color:#0f172a}
+.total-row.grand .val{font-size:16px;font-weight:800;color:#1d4ed8}
+/* یادداشت */
+.notes{padding:18px 30px 0}
+.note-box{background:#fffbeb;border-right:3px solid #f59e0b;border-radius:8px;padding:11px 14px;font-size:11px;color:#78350f;line-height:2}
+.terms{padding:14px 30px 0;font-size:11px;color:#475569;line-height:2}
+.terms b{color:#0f172a}
+.terms ul{padding-right:18px;margin-top:5px}
+/* امضا و فوتر */
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px 30px 10px}
+.sign-box{border:1px dashed #cbd5e1;border-radius:10px;height:82px;padding:9px 13px;
+  font-size:11px;color:#64748b}
+.q-foot{margin-top:14px;padding:14px 30px 22px;border-top:1px solid #eef2f6;
+  display:flex;justify-content:space-between;gap:14px;font-size:10.5px;color:#64748b}
+@media print{
+  body{background:#fff;padding:0}
+  .page{max-width:100%;box-shadow:none;border-radius:0}
+  .no-print{display:none!important}
+  @page{size:A4;margin:12mm}
+  tbody tr,.info-box,.totals-box,.sign-box{page-break-inside:avoid}
+}
+@media(max-width:640px){
+  .info-grid,.sign{grid-template-columns:1fr}
+  .totals-box{width:100%}
+  .q-header{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <button class="tb tb-print" onclick="window.print()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+    دریافت PDF / چاپ
+  </button>
+  <a class="tb tb-back" href="/calculator.html">بازگشت به محاسبه‌گر</a>
+</div>
+
+<div class="page" id="page">
+  <div class="q-header">
+    <div class="brand">
+      <span class="brand-mark"><img src="/assets/img/logo-mark-light.png" alt="کاراسانی"></span>
+      <div>
+        <div class="name">کاراسانی CRM</div>
+        <div class="sub">سامانهٔ ابری مدیریت هوشمند پخش مویرگی</div>
+      </div>
+    </div>
+    <div class="q-meta">
+      <div class="no">پیش‌فاکتور شمارهٔ <span id="q-no">—</span></div>
+      <div>تاریخ صدور: <span id="q-date">—</span></div>
+      <div>اعتبار تا: <span id="q-valid">—</span></div>
+      <div class="q-badge">سند غیررسمی — جهت برآورد</div>
+    </div>
+  </div>
+
+  <div class="q-title">
+    <h1>پیش‌فاکتور خدمات نرم‌افزاری</h1>
+    <p>این سند بر اساس اطلاعات واردشده در محاسبه‌گر قیمت تهیه شده و صرفاً جنبهٔ برآورد دارد.</p>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-box">
+      <div class="label">مشخصات ارائه‌دهنده</div>
+      <div class="info-row"><span class="k">شرکت</span><span class="v">آینده‌نگاران کاراسانی</span></div>
+      <div class="info-row"><span class="k">وب‌سایت</span><span class="v mono">karasanicrm.ir</span></div>
+      <div class="info-row"><span class="k">تلفن</span><span class="v mono">021-31008694</span></div>
+      <div class="info-row"><span class="k">رایانامه</span><span class="v mono">info@karasanicrm.ir</span></div>
+    </div>
+    <div class="info-box">
+      <div class="label">مشخصات درخواست</div>
+      <div class="info-row"><span class="k">نوع کسب‌وکار</span><span class="v" id="q-biz">—</span></div>
+      <div class="info-row"><span class="k">تعداد ویزیتور</span><span class="v" id="q-vis">—</span></div>
+      <div class="info-row"><span class="k">تعداد محصول</span><span class="v" id="q-prod">—</span></div>
+      <div class="info-row"><span class="k">تعداد انبار</span><span class="v" id="q-wh">—</span></div>
+    </div>
+  </div>
+
+  <div class="items-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:38px">#</th>
+          <th>شرح خدمات</th>
+          <th class="tc" style="width:88px">دسته</th>
+          <th class="tl" style="width:135px">مبلغ (تومان)</th>
+        </tr>
+      </thead>
+      <tbody id="q-items"></tbody>
+    </table>
+  </div>
+
+  <div class="totals">
+    <div class="totals-box">
+      <div class="total-row"><span class="lbl">جمع هزینهٔ فعال‌سازی</span><span class="val mono" id="t-act">—</span></div>
+      <div class="total-row" id="row-monthly" style="display:none"><span class="lbl">اشتراک ماهانه</span><span class="val mono" id="t-mon">—</span></div>
+      <div class="total-row"><span class="lbl">تمدید پشتیبانی سالانه (<span id="t-pct">—</span>٪)</span><span class="val mono" id="t-sup">—</span></div>
+      <div class="total-row grand"><span class="lbl">مبلغ قابل پرداخت</span><span class="val mono" id="t-grand">—</span></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-box" id="q-note">
+      مبالغ به تومان و بدون احتساب مالیات بر ارزش افزوده است. هزینهٔ پیامک بر اساس مصرف واقعی محاسبه و جداگانه دریافت می‌شود.
+    </div>
+  </div>
+
+  <div class="terms">
+    <b>شرایط و توضیحات</b>
+    <ul>
+      <li>هزینهٔ فعال‌سازی یک‌بار پرداخت می‌شود و شامل راه‌اندازی سامانه، ظرفیت‌ها و ماژول‌های انتخابی است.</li>
+      <li>زیرساخت، سرور، نگهداری و به‌روزرسانی‌ها بر عهدهٔ ارائه‌دهنده است و هزینهٔ جداگانه‌ای ندارد.</li>
+      <li>تمدید پشتیبانی سالانه درصدی از قیمت روز بسته‌هاست و شامل رفع اشکال، پشتیبانی فنی و دریافت نسخه‌های جدید می‌شود.</li>
+      <li>امکان افزایش ظرفیت یا افزودن ماژول در هر زمان از پنل مدیرکل وجود دارد.</li>
+      <li>این پیش‌فاکتور صرفاً جهت برآورد است و سند رسمی مالی محسوب نمی‌شود.</li>
+    </ul>
+  </div>
+
+  <div class="sign">
+    <div class="sign-box">مهر و امضای ارائه‌دهنده</div>
+    <div class="sign-box">مهر و امضای متقاضی</div>
+  </div>
+
+  <div class="q-foot">
+    <span>کاراسانی CRM — سامانهٔ ابری مدیریت پخش مویرگی</span>
+    <span class="mono">karasanicrm.ir</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var FA = function(n){ return String(n).replace(/[0-9]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'[d]; }); };
+  var money = function(n){ return n === 0 ? 'رایگان' : FA(Number(n||0).toLocaleString('en-US')); };
+
+  // تاریخ شمسی
+  function toJalali(gy, gm, gd){
+    var g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334], jy;
+    if (gy <= 1600) { jy = 0; gy -= 621; } else { jy = 979; gy -= 1600; }
+    var gy2 = (gm > 2) ? (gy + 1) : gy;
+    var days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100)
+             + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+    jy += 33*Math.floor(days/12053); days %= 12053;
+    jy += 4*Math.floor(days/1461); days %= 1461;
+    jy += Math.floor((days-1)/365);
+    if (days > 365) days = (days-1)%365;
+    var jm = (days < 186) ? 1+Math.floor(days/31) : 7+Math.floor((days-186)/30);
+    var jd = 1 + ((days < 186) ? (days%31) : ((days-186)%30));
+    return [jy, jm, jd];
+  }
+  var MON = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  function faDate(d){
+    var j = toJalali(d.getFullYear(), d.getMonth()+1, d.getDate());
+    return FA(j[2]) + ' ' + MON[j[1]-1] + ' ' + FA(j[0]);
+  }
+
+  var BIZ = {distribution:'شرکت پخش', producer:'تولیدکننده', producer_dist:'تولید و پخش',
+             wholesale:'عمده‌فروش', importer:'واردکننده', retail:'فروشگاه زنجیره‌ای', other:'سایر'};
+  var GROUP = {plan:'پلن پایه', module:'ماژول', capacity:'ظرفیت'};
+
+  var raw = null;
+  try { raw = JSON.parse(sessionStorage.getItem('kcrm_quote') || 'null'); } catch(e){}
+
+  if (!raw || !raw.calc) {
+    document.getElementById('page').innerHTML =
+      '<div style="padding:60px 30px;text-align:center;color:#64748b">'
+      + '<div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:8px">اطلاعاتی برای صدور پیش‌فاکتور یافت نشد</div>'
+      + '<div style="font-size:12.5px">لطفاً ابتدا در محاسبه‌گر قیمت، مشخصات کسب‌وکار خود را وارد کنید.</div>'
+      + '<div style="margin-top:18px"><a href="/calculator.html" style="background:#1d4ed8;color:#fff;'
+      + 'padding:11px 22px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700">رفتن به محاسبه‌گر</a></div></div>';
+    return;
+  }
+
+  var c = raw.calc, req = raw.req || {};
+  var now = new Date();
+  var valid = new Date(now.getTime() + 7*86400000);
+
+  document.getElementById('q-no').textContent   = FA(raw.no || (now.getTime() + '').slice(-8));
+  document.getElementById('q-date').textContent = faDate(now);
+  document.getElementById('q-valid').textContent= faDate(valid);
+  document.getElementById('q-biz').textContent  = BIZ[req.business_type] || '—';
+
+  var cap = c.capacity || {};
+  var gv = function(k){ return cap[k] ? FA(cap[k].provided) : '—'; };
+  document.getElementById('q-vis').textContent  = gv('visitor') + ' نفر';
+  document.getElementById('q-prod').textContent = gv('product') + ' قلم';
+  document.getElementById('q-wh').textContent   = gv('warehouse');
+
+  var rows = '', i = 1;
+  (c.breakdown || []).forEach(function(b){
+    var amount = b.activation > 0 ? money(b.activation) : '<span class="free">رایگان</span>';
+    rows += '<tr><td class="tc">' + FA(i++) + '</td>'
+         +  '<td><div class="item-name">' + b.title + '</div>'
+         +  (b.note ? '<div class="item-note">' + b.note + '</div>' : '') + '</td>'
+         +  '<td class="tc" style="color:#64748b;font-size:11px">' + (GROUP[b.group] || '—') + '</td>'
+         +  '<td class="tl mono">' + amount + '</td></tr>';
+  });
+  document.getElementById('q-items').innerHTML = rows ||
+    '<tr><td colspan="4" class="tc" style="color:#64748b;padding:22px">موردی ثبت نشده است</td></tr>';
+
+  document.getElementById('t-act').textContent = money(c.activation_fee);
+  if (c.has_monthly) {
+    document.getElementById('row-monthly').style.display = 'flex';
+    document.getElementById('t-mon').textContent = money(c.monthly_price);
+  }
+  var sup = c.support || {};
+  document.getElementById('t-pct').textContent = FA(sup.percent || 0);
+  document.getElementById('t-sup').textContent = money(sup.amount || 0);
+  document.getElementById('t-grand').textContent = money(c.activation_fee);
+
+  if (c.sms && c.sms.unit_price) {
+    document.getElementById('q-note').textContent =
+      'مبالغ به تومان و بدون احتساب مالیات بر ارزش افزوده است. هزینهٔ پیامک بر اساس مصرف واقعی محاسبه می‌شود (هر پیامک '
+      + money(c.sms.unit_price) + ' تومان).';
+  }
+  document.title = 'پیش‌فاکتور ' + FA(raw.no || '') + ' — کاراسانی CRM';
+})();
+</script>
+</body>
+</html>

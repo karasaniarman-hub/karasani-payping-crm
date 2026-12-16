@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محصولات — مدیریت فروش</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- cat-fix-v1 -->
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<style>
+/* discount-ui-v1 */
+.ds-bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;
+  background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.22);
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;}
+.ds-bar.on{display:flex;}
+.ds-count{font-size:12.5px;font-weight:700;color:var(--green);white-space:nowrap;}
+.ds-bar input[type=number]{width:74px;height:34px;text-align:center;border-radius:8px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  font-family:inherit;font-size:13px;direction:ltr;}
+.ds-date{width:132px;height:34px;border-radius:8px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-family:inherit;font-size:12px;
+  padding:0 10px;cursor:pointer;text-align:center;}
+.ds-sep{width:1px;height:26px;background:rgba(255,255,255,.1);}
+
+.pcard{position:relative;}
+.pcard.sel{outline:2px solid #10B981;outline-offset:-2px;}
+.ds-tick{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:8px;
+  background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.35);
+  display:none;align-items:center;justify-content:center;cursor:pointer;z-index:3;
+  backdrop-filter:blur(4px);}
+.pcard.pick .ds-tick{display:flex;}
+.pcard.sel .ds-tick{background:#10B981;border-color:#10B981;}
+.ds-tick svg{width:15px;height:15px;stroke:#fff;opacity:0;}
+.pcard.sel .ds-tick svg{opacity:1;}
+
+.ds-badge{position:absolute;top:8px;left:8px;z-index:3;background:#EF4444;color:#fff;
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;
+  box-shadow:0 2px 8px rgba(239,68,68,.4);direction:ltr;}
+.ds-badge.pending{background:var(--green);}
+.ds-old{text-decoration:line-through;color:var(--muted);font-size:11px;margin-left:6px;}
+.ds-new{color:#EF4444;font-weight:800;}
+</style>
+<link rel="stylesheet" href="/assets/lib/persian-datepicker.min.css">
+<script defer src="/assets/lib/jquery.min.js"></script>
+<script defer src="/assets/lib/persian-date.min.js"></script>
+<script defer src="/assets/lib/persian-datepicker.min.js"></script>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>مدیریت محصولات</div>
+        <div class="page-sub">کاتالوگ محصولات و قیمت‌گذاری</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        
+        <button class="btn btn-ghost" onclick="openBuyOrWarn()" id="buy-pack-btn" style="display:none;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>خرید بسته</button>
+        <button class="btn btn-ghost" onclick="dsMode(true)" id="ds-mode-btn" style="margin-left:8px;">تخفیف گروهی</button>
+        <button class="btn btn-primary" id="btn-add-product" onclick="checkAndAdd()">+ محصول جدید</button>
+    </div>
+</div>
+
+<!-- Limit bar -->
+<div class="card-sm" style="margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+            <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span style="font-size:13px;font-weight:700;color:var(--text);">ظرفیت محصولات</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:13px;color:#9B98A8;" id="limit-text">بارگذاری...</span>
+            <span class="badge badge-green" id="limit-badge">بارگذاری...</span>
+        </div>
+    </div>
+    <div class="progress" style="height:8px;">
+        <div class="progress-bar" id="limit-progress" style="width:0%;background:linear-gradient(90deg,#22C55E,#F5820A);"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="limit-sub">تا ۱۰ محصول رایگان</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs" style="margin-bottom:16px;">
+    <button class="tab active" id="tab-btn-products" onclick="showTab('products')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>محصولات</button>
+    <button class="tab" id="tab-btn-categories" onclick="showTab('categories')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> دسته‌بندی‌ها</button>
+</div>
+
+<!-- Products tab -->
+<div id="tab-products">
+<!-- discount-ui-v1 -->
+<div class="ds-bar" id="ds-bar">
+  <span class="ds-count" id="ds-count">۰ محصول</span>
+  <div class="ds-sep"></div>
+
+  <label style="font-size:12px;color:var(--muted);">درصد</label>
+  <input type="number" id="ds-pct" min="1" max="90" value="10">
+
+  <div class="ds-sep"></div>
+  <label style="font-size:12px;color:var(--muted);">از</label>
+  <input type="text" id="ds-from-sh" class="ds-date" readonly placeholder="از امروز">
+  <input type="hidden" id="ds-from">
+  <label style="font-size:12px;color:var(--muted);">تا</label>
+  <input type="text" id="ds-to-sh" class="ds-date" readonly placeholder="بدون پایان">
+  <input type="hidden" id="ds-to">
+  <button class="btn btn-ghost btn-sm" onclick="dsClearDates()" title="پاک کردن تاریخ‌ها">✕</button>
+
+  <div style="flex:1;"></div>
+  <button class="btn btn-primary btn-sm" id="ds-apply" onclick="dsApply()">اعمال تخفیف</button>
+  <button class="btn btn-ghost btn-sm" onclick="dsRemove()">حذف تخفیف</button>
+  <button class="btn btn-ghost btn-sm" onclick="dsMode(false)">بستن</button>
+</div>
+
+
+    <div class="card-sm" style="margin-bottom:14px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="text" id="search" class="form-input" placeholder="جستجوی نام یا کد..." style="flex:1;min-width:180px;" oninput="filterProducts()">
+            <!-- cat-filter-v1 — کشوی دستهٔ فرعی کنارش اضافه شده -->
+            <select id="filter-cat" class="form-input form-select" style="width:170px;" onchange="catChanged()">
+                <option value="">همه دسته‌ها</option>
+            </select>
+            <select id="filter-sub" class="form-input form-select" style="width:170px;display:none;" onchange="filterProducts()">
+                <option value="">همهٔ زیردسته‌ها</option>
+            </select>
+            <select id="filter-status" class="form-input form-select" style="width:140px;" onchange="filterProducts()">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="active">فعال</option>
+                <option value="inactive">غیرفعال</option>
+                <option value="archived">بایگانی‌شده</option>
+            </select>
+        </div>
+    </div>
+    <div id="products-container">
+        <div style="text-align:center;padding:60px;"><div class="spinner"></div></div>
+    </div>
+</div>
+
+<!-- Categories tab -->
+<div id="tab-categories" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> دسته‌بندی‌ها</div>
+        <button class="btn btn-primary btn-sm" id="btn-add-cat" onclick="openAddCat(&quot;main&quot;)">+ دسته جدید</button>
+    </div>
+    <div id="categories-container">
+        <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+    </div>
+    <!-- Guide -->
+    <div id="cat-guide" style="display:none;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.10);border-radius:14px;padding:20px;margin-top:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg> راهنمای دسته‌بندی</div>
+        <div style="font-size:13px;color:#9B98A8;line-height:2;">
+            • <strong style="color:var(--text);">دسته اصلی</strong> مثل: لبنیات، مواد غذایی، پوشاک، الکترونیک<br>
+            • <strong style="color:var(--text);">دسته فرعی</strong> مثل: زیر لبنیات → شیر، ماست، پنیر<br>
+            • هر شرکت می‌تواند دسته‌بندی کاملاً اختصاصی خود را بسازد<br>
+            • محصولات در اپ ویزیتور بر اساس دسته‌بندی گروه‌بندی می‌شوند
+        </div>
+        <button onclick="openAddCat(&quot;main&quot;)" class="btn btn-primary" style="margin-top:14px;width:auto;padding:10px 20px;">+ اولین دسته را بساز</button>
+    </div>
+</div>
+
+</div></div></div>
+
+<!-- Modal Product -->
+<div class="modal-bg" id="modal-product">
+<div class="modal" style="max-width:680px;">
+    <div class="modal-header">
+        <div class="modal-title" id="modal-product-title">محصول جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-product')">✕</button>
+    </div>
+    <input type="hidden" id="p-id">
+    <div class="alert alert-error" id="p-alert" style="display:none;"></div>
+    <!-- stock-authority-v2 -->
+    <div id="p-readonly-note" style="display:none;font-size:12px;color:var(--muted);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;margin-bottom:12px;">این صفحه برای شما فقط خواندنی است. تعریف و قیمت‌گذاری کالا با سرپرست فروش است؛ ثبت تعداد از طریق اسناد ورود و خروج در صفحهٔ انبار انجام می‌شود.</div>
+    <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;margin-bottom:16px;">
+        <div>
+            <label class="form-label">تصویر محصول</label>
+            <div onclick="document.getElementById('p-img-input').click()" style="width:100%;aspect-ratio:1/1;background:rgba(255,255,255,0.04);border:2px dashed rgba(16,185,129,.30);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;">
+                <img id="p-img-preview" style="width:100%;height:100%;object-fit:cover;display:none;position:absolute;">
+                <div id="p-img-ph"><div style="font-size:28px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div><div style="font-size:10px;color:var(--muted);margin-top:4px;">انتخاب تصویر</div></div>
+            </div>
+            <input type="file" id="p-img-input" accept="image/*" style="display:none;" onchange="handleProductImage(this)">
+            <input type="hidden" id="p-img-data">
+        </div>
+        <div>
+            <div class="form-group">
+                <label class="form-label">نام محصول *</label>
+                <input type="text" id="p-name" class="form-input" placeholder="شیر پاستوریزه">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="form-group">
+                    <label class="form-label">کد کالا (SKU)</label>
+                    <input type="text" id="p-sku" class="form-input" placeholder="auto">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">واحد *</label>
+                    <select id="p-unit" class="form-input form-select">
+                        <option>عدد</option><option>بسته</option><option>جعبه</option>
+                        <option>کارتن</option><option>کیلوگرم</option><option>گرم</option>
+                        <option>لیتر</option><option>متر</option><option>جفت</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+            <label class="form-label">دسته اصلی</label>
+            <select id="p-cat-main" class="form-input form-select" onchange="loadSubCats()">
+                <option value="">انتخاب دسته اصلی</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">دسته فرعی</label>
+            <select id="p-cat-sub" class="form-input form-select">
+                <option value="">انتخاب دسته فرعی</option>
+            </select>
+        </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+            <label class="form-label">قیمت فروش (تومان) *</label>
+            <input type="number" id="p-price" class="form-input" placeholder="35000">
+        </div>
+        <div class="form-group">
+            <label class="form-label">قیمت مصرف‌کننده (تومان)</label>
+            <input type="number" id="p-consumer" class="form-input" placeholder="42000">
+        </div>
+        <!-- cost-price-v1 — بهای خرید، مبنای محاسبهٔ سود -->
+        <div class="form-group">
+            <label class="form-label">قیمت خرید (تومان)</label>
+            <input type="number" id="p-cost" class="form-input" placeholder="28000" min="0"
+                   oninput="costHint()">
+            <div id="p-cost-hint" style="font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.8;">
+                بهای تمام‌شدهٔ خرید. مبنای محاسبهٔ سود است و در گزارش‌های مالی
+                استفاده می‌شود. اگر خالی بماند، سود این کالا قابل محاسبه نیست.
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">درصد پورسانت ویزیتور (٪)</label>
+            <input type="number" id="p-commission" class="form-input" placeholder="10" step="0.1" min="0" max="100">
+        </div>
+    </div>
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;">موجودی و تنظیمات سفارش</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">موجودی</label>
+                <input type="text" id="p-stock-view" class="form-input" value="۰" readonly
+                       style="background:rgba(255,255,255,0.03);color:var(--muted);cursor:not-allowed;">
+                <input type="hidden" id="p-stock" value="0">
+                <div style="font-size:10px;color:var(--muted);margin-top:4px;">از انبار — فقط انباردار ثبت می‌کند</div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">حداقل سفارش</label>
+                <input type="number" id="p-min" class="form-input" value="1" min="1">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">حداکثر سفارش (0=نامحدود)</label>
+                <input type="number" id="p-max" class="form-input" value="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">مضرب سفارش</label>
+                <input type="number" id="p-step" class="form-input" value="1" min="1">
+            </div>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px;">مثال: حداقل=۶ مضرب=۶ یعنی ویزیتور فقط ۶،۱۲،۱۸ می‌تواند سفارش دهد</div>
+        <!-- stock-authority-v1 — فقط مدیرکل -->
+        <div id="p-untracked-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                <input type="checkbox" id="p-untracked" style="width:17px;height:17px;accent-color:var(--green);">
+                <span style="font-size:12px;color:var(--text);">کالای بدون کنترل موجودی (همیشه موجود)</span>
+            </label>
+            <!-- ═══ product-zero-sale-v1 ═══ -->
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-top:12px;">
+                <input type="checkbox" id="p-zero-sale" style="width:17px;height:17px;accent-color:var(--green);">
+                <span style="font-size:12px;color:var(--text);">فروش با موجودی صفر مجاز باشد</span>
+            </label>
+            <div style="font-size:10px;color:var(--muted);margin-top:4px;padding-right:27px;">ویزیتور می‌تواند این کالا را حتی وقتی موجودی ندارد سفارش بگیرد.</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:4px;padding-right:27px;">برای خدمات یا کالاهایی که در انبار شمارش نمی‌شوند. با روشن بودن این گزینه، موجودی انبار نادیده گرفته می‌شود.</div>
+        </div>
+    </div>
+    <div class="form-group">
+        <label class="form-label">توضیحات</label>
+        <textarea id="p-desc" class="form-input" rows="2" placeholder="مشخصات محصول..."></textarea>
+    </div>
+    <div class="form-group">
+        <label class="form-label">وضعیت</label>
+        <select id="p-status" class="form-input form-select">
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+        </select>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <!-- product-archive-v1 — حذف فقط در حالت ویرایش دیده می‌شود -->
+        <button class="btn btn-ghost" id="p-delete" onclick="deleteProduct()"
+                style="display:none;color:#EF4444;margin-inline-end:auto;">حذف محصول</button>
+        <button class="btn btn-ghost" onclick="closeModal('modal-product')">انصراف</button>
+        <button class="btn btn-primary" id="p-save-btn" data-label="ذخیره" onclick="saveProduct()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ذخیره</button>
+    </div>
+</div>
+</div>
+
+<!-- Modal Category Main -->
+<div class="modal-bg" id="modal-cat">
+<div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+        <div class="modal-title" id="cat-title">دسته جدید</div>
+        <button class="modal-close" onclick="closeModal('modal-cat')">✕</button>
+    </div>
+    <input type="hidden" id="cat-id">
+    <input type="hidden" id="cat-type"> <!-- main or sub -->
+    <div class="alert alert-error" id="cat-alert" style="display:none;"></div>
+
+    <div class="form-group">
+        <label class="form-label">نام دسته *</label>
+        <input type="text" id="cat-name" class="form-input" placeholder="مثال: لبنیات">
+    </div>
+
+    <!-- Only show for sub categories -->
+    <div id="cat-parent-wrap" style="display:none;">
+        <div class="form-group">
+            <label class="form-label">دسته اصلی (والد) *</label>
+            <select id="cat-parent" class="form-input form-select">
+                <option value="">انتخاب دسته اصلی...</option>
+            </select>
+        </div>
+    </div>
+
+    <input type="hidden" id="cat-icon" value="">
+    <input type="hidden" id="cat-sort" value="0">
+
+    <div style="display:flex;gap:10px;justify-content:space-between;">
+        <button class="btn" id="cat-del-btn" style="display:none;background:rgba(239,68,68,0.15);color:#EF4444;border:1px solid rgba(239,68,68,0.3);" onclick="deleteCat()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>حذف</button>
+        <div style="display:flex;gap:10px;margin-right:auto;">
+            <button class="btn btn-ghost" onclick="closeModal('modal-cat')">انصراف</button>
+            <button class="btn btn-primary" id="cat-save-btn" data-label="ذخیره" onclick="saveCat()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ذخیره</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Modal Buy Pack -->
+<!-- limit-notice-v1 -->
+<div class="modal-bg" id="modal-limit-warn">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title" style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+          <path d="M12 9v4"/><path d="M12 17h.01"/>
+        </svg>
+        سقف محصولات پر شده
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-limit-warn')">✕</button>
+    </div>
+    <div style="padding:8px 2px 4px;">
+      <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.22);
+                  border-radius:12px;padding:16px;font-size:13.5px;color:var(--text);
+                  line-height:2.1;text-align:center;">
+        شما به سقف مجاز درج محصول رسیده‌اید.<br>
+        جهت افزایش تعداد محصول با <b style="color:var(--green);">مدیرکل مجموعه</b> خود هماهنگ کنید.
+      </div>
+      <div id="limit-warn-count" style="font-size:12px;color:var(--muted);
+                  text-align:center;margin-top:12px;"></div>
+      <div style="display:flex;justify-content:center;margin-top:18px;">
+        <button class="btn btn-primary" onclick="closeModal('modal-limit-warn')"
+                style="width:auto;padding:11px 32px;">متوجه شدم</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-buy">
+<div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+        <div class="modal-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>خرید بسته محصول</div>
+        <button class="modal-close" onclick="closeModal('modal-buy')">✕</button>
+    </div>
+    <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.10);border-radius:12px;padding:14px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#9B98A8;margin-bottom:4px;">
+            <span>هر بسته:</span><span style="color:var(--text);font-weight:700;" id="pack-size-label">۱۰ محصول</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#9B98A8;">
+            <span>قیمت:</span><span style="color:var(--green);font-weight:700;" id="pack-price-label">۵۰,۰۰۰ تومان</span>
+        </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:16px;">
+        <button onclick="changePacks(-1)" style="width:40px;height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:var(--text);font-size:20px;cursor:pointer;">-</button>
+        <span style="font-size:28px;font-weight:900;color:var(--green);min-width:40px;text-align:center;" id="pack-count">1</span>
+        <button onclick="changePacks(1)" style="width:40px;height:40px;background:var(--green);border:none;border-radius:10px;color:#000;font-size:20px;cursor:pointer;">+</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;margin-bottom:16px;">
+        <span style="color:#9B98A8;">مبلغ:</span>
+        <span style="color:var(--green);" id="total-price">۵۰,۰۰۰ تومان</span>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-buy')">انصراف</button>
+        <button class="btn btn-primary" onclick="buyPack()" id="buy-btn" data-label="پرداخت" style="flex:2;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg> پرداخت</button>
+    </div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+
+// stock-authority-v1 — فقط مدیرکل و سوپرادمین حالت «بدون کنترل موجودی» را می‌بینند
+// (سرور هم مستقل همین را بررسی می‌کند؛ این فقط پنهان‌سازی رابط کاربری است)
+// stock-authority-v5 — تیک «بدون کنترل موجودی» برای سرپرست فروش هم باز شد.
+// مدیرکل صفحهٔ محصولات را در منو ندارد؛ عملیات کاتالوگ کار سرپرست فروش است.
+// سرور هم مستقل همین را بررسی می‌کند (prod_can_untracked).
+function pCanUntracked(){
+    return !!(typeof currentUser !== 'undefined' && currentUser &&
+              ['marketing','manager','superadmin'].includes(currentUser.role));
+}
+
+// stock-authority-v2 — انباردار این صفحه را فقط می‌بیند؛ تعریف و قیمت با سرپرست فروش است
+function pIsReadOnly(){
+    return !!(typeof currentUser !== 'undefined' && currentUser &&
+              currentUser.role === 'warehouse');
+}
+
+/** دکمه‌های تغییردهنده را برای نقش فقط‌خواندنی پنهان می‌کند */
+function pApplyReadOnly(){
+    if (!pIsReadOnly()) return;
+    ['btn-add-product','ds-mode-btn','buy-pack-btn','btn-add-cat'].forEach(k=>{
+        const el = document.getElementById(k);
+        if (el) el.style.display = 'none';
+    });
+    const save = document.getElementById('p-save-btn');
+    if (save) save.style.display = 'none';
+    const note = document.getElementById('p-readonly-note');
+    if (note) note.style.display = 'block';
+    // همهٔ ورودی‌های فرم محصول غیرفعال شوند
+    ['p-name','p-sku','p-price','p-consumer','p-commission','p-unit','p-cat-main',
+     'p-cat-sub','p-min','p-max','p-step','p-desc','p-status'].forEach(k=>{
+        const el = document.getElementById(k);
+        if (!el) return;
+        if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
+        el.style.opacity = '.55';
+        el.style.cursor  = 'not-allowed';
+    });
+}
+document.getElementById('sidebar').innerHTML=renderSidebar('products');
+document.getElementById('topbar').innerHTML=renderTopbar('محصولات','مدیریت کاتالوگ و قیمت‌گذاری');
+const color=currentComp?.color||'#10B981';
+let allProducts=[],allCats=[],packInfo={pack_size:10,pack_price:50000},packCount=1;
+
+// cost-price-v1 — حاشیهٔ سود را همان‌جا نشان می‌دهد تا خطای ورودی
+// (مثلاً قیمت خرید بیشتر از قیمت فروش) فوراً دیده شود
+// ═══ product-archive-v1 ═══
+// محصولی که فروش یا گردش انبار داشته حذف نمی‌شود بلکه بایگانی
+// می‌گردد؛ سرور خودش تشخیص می‌دهد و پیام مناسب برمی‌گرداند.
+async function deleteProduct(){
+    const id = document.getElementById('p-id').value;
+    if(!id) return;
+    const name = document.getElementById('p-name').value || 'این محصول';
+    if(!confirm('«' + name + '» حذف شود؟\n\n'
+        + 'اگر این محصول سابقهٔ فروش یا گردش انبار داشته باشد حذف نمی‌شود،'
+        + ' بلکه بایگانی می‌گردد: از فهرست می‌رود ولی فاکتورها و گزارش‌های'
+        + ' گذشته دست‌نخورده می‌مانند.')) return;
+
+    const btn = document.getElementById('p-delete');
+    btn.disabled = true; btn.textContent = 'در حال حذف…';
+    const d = await api('/products/' + id, 'DELETE');
+    btn.disabled = false; btn.textContent = 'حذف محصول';
+
+    if(!d?.success){ showAlert('p-alert', d?.error || 'حذف نشد'); return; }
+    closeModal('modal-product');
+    showToast(d.message || 'انجام شد');
+    loadProducts();
+}
+
+// ═══ cat-filter-v1 — فیلتر دوسطحی دسته ═══
+let CAT_ROOTS = [];   // [{id,name,children:[{id,name}]}]
+
+function buildCatTree(){
+    const byId = {}, roots = {};
+    allProducts.forEach(p=>{
+        const cid = Number(p.category_id)||0;
+        if(!cid) return;
+        const pid = Number(p.parent_category_id)||0;
+        if(pid){
+            // محصول در زیردسته است
+            if(!roots[pid]) roots[pid] = {id:pid, name:p.parent_category_name||'—', children:{}};
+            roots[pid].children[cid] = {id:cid, name:p.category_name||'—'};
+        } else {
+            // محصول مستقیم زیر دستهٔ اصلی است
+            if(!roots[cid]) roots[cid] = {id:cid, name:p.category_name||'—', children:{}};
+        }
+        byId[cid] = true;
+    });
+    CAT_ROOTS = Object.values(roots).map(r=>({
+        id:r.id, name:r.name,
+        children:Object.values(r.children).sort((a,b)=>a.name.localeCompare(b.name,'fa'))
+    })).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+}
+
+function catChanged(keep){
+    const cat = document.getElementById('filter-cat').value;
+    const sub = document.getElementById('filter-sub');
+    const root = CAT_ROOTS.find(c=>String(c.id)===String(cat));
+    const prev = keep ? sub.value : '';
+
+    if(!root || !root.children.length){
+        // دستهٔ بدون زیرمجموعه: کشوی دوم لازم نیست
+        sub.style.display='none';
+        sub.innerHTML='<option value="">همهٔ زیردسته‌ها</option>';
+    } else {
+        sub.style.display='';
+        sub.innerHTML='<option value="">همهٔ زیردسته‌ها</option>'+
+            root.children.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+        sub.value = prev;
+    }
+    if(!keep) filterProducts();
+}
+
+/** آیا محصول در شاخهٔ انتخاب‌شده است */
+function catMatches(p, cat, sub){
+    const cid = String(p.category_id||'');
+    const pid = String(p.parent_category_id||'');
+    if(sub) return cid === String(sub);          // زیردستهٔ مشخص
+    return cid === String(cat) || pid === String(cat);   // کل شاخه
+}
+
+function costHint(){
+    const h = document.getElementById('p-cost-hint');
+    if(!h) return;
+    const c = parseInt(document.getElementById('p-cost').value)||0;
+    const s = parseInt(document.getElementById('p-price').value)||0;
+    if(!c || !s){
+        h.style.color='var(--muted)';
+        h.textContent='بهای تمام‌شدهٔ خرید. مبنای محاسبهٔ سود است و در گزارش‌های مالی '
+                    + 'استفاده می‌شود. اگر خالی بماند، سود این کالا قابل محاسبه نیست.';
+        return;
+    }
+    const profit = s - c;
+    const pct = (profit / s * 100).toFixed(1);
+    if(profit < 0){
+        h.style.color='#EF4444';
+        h.textContent='قیمت خرید از قیمت فروش بیشتر است — زیان ' + formatNum(-profit) + ' تومان در هر واحد';
+    } else {
+        h.style.color='#10B981';
+        h.textContent='سود ناخالص: ' + formatNum(profit) + ' تومان در هر واحد (' + pct + '٪)';
+    }
+}
+
+function showTab(tab){
+    document.getElementById('tab-btn-products').classList.toggle('active',tab==='products');
+    document.getElementById('tab-btn-categories').classList.toggle('active',tab==='categories');
+    document.getElementById('tab-products').style.display=tab==='products'?'block':'none';
+    document.getElementById('tab-categories').style.display=tab==='categories'?'block':'none';
+    if(tab==='categories') loadCats();
+}
+
+async function loadLimit(){
+    const d=await api('/products/limit'); if(!d) return;
+    packInfo={pack_size:d.pack_size,pack_price:d.pack_price};
+    const pct=Math.min(Math.round(d.current/d.limit*100),100);
+    document.getElementById('limit-text').textContent=d.current+'/'+d.limit;
+    document.getElementById('limit-progress').style.width=pct+'%';
+    const badge=document.getElementById('limit-badge');
+    // renew-core-v1 — دکمهٔ خرید فقط برای مدیرکل؛ بقیه پیام راهنما می‌بینند
+    const _b = document.getElementById('buy-pack-btn');
+    const near = (pct>=100) || (d.remaining<=3);
+    if(pct>=100){badge.className='badge badge-red';badge.textContent='سقف پر شده';}
+    else if(d.remaining<=3){badge.className='badge badge-orange';badge.textContent=d.remaining+' باقی';}
+    else{badge.className='badge badge-green';badge.textContent=d.remaining+' باقی';}
+    if(_b){
+        if(near && canBuyPacks()) _b.style.display='flex';
+        else _b.style.display='none';
+    }
+    document.getElementById('limit-sub').textContent=d.current+' فعال از '+d.limit+' مجاز';
+    document.getElementById('pack-size-label').textContent=d.pack_size+' محصول';
+    document.getElementById('pack-price-label').textContent=formatNum(d.pack_price)+' تومان';
+}
+
+async function loadProducts(){
+    // product-archive-v1 — بایگانی‌ها فقط با درخواست صریح می‌آیند
+    const stEl = document.getElementById('filter-status');
+    const st = stEl ? stEl.value : '';
+    const d=await api('/products' + (st==='archived' ? '?status=archived' : '')); if(!d) return;
+    allProducts=d.products||[];
+    // ═══ cat-filter-v1 ═══
+    // درخت دسته از روی خود محصولات ساخته می‌شود: هر محصول
+    // category_id و parent_category_id دارد، پس رابطه دقیق است
+    // و به تطبیق نام تکیه نمی‌کند.
+    buildCatTree();
+    const sel=document.getElementById('filter-cat');
+    const cur=sel.value;
+    sel.innerHTML='<option value="">همه دسته‌ها</option>'+
+        CAT_ROOTS.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+    sel.value=cur;
+    catChanged(true);
+    renderProducts(allProducts);
+}
+
+function renderProducts(list){
+    const el=document.getElementById('products-container');
+    if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:5px;opacity:0.3"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div><p>هنوز محصولی اضافه نشده</p></div>';return;}
+    const groups={};
+    // cat-filter-v1 — گروه بر پایهٔ دستهٔ خود محصول، نه والدش
+    list.forEach(p=>{
+        const own = p.category_name || 'بدون دسته';
+        const g = p.parent_category_name ? (p.parent_category_name + ' ← ' + own) : own;
+        if(!groups[g])groups[g]=[];groups[g].push(p);
+    });
+    el.innerHTML=Object.entries(groups).map(([g,ps])=>`
+        <div style="margin-bottom:20px;">
+            <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:10px;">${ps[0].category_icon||'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'} ${g} <span style="color:var(--muted);font-weight:400;">(${ps.length})</span></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;">
+                ${ps.map(p=>`<div class="card card-hover pcard ${DS.on?'pick':''} ${DS.sel.has(p.id)?'sel':''}" data-pid="${p.id}" onclick="DS.on?dsToggle(${p.id},event):editProduct(${p.id})" style="cursor:pointer;">${DS.on?dsTick(p.id):''}${dsBadge(p)}
+                    <div style="position:relative;aspect-ratio:1/1;background:rgba(255,255,255,0.03);border-radius:8px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                        ${p.image_url?`<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;">`:`<span style="font-size:28px;">${p.category_icon||'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'}</span>`}
+                    </div>
+                    ${p.status!=='active'?'<span class="badge badge-red" style="margin-bottom:6px;">غیرفعال</span>':''}
+                    <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:4px;">${p.name}</div>
+                    <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">کد: <span style="font-family:monospace;color:${color};">${p.sku||'—'}</span> · ${p.unit||'عدد'}</div>
+                    <div style="font-size:15px;font-weight:900;color:${color};">${dsPrice(p)}</div>
+                    ${p.consumer_price?`<div style="font-size:10px;color:var(--muted);">مصرف: ${formatNum(p.consumer_price)} ت</div>`:''}
+                    <div style="font-size:10px;color:${p.stock==0?'#EF4444':p.stock==-1?'#22C55E':'#9B98A8'};margin-top:6px;">
+                        موجودی: ${p.stock==-1?'نامحدود':p.stock==0?'ناموجود':p.stock+' '+p.unit}${p.stock==0&&Number(p.allow_zero_sale)===1?' · قابل سفارش':''}
+                    </div>
+                    ${p.min_order>1||p.order_step>1?`<div style="font-size:10px;color:var(--muted);margin-top:2px;">حداقل: ${p.min_order} · مضرب: ${p.order_step}</div>`:''}
+                </div>`).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+function filterProducts(){
+    // product-archive-v1 — ورود یا خروج از حالت بایگانی نیازمند
+    // بارگذاری دوباره است، چون سرور دو مجموعهٔ متفاوت می‌دهد
+    const stNow = document.getElementById('filter-status').value;
+    const wasArchived = allProducts.some(p=>p.status==='archived');
+    if((stNow==='archived') !== wasArchived){ loadProducts(); return; }
+
+    const q=document.getElementById('search').value.toLowerCase();
+    const cat=document.getElementById('filter-cat').value;
+    const sub=document.getElementById('filter-sub').value;   // cat-filter-v1
+    const st=document.getElementById('filter-status').value;
+    renderProducts(allProducts.filter(p=>
+        (!q||(p.name||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q))&&
+        (!cat||catMatches(p,cat,sub))&&
+        (!st||p.status===st)
+    ));
+}
+
+async function loadCats(){
+    const d=await api('/categories'); if(!d) return;
+    allCats=d.flat||[];
+    fillCatSelects();
+    renderCategoriesUI(d.categories||[]);
+}
+
+function renderCategoriesUI(tree){
+    if(!tree) tree=[];
+    const el=document.getElementById('categories-container');
+    if(!tree.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></div><p>هنوز دسته‌بندی تعریف نشده</p><button class="btn btn-primary" onclick="openAddCat(&quot;main&quot;)" style="margin-top:12px;width:auto;padding:10px 20px;">+ ساخت اولین دسته</button></div>';
+    document.getElementById('cat-guide').style.display='block';
+    return;}
+    el.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">'+
+    tree.map(cat=>`<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:36px;height:36px;background:${color}15;border:1px solid ${color}25;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">${cat.icon||'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'}</div>
+                <div>
+                    <div style="font-size:14px;font-weight:800;color:var(--text);">${cat.name}</div>
+                    <div style="font-size:10px;color:var(--muted);">${cat.product_count||0} محصول</div>
+                </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="editCat(${cat.id})">ویرایش</button>
+        </div>
+        ${cat.children&&cat.children.length?`<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;"><div style="font-size:10px;color:var(--muted);margin-bottom:6px;">دسته فرعی:</div><div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${cat.children.map(s=>`<span onclick="editCat(${s.id})" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:3px 8px;font-size:11px;color:#9B98A8;cursor:pointer;">${s.icon||''} ${s.name} (${s.product_count||0})</span>`).join('')}
+            <span onclick="addSubCat(${cat.id})" style="background:${color}15;border:1px dashed ${color}40;border-radius:6px;padding:3px 8px;font-size:11px;color:${color};cursor:pointer;">+ فرعی</span>
+        </div></div>`:`<button onclick="addSubCat(${cat.id})" style="width:100%;background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.1);border-radius:8px;padding:6px;font-size:11px;color:var(--muted);cursor:pointer;">+ دسته فرعی</button>`}
+    </div>`).join('')+'</div>';
+}
+
+async function deleteCat(){
+    const id=document.getElementById('cat-id').value;
+    if(!id) return;
+    confirmDialog('آیا از حذف این دسته مطمئن هستید؟ محصولات این دسته بدون دسته می‌شوند.', async(ok)=>{
+        if(!ok) return;
+        const d=await api('/categories/'+id,'DELETE');
+        if(d?.success){ showToast('دسته حذف شد'); closeModal('modal-cat'); loadCats(); }
+        else showToast(d?.error||'خطا در حذف','error');
+    });
+}
+
+function fillCatSelects(){
+    const mains=allCats.filter(c=>!c.parent_id);
+    const pm=document.getElementById('p-cat-main');
+    pm.innerHTML='<option value="">انتخاب دسته اصلی</option>'+mains.map(c=>`<option value="${c.id}">${c.icon||'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'} ${c.name}</option>`).join('');
+    const cp=document.getElementById('cat-parent');
+    cp.innerHTML='<option value="">دسته اصلی</option>'+mains.map(c=>`<option value="${c.id}">${c.icon||'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'} ${c.name}</option>`).join('');
+}
+
+function loadSubCats(){
+    const mainId=document.getElementById('p-cat-main').value;
+    const subs=allCats.filter(c=>c.parent_id==mainId);
+    const ps=document.getElementById('p-cat-sub');
+    ps.innerHTML='<option value="">انتخاب دسته فرعی</option>'+subs.map(c=>`<option value="${c.id}">${c.icon||''} ${c.name}</option>`).join('');
+}
+
+function checkAndAdd(){
+    if(document.getElementById('limit-badge').classList.contains('badge-red')){openBuyOrWarn();return;}
+    document.getElementById('modal-product-title').textContent='محصول جدید';
+    document.getElementById('p-id').value='';
+    document.getElementById('p-delete').style.display='none';   // product-archive-v1
+    ['p-name','p-sku','p-price','p-consumer','p-cost','p-commission','p-desc'].forEach(i=>document.getElementById(i).value='');
+    costHint();   // cost-price-v1
+    // stock-authority-v1 — موجودی هنگام تعریف همیشه صفر است
+    document.getElementById('p-stock').value='0';
+    document.getElementById('p-stock-view').value='۰ — پس از ثبت، انباردار وارد می‌کند';
+    document.getElementById('p-untracked').checked=false;
+    document.getElementById('p-zero-sale').checked=false;   // product-zero-sale-v1
+    document.getElementById('p-untracked-wrap').style.display = pCanUntracked() ? 'block' : 'none';
+    document.getElementById('p-min').value='1';
+    document.getElementById('p-max').value='0';
+    document.getElementById('p-step').value='1';
+    document.getElementById('p-status').value='active';
+    document.getElementById('p-img-preview').style.display='none';
+    document.getElementById('p-img-ph').style.display='flex';
+    document.getElementById('p-img-data').value='';
+    openModal('modal-product');
+}
+
+async function editProduct(id){
+    const d=await api('/products/'+id); if(!d?.product) return;
+    const p=d.product;
+    document.getElementById('modal-product-title').innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg> ویرایش محصول';
+    document.getElementById('p-id').value=p.id;
+    document.getElementById('p-delete').style.display='';   // product-archive-v1
+    document.getElementById('p-name').value=p.name||'';
+    document.getElementById('p-sku').value=p.sku||'';
+    document.getElementById('p-price').value=p.price||'';
+    document.getElementById('p-consumer').value=p.consumer_price||'';
+    document.getElementById('p-cost').value=p.cost_price||'';   // cost-price-v1
+    costHint();
+    document.getElementById('p-commission').value=p.commission_percent||'';
+    // stock-authority-v1 — موجودی فقط نمایش داده می‌شود
+    const _st = (p.stock===null||p.stock===undefined) ? 0 : parseInt(p.stock);
+    document.getElementById('p-stock').value=_st;
+    document.getElementById('p-stock-view').value =
+        _st === -1 ? 'بدون کنترل موجودی'
+                   : _st.toLocaleString('fa-IR') + ' ' + (p.unit||'عدد') + ' (از انبار)';
+    document.getElementById('p-untracked').checked = (_st === -1);
+    // product-zero-sale-v1 — مقدار از سرور می‌آید (products.* در خروجی)
+    document.getElementById('p-zero-sale').checked = (Number(p.allow_zero_sale) === 1);
+    document.getElementById('p-untracked-wrap').style.display = pCanUntracked() ? 'block' : 'none';
+    document.getElementById('p-min').value=p.min_order||1;
+    document.getElementById('p-max').value=p.max_order||0;
+    document.getElementById('p-step').value=p.order_step||1;
+    document.getElementById('p-desc').value=p.description||'';
+    document.getElementById('p-status').value=p.status||'active';
+    document.getElementById('p-unit').value=p.unit||'عدد';
+    document.getElementById('p-img-data').value='';
+    if(p.image_url){document.getElementById('p-img-preview').src=p.image_url;document.getElementById('p-img-preview').style.display='block';document.getElementById('p-img-ph').style.display='none';}
+    else{document.getElementById('p-img-preview').style.display='none';document.getElementById('p-img-ph').style.display='flex';}
+    fillCatSelects();
+    if(p.category_id){
+        const cat=allCats.find(c=>c.id==p.category_id);
+        if(cat){
+            if(cat.parent_id){document.getElementById('p-cat-main').value=cat.parent_id;loadSubCats();setTimeout(()=>document.getElementById('p-cat-sub').value=cat.id,100);}
+            else document.getElementById('p-cat-main').value=cat.id;
+        }
+    }
+    openModal('modal-product');
+}
+
+function handleProductImage(input){
+    const file=input.files[0]; if(!file) return;
+    const r=new FileReader();
+    r.onload=e=>{
+        document.getElementById('p-img-preview').src=e.target.result;
+        document.getElementById('p-img-preview').style.display='block';
+        document.getElementById('p-img-ph').style.display='none';
+        document.getElementById('p-img-data').value=e.target.result;
+    };
+    r.readAsDataURL(file);
+}
+
+async function saveProduct(){
+    const id=document.getElementById('p-id').value;
+    const name=document.getElementById('p-name').value.trim();
+    const price=document.getElementById('p-price').value;
+    if(!name){showAlert('p-alert','نام محصول الزامی است');return;}
+    if(!price){showAlert('p-alert','قیمت الزامی است');return;}
+    hideAlert('p-alert');
+    const subCat=document.getElementById('p-cat-sub').value;
+    const mainCat=document.getElementById('p-cat-main').value;
+    const catId=subCat||mainCat||null;
+    const body={
+        name,price:parseInt(price)||0,
+        consumer_price:parseInt(document.getElementById('p-consumer').value)||0,
+        cost_price:parseInt(document.getElementById('p-cost').value)||0,   // cost-price-v1
+        commission_percent:parseFloat(document.getElementById('p-commission').value)||0,
+        sku:document.getElementById('p-sku').value.trim(),
+        unit:document.getElementById('p-unit').value,
+        category_id:catId?parseInt(catId):null,
+        // stock-authority-v1 — 'stock' عمداً ارسال نمی‌شود؛ مرجع موجودی انبار است
+        min_order:parseInt(document.getElementById('p-min').value)||1,
+        max_order:parseInt(document.getElementById('p-max').value)||0,
+        order_step:parseInt(document.getElementById('p-step').value)||1,
+        description:document.getElementById('p-desc').value.trim(),
+        status:document.getElementById('p-status').value,
+    };
+    // stock-authority-v1 — فقط مدیرکل می‌تواند حالت «بدون کنترل موجودی» را تغییر دهد
+    if(pCanUntracked()) body.unlimited = document.getElementById('p-untracked').checked ? 1 : 0;
+    // product-zero-sale-v1 — همان دروازهٔ دسترسی
+    if(pCanUntracked()) body.allow_zero_sale = document.getElementById('p-zero-sale').checked ? 1 : 0;
+    setLoading('p-save-btn',true);
+    const data=id?await api('/products/'+id,'PUT',body):await api('/products','POST',body);
+    const savedId=id||data?.id;
+    if(!data?.success){showAlert('p-alert',data?.error||'خطا');setLoading('p-save-btn',false);return;}
+    const imgData=document.getElementById('p-img-data').value;
+    if(imgData&&savedId) await api('/products/'+savedId+'/image','POST',{image:imgData});
+    setLoading('p-save-btn',false);
+    closeModal('modal-product');
+    showToast(id?'محصول بروزرسانی شد':'محصول اضافه شد');
+    loadProducts();loadLimit();
+}
+
+function openAddCat(type='main', parentId=null){
+    // stock-authority-v2 — انباردار دسته نمی‌سازد
+    if (pIsReadOnly()) { showToast('ساخت دسته‌بندی با سرپرست فروش است'); return; }
+    document.getElementById('cat-id').value='';
+    document.getElementById('cat-name').value='';
+    document.getElementById('cat-icon').value='';
+    document.getElementById('cat-sort').value='0';
+    document.getElementById('cat-type').value=type;
+    hideAlert('cat-alert');
+
+    if(type==='main'){
+        document.getElementById('cat-title').textContent='دسته اصلی جدید';
+        document.getElementById('cat-parent-wrap').style.display='none';
+        document.getElementById('cat-parent').value='';
+    } else {
+        document.getElementById('cat-title').textContent='دسته فرعی جدید';
+        document.getElementById('cat-parent-wrap').style.display='block';
+        // Fill parent select with main categories only
+        const mains=allCats.filter(c=>!c.parent_id);
+        const sel=document.getElementById('cat-parent');
+        sel.innerHTML='<option value="">انتخاب دسته اصلی...</option>'+mains.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+        if(parentId) sel.value=parentId;
+    }
+    document.getElementById('cat-del-btn').style.display='none';
+    openModal('modal-cat');
+}
+
+function addSubCat(parentId){
+    openAddCat('sub', parentId);
+}
+
+function editCat(id){
+    // stock-authority-v2 — انباردار دسته‌ها را فقط می‌بیند
+    if (pIsReadOnly()) { showToast('ویرایش دسته‌بندی با سرپرست فروش است'); return; }
+    // cat-fix-v1 — اطلاعات از allCats خوانده می‌شود، نه از onclick
+    const c = (allCats||[]).find(x => String(x.id) === String(id));
+    if(!c){ showToast('دسته یافت نشد','error'); return; }
+
+    document.getElementById('cat-title').innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg> ویرایش دسته';
+    document.getElementById('cat-id').value   = c.id;
+    document.getElementById('cat-name').value = c.name || '';
+    document.getElementById('cat-icon').value = '';
+    document.getElementById('cat-sort').value = c.sort_order || 0;
+    document.getElementById('cat-type').value = c.parent_id ? 'sub' : 'main';
+    hideAlert('cat-alert');
+
+    if(c.parent_id){
+        document.getElementById('cat-parent-wrap').style.display='block';
+        const mains = allCats.filter(x => !x.parent_id && String(x.id) !== String(c.id));
+        const sel = document.getElementById('cat-parent');
+        sel.innerHTML = '<option value="">انتخاب دسته اصلی...</option>' +
+            mains.map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+        sel.value = c.parent_id;
+    } else {
+        document.getElementById('cat-parent-wrap').style.display='none';
+        document.getElementById('cat-parent').value='';
+    }
+    document.getElementById('cat-del-btn').style.display='inline-flex';
+    openModal('modal-cat');
+}
+
+async function saveCat(){
+    const id=document.getElementById('cat-id').value;
+    const name=document.getElementById('cat-name').value.trim();
+    const type=document.getElementById('cat-type').value;
+    const parentId=document.getElementById('cat-parent').value;
+    hideAlert('cat-alert');
+    if(!name){showAlert('cat-alert','نام دسته الزامی است');return;}
+    if(type==='sub'&&!parentId){showAlert('cat-alert','انتخاب دسته اصلی (والد) الزامی است');return;}
+    const body={name,sort_order:0,parent_id:parentId||null};
+    setLoading('cat-save-btn',true);
+    const data=id?await api('/categories/'+id,'PUT',body):await api('/categories','POST',body);
+    setLoading('cat-save-btn',false);
+    if(!data?.success){showAlert('cat-alert',data?.error||'خطا');return;}
+    closeModal('modal-cat');
+    showToast(id?'دسته بروزرسانی شد':'دسته اضافه شد');
+    await loadCats();
+}
+
+function changePacks(d){
+    packCount=Math.max(1,packCount+d);
+    document.getElementById('pack-count').textContent=packCount;
+    document.getElementById('total-price').textContent=formatNum(packCount*packInfo.pack_price)+' تومان';
+}
+
+async function buyPack(){
+    // ═══ direct-pay-v1 — انتقال به درگاه به‌جای افزایش مستقیم ═══
+    setLoading('buy-btn', true);
+    const data = await api('/payment/buy', 'POST', { kind: 'capacity', fkey: 'product', packs: packCount });
+    setLoading('buy-btn', false);
+
+    if (data?.success && data.redirect) {
+        location.href = data.redirect;      // انتقال به زیبال
+        return;
+    }
+    showToast(data?.error || 'اتصال به درگاه ناموفق بود', 'error');
+}
+
+loadLimit();loadProducts();loadCats();
+pApplyReadOnly();   // stock-authority-v2
+
+// ═══ direct-pay-v1 — نتیجهٔ بازگشت از درگاه ═══
+function checkCapReturn(){
+    const q  = new URLSearchParams(location.search);
+    const st = q.get('pay');
+    if (!st) return;
+    if (st === 'success') {
+        const ref = q.get('ref');
+        showToast('پرداخت موفق — ظرفیت افزوده شد' + (ref ? ' (پیگیری: ' + ref + ')' : ''));
+    } else if (st === 'canceled') {
+        showToast('پرداخت لغو شد. مبلغی کسر نشده است.', 'error');
+    } else {
+        showToast('پرداخت ناموفق بود.', 'error');
+    }
+    history.replaceState(null, '', location.pathname);
+}
+checkCapReturn();
+
+// ═══ limit-notice-v1 — خرید بسته فقط برای مدیرکل ═══
+function canBuyPacks(){
+    return (currentUser && currentUser.role === 'manager');
+}
+
+/** بسته به نقش: فرم خرید یا هشدار */
+function openBuyOrWarn(){
+    if (canBuyPacks()) { openModal('modal-buy'); return; }
+
+    const el = document.getElementById('limit-warn-count');
+    if (el) {
+        const b = document.getElementById('limit-badge');
+        el.textContent = 'سقف فعلی: ' +
+            (window.PRODUCT_LIMIT ? Number(window.PRODUCT_LIMIT).toLocaleString('en-US') : '—') +
+            ' محصول';
+    }
+    openModal('modal-limit-warn');
+}
+
+
+// ═══ discount-ui-v1 — تخفیف گروهی ═══
+let DS = { on:false, sel:new Set() };
+
+function dsMode(on){
+    DS.on = on;
+    if (!on) DS.sel.clear();
+    document.getElementById('ds-bar').classList.toggle('on', on);
+    const b = document.getElementById('ds-mode-btn');
+    if (b) b.style.display = on ? 'none' : '';
+    document.querySelectorAll('.pcard').forEach(c => {
+        c.classList.toggle('pick', on);
+        if (!on) c.classList.remove('sel');
+    });
+    dsCount();
+    if (on) setTimeout(dsInitDates, 80);
+}
+
+function dsToggle(id, ev){
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    if (!DS.on) return;
+    const card = document.querySelector('.pcard[data-pid="' + id + '"]');
+    if (DS.sel.has(id)) { DS.sel.delete(id); card && card.classList.remove('sel'); }
+    else                { DS.sel.add(id);    card && card.classList.add('sel'); }
+    dsCount();
+}
+
+function dsCount(){
+    const el = document.getElementById('ds-count');
+    if (el) el.textContent = DS.sel.size.toLocaleString('en-US') + ' محصول انتخاب شده';
+}
+
+function dsClearDates(){
+    ['ds-from','ds-to'].forEach(k => {
+        const h = document.getElementById(k), v = document.getElementById(k + '-sh');
+        if (h) h.value = ''; if (v) v.value = '';
+    });
+}
+
+function dsInitDates(){
+    if (typeof $ !== 'function' || typeof persianDate !== 'function') return;
+    ['ds-from','ds-to'].forEach(k => {
+        const $el = $('#' + k + '-sh');
+        if (!$el.length || $el.data('ds-ready')) return;
+        $el.persianDatepicker({
+            format:'YYYY/MM/DD', initialValue:false, observer:true,
+            theme:'dark', calendarType:'persian', autoClose:true,
+            onSelect: function(){ setTimeout(function(){ dsSyncDate(k); }, 30); }
+        });
+        $el.on('change blur', function(){ dsSyncDate(k); });
+        $el.data('ds-ready', true);
+    });
+}
+
+function dsSyncDate(k){
+    const sh = document.getElementById(k + '-sh'), g = document.getElementById(k);
+    if (!sh || !g) return;
+    const txt = (sh.value||'').trim().replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    if (!txt) { g.value = ''; return; }
+    const m = txt.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (!m) return;
+    try {
+        const d = new persianDate([+m[1], +m[2], +m[3]]).toDate();
+        g.value = d.getFullYear() + '-' +
+                  String(d.getMonth()+1).padStart(2,'0') + '-' +
+                  String(d.getDate()).padStart(2,'0');
+    } catch(e){}
+}
+
+async function dsApply(){
+    if (!DS.sel.size) { showToast('محصولی انتخاب نشده','error'); return; }
+    const pct = parseFloat(document.getElementById('ds-pct').value) || 0;
+    if (pct <= 0 || pct > 90) { showToast('درصد باید بین ۱ تا ۹۰ باشد','error'); return; }
+
+    dsSyncDate('ds-from'); dsSyncDate('ds-to');
+    setLoading('ds-apply', true);
+    const d = await api('/products/discount','POST',{
+        ids: Array.from(DS.sel),
+        percent: pct,
+        from: document.getElementById('ds-from').value || '',
+        to:   document.getElementById('ds-to').value   || ''
+    });
+    setLoading('ds-apply', false);
+    if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+    showToast('تخفیف روی ' + d.affected + ' محصول اعمال شد');
+    dsMode(false);
+    if (typeof loadProducts === 'function') loadProducts();
+}
+
+async function dsRemove(){
+    if (!DS.sel.size) { showToast('محصولی انتخاب نشده','error'); return; }
+    const d = await api('/products/discount','POST',{ ids: Array.from(DS.sel), remove:true });
+    if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+    showToast('تخفیف ' + d.affected + ' محصول حذف شد');
+    dsMode(false);
+    if (typeof loadProducts === 'function') loadProducts();
+}
+
+/** نشان تخفیف روی عکس */
+function dsBadge(p){
+    const pct = parseFloat(p.discount_percent) || 0;
+    if (pct <= 0) return '';
+    const active = p.discount_active !== false;
+    return '<div class="ds-badge' + (active?'':' pending') + '">' +
+           (active ? '' : 'زمان‌بندی ') + Math.round(pct) + '%-</div>';
+}
+
+/** قیمت با خط‌خوردگی */
+function dsPrice(p){
+    const pct = parseFloat(p.discount_percent) || 0;
+    const fin = p.final_price != null ? p.final_price : p.price;
+    if (pct <= 0 || p.discount_active === false || fin >= p.price)
+        return formatNum(p.price) + ' ت';
+    return '<span class="ds-new">' + formatNum(fin) + ' ت</span>' +
+           '<span class="ds-old">' + formatNum(p.price) + '</span>';
+}
+
+/** تیک انتخاب */
+function dsTick(id){
+    return '<div class="ds-tick" onclick="dsToggle(' + id + ', event)">' +
+           '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" ' +
+           'stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>';
+}
+
+</script>
+</body>
+</html>

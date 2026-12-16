@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گزارش مالی — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="/assets/lib/chart.umd.js"></script>
+<script src="assets/icons.js"></script>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title" id="pt-rep" style="display:flex;align-items:center;gap:8px;"></div>
+        <div class="page-sub">تحلیل درآمد و عملکرد مالی سیستم</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <select id="period" class="form-input form-select" style="width:150px;" onchange="loadReports()">
+            <option value="month">این ماه</option>
+            <option value="3month">۳ ماه اخیر</option>
+            <option value="year">امسال</option>
+        </select>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="margin-bottom:20px;">
+    <div class="kpi" style="--c:var(--green)"><div class="kpi-icon" id="ic-r1"></div><div class="kpi-val" id="k-revenue">—</div><div class="kpi-label">درآمد کل (تومان)</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon" id="ic-r2"></div><div class="kpi-val" id="k-companies">—</div><div class="kpi-label">شرکت پرداخت‌کننده</div></div>
+    <div class="kpi" style="--c:#3B82F6"><div class="kpi-icon" id="ic-r3"></div><div class="kpi-val" id="k-licenses">—</div><div class="kpi-label">اشتراک صادر شده</div></div>
+    <div class="kpi" style="--c:#A855F7"><div class="kpi-icon" id="ic-r4"></div><div class="kpi-val" id="k-avg">—</div><div class="kpi-label">میانگین هر مشتری</div></div>
+    <div class="kpi" style="--c:#EF4444"><div class="kpi-icon" id="ic-r5"></div><div class="kpi-val" id="k-churn">—</div><div class="kpi-label">منقضی نشده تمدید</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+
+<!-- Revenue chart -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;" id="hdr-revchart"></div>
+    <canvas id="revenue-chart" height="200"></canvas>
+</div>
+
+<!-- Plan distribution -->
+<div class="card">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;" id="hdr-planchart"></div>
+    <div style="display:flex;align-items:center;gap:20px;">
+        <canvas id="plan-chart" width="160" height="160" style="flex-shrink:0;"></canvas>
+        <div id="plan-legend" style="flex:1;"></div>
+    </div>
+</div>
+
+</div>
+
+<!-- Companies revenue table -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;" id="hdr-revtable"></div>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>شرکت</th>
+                <th>پلن</th>
+                <th>ویزیتور فعال</th>
+                <th>تاریخ عضویت</th>
+                <th>انقضا</th>
+                <th>مبلغ اشتراک</th>
+                <th>وضعیت</th>
+            </tr>
+        </thead>
+        <tbody id="revenue-table">
+            <tr><td colspan="7" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('reports');
+document.getElementById('topbar').innerHTML  = renderTopbar('گزارش مالی','تحلیل درآمد سیستم');
+document.getElementById('pt-rep').innerHTML = ICON('barChart',20) + ' گزارش مالی';
+document.getElementById('ic-r1').innerHTML = ICON('money',22);
+document.getElementById('ic-r2').innerHTML = ICON('company',22);
+document.getElementById('ic-r3').innerHTML = ICON('key',22);
+document.getElementById('ic-r4').innerHTML = ICON('barChart',22);
+document.getElementById('ic-r5').innerHTML = ICON('warning',22);
+document.getElementById('hdr-revchart').innerHTML  = ICON('barChart',16) + ' نمودار درآمد ماهانه';
+document.getElementById('hdr-planchart').innerHTML = ICON('package',16) + ' توزیع پلن‌ها';
+document.getElementById('hdr-revtable').innerHTML  = ICON('money',16) + ' درآمد به تفکیک شرکت';
+
+let revenueChart = null;
+let planChart    = null;
+
+const planPrices = {1:500000, 2:1200000, 3:2000000, 4:5000000};
+const planColors = {'برنزی':'#CD7F32','نقره‌ای':'#9E9E9E','طلایی':'#FFD700','سازمانی':'#A855F7'};
+
+async function loadReports(){
+    const data = await api('/companies');
+    if(!data) return;
+    const companies = data.companies || [];
+    const active = companies.filter(c => c.license_status==='active');
+
+    // KPIs
+    const totalRev  = active.reduce((s,c) => s+(planPrices[c.plan_id]||0), 0);
+    const avgRev    = active.length ? Math.round(totalRev/active.length) : 0;
+    const expired   = companies.filter(c => c.license_status!=='active').length;
+
+    document.getElementById('k-revenue').textContent   = formatNum(totalRev);
+    document.getElementById('k-companies').textContent = active.length;
+    document.getElementById('k-licenses').textContent  = companies.length;
+    document.getElementById('k-avg').textContent       = formatNum(avgRev);
+    document.getElementById('k-churn').textContent     = expired;
+
+    // Revenue chart (mock monthly)
+    const months  = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور'];
+    const revData = [2400000, 3100000, 4200000, 3800000, 5100000, totalRev];
+
+    if(revenueChart) revenueChart.destroy();
+    const ctx1 = document.getElementById('revenue-chart').getContext('2d');
+    revenueChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [{
+                label: 'درآمد (تومان)',
+                data: revData,
+                backgroundColor: revData.map((_,i) => i===revData.length-1?'#10B981':'rgba(16,185,129,.30)'),
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive:true,
+            plugins:{ legend:{display:false} },
+            scales:{
+                x:{ ticks:{color:'#6B6878',font:{family:'Tahoma'}}, grid:{color:'rgba(255,255,255,0.04)'} },
+                y:{ ticks:{color:'#6B6878',callback:v=>formatNum(v)+'ت'}, grid:{color:'rgba(255,255,255,0.04)'} }
+            }
+        }
+    });
+
+    // Plan distribution chart
+    const planCounts = {};
+    companies.forEach(c => { const p=c.plan_name||'نامشخص'; planCounts[p]=(planCounts[p]||0)+1; });
+    const planLabels = Object.keys(planCounts);
+    const planData   = Object.values(planCounts);
+    const planClrs   = planLabels.map(p => planColors[p]||'#6B6878');
+
+    if(planChart) planChart.destroy();
+    const ctx2 = document.getElementById('plan-chart').getContext('2d');
+    planChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: { labels: planLabels, datasets: [{ data: planData, backgroundColor: planClrs, borderWidth: 0, hoverOffset: 4 }] },
+        options: { responsive:false, plugins:{ legend:{display:false} }, cutout:'70%' }
+    });
+
+    document.getElementById('plan-legend').innerHTML = planLabels.map((p,i)=>`
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <div style="width:10px;height:10px;border-radius:3px;background:${planClrs[i]};flex-shrink:0;"></div>
+            <span style="font-size:12px;color:var(--sub);">${p}</span>
+            <span style="font-size:12px;font-weight:700;color:var(--text);margin-right:auto;">${planData[i]} شرکت</span>
+        </div>
+    `).join('');
+
+    // Table
+    const tbody = document.getElementById('revenue-table');
+    if(!companies.length){
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon" id="ic-empty-rep"></div><p>هنوز اطلاعاتی وجود ندارد</p></div></td></tr>';
+        document.getElementById('ic-empty-rep').innerHTML = ICON('money', 28);
+        return;
+    }
+    tbody.innerHTML = companies.map(c => {
+        const price = planPrices[c.plan_id] || 0;
+        const days  = daysLeft(c.expires_at);
+        return `<tr class="fade-in">
+            <td><div style="display:flex;align-items:center;gap:8px;">${avatar(esc(c.name),c.color||'#10B981','sm')}<strong>${esc(c.name)}</strong></div></td>
+            <td>${planBadge(c.plan_name)}</td>
+            <td style="text-align:center;font-weight:700;color:var(--text);">${c.users_count||0}</td>
+            <td style="font-size:11px;color:var(--muted);">${formatDate(c.created_at)}</td>
+            <td style="font-size:12px;color:${days<=7?'#EF4444':days<=30?'#10B981':'var(--muted)'};">${c.expires_at?days+' روز':'—'}</td>
+            <td style="font-weight:700;color:#22C55E;">${price?formatNum(price)+' ت':'—'}</td>
+            <td>${statusBadge(c.license_status||'expired')}</td>
+        </tr>`;
+    }).join('');
+}
+
+loadReports();
+</script>
+</body>
+</html>

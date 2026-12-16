@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورود — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<style>
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0a;position:relative;overflow:hidden;}
+.orb1{position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(16,185,129,.10),transparent 70%);top:-100px;right:-100px;pointer-events:none;}
+.orb2{position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(16,185,129,.06),transparent 70%);bottom:-80px;left:-80px;pointer-events:none;}
+.login-box{background:#191919;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:36px 32px;width:100%;max-width:420px;position:relative;animation:fadeUp .4s ease;}
+.logo-wrap{text-align:center;margin-bottom:28px;}
+.logo-img{display:block;width:100%;max-width:210px;height:auto;margin:0 auto 14px;}
+.logo-icon{width:60px;height:60px;background:linear-gradient(135deg,#F5820A,#e07000);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;font-weight:900;color:#000;box-shadow:0 8px 24px rgba(16,185,129,.30);}
+.logo-name{font-size:9px;letter-spacing:4px;color:var(--green);margin-bottom:6px;}
+.logo-title{font-size:20px;font-weight:900;color:#F0EEE8;}
+.logo-sub{font-size:12px;color:#6B6878;margin-top:4px;}
+.divider{height:1px;background:rgba(255,255,255,0.06);margin:20px 0;}
+</style>
+<style>
+/* kc-login-bg-v4 */
+@property --kcAngle{
+  syntax:'<angle>';
+  initial-value:0deg;
+  inherits:false;
+}
+.login-page{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%2310B981'%3E%3Cpath d='M-40,540 C180,470 240,300 430,270 C620,240 700,360 900,300 C1050,255 1130,150 1260,120' stroke-opacity='.22' stroke-width='2.5' stroke-dasharray='14 12'/%3E%3Cpath d='M-40,190 C200,150 320,240 520,180 C700,126 820,60 1000,88 C1120,107 1200,140 1260,150' stroke-opacity='.13' stroke-width='2' stroke-dasharray='6 12'/%3E%3C/g%3E%3Cpath d='M-40,640 C220,600 300,450 520,430 C760,408 860,500 1080,440 C1160,418 1220,380 1260,360' fill='none' stroke='%23F5820A' stroke-opacity='.16' stroke-width='2' stroke-dasharray='9 14'/%3E%3Cg fill='none' stroke='%2310B981' stroke-opacity='.3' stroke-width='2.5'%3E%3Cpath d='M459,251 c0,-16 -13,-29 -29,-29 -16,0 -29,13 -29,29 0,22 29,48 29,48 s29,-26 29,-48z'/%3E%3Cpath d='M929,281 c0,-16 -13,-29 -29,-29 -16,0 -29,13 -29,29 0,22 29,48 29,48 s29,-26 29,-48z'/%3E%3C/g%3E%3Cg fill='%2310B981' fill-opacity='.28'%3E%3Ccircle cx='430' cy='270' r='5'/%3E%3Ccircle cx='900' cy='300' r='5'/%3E%3Ccircle cx='180' cy='470' r='4'/%3E%3Ccircle cx='1080' cy='440' r='4'/%3E%3Ccircle cx='520' cy='430' r='4'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat,radial-gradient(900px 500px at 82% -8%,rgba(16,185,129,.10),transparent 60%),radial-gradient(700px 400px at 10% 105%,rgba(16,185,129,.06),transparent 60%),linear-gradient(180deg,#FBFCFD,#EEF3F1) !important;
+  background-attachment:fixed !important;
+}
+.login-box{
+  position:relative;
+}
+.login-box::before,
+.login-box::after{
+  content:'';
+  position:absolute;
+  border-radius:inherit;
+  pointer-events:none;
+  animation:kcSpin 4.5s linear infinite;
+}
+.login-box::before{
+  inset:-2px;
+  padding:2px;
+  z-index:3;
+  background:conic-gradient(from var(--kcAngle),
+    rgba(245,130,10,0) 0deg,
+    rgba(245,130,10,0) 288deg,
+    rgba(16,185,129,.40) 306deg,
+    #F5820A 322deg,
+    #FFD9A6 338deg,
+    #F5820A 348deg,
+    rgba(245,130,10,0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+.login-box::after{
+  inset:-9px;
+  padding:9px;
+  z-index:2;
+  filter:blur(9px);
+  opacity:.75;
+  background:conic-gradient(from var(--kcAngle),
+    rgba(245,130,10,0) 0deg,
+    rgba(245,130,10,0) 300deg,
+    rgba(245,130,10,.75) 328deg,
+    rgba(245,130,10,0) 352deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+@keyframes kcSpin{
+  to{--kcAngle:360deg}
+}
+@supports not (background:conic-gradient(from var(--kcAngle),red,blue)){
+  .login-box::before{background:rgba(245,130,10,.6);animation:none}
+  .login-box::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .login-box::before,.login-box::after{animation:none}
+}
+.orb1,.orb2{display:none !important}
+</style>
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="login-page">
+    <div class="orb1"></div>
+    <div class="orb2"></div>
+    <div class="login-box">
+        <div class="logo-wrap">
+            <img class="logo-img" src="/assets/img/logo-full-light.png" alt="کاراسانی — مدیریت هوشمند پخش" width="900" height="597">
+            <!-- name-hidden -->
+            <div class="logo-title">پنل مدیریت</div>
+            <div class="logo-sub">ورود اختصاصی سوپر ادمین</div>
+        </div>
+        <div class="divider"></div>
+        <div class="alert alert-error" id="login-alert" style="display:none"></div>
+        <div class="form-group">
+            <label class="form-label">نام کاربری</label>
+            <input type="text" id="username" class="form-input" placeholder="admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label class="form-label">رمز عبور</label>
+            <input type="password" id="password" class="form-input" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:13px;font-size:14px;justify-content:center;margin-top:4px;" id="login-btn" data-label="ورود به پنل مدیریت ←" onclick="doLogin()">
+            ورود به پنل مدیریت ←
+        </button>
+        <div style="text-align:center;margin-top:20px;font-size:11px;color:#3a3848;">
+            آینده نگاران کاراسانی · karasanicrm.ir
+        </div>
+    </div>
+</div>
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(authToken && currentUser) window.location.href='dashboard.html';
+async function doLogin(){
+    const u=document.getElementById('username').value.trim();
+    const p=document.getElementById('password').value;
+    if(!u||!p){showAlert('login-alert','نام کاربری و رمز عبور را وارد کنید');return;}
+    hideAlert('login-alert');
+    setLoading('login-btn',true);
+    await login(u,p);
+    setLoading('login-btn',false);
+}
+</script>
+</body>
+</html>

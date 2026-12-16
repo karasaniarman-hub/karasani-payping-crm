@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاسبه‌گر هوشمند قیمت — کاراسانی CRM</title>
+<meta name="description" content="قیمت دقیق کاراسانی را خودتان محاسبه کنید. بدون تماس با فروشنده، بدون مذاکره.">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/ref/style_1_.css">
+<style>
+/* pricing-wizard-v1 */
+.pw-hero{padding:52px 0 28px;text-align:center}
+.pw-hero h1{font-size:30px;margin-bottom:12px}
+.pw-hero .lead{color:var(--muted);font-size:15px;max-width:640px;margin:0 auto 20px}
+.pw-perks{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:8px}
+.pw-perk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--brand-dark);
+  background:var(--brand-soft);border:1px solid rgba(16,185,129,.25);padding:6px 13px;border-radius:20px}
+.pw-title{padding:6px 0 16px}
+.pw-title h1{font-size:20px;margin:0 0 5px;color:var(--ink)}
+.pw-title p{font-size:12.5px;color:var(--muted);margin:0}
+.pw-wrap{display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:stretch;padding-bottom:70px}
+.pw-wrap > div,.pw-wrap > aside{display:flex;flex-direction:column}
+.pw-wrap .pw-card{flex:1;display:flex;flex-direction:column}
+#pw-body{flex:1}
+.pw-sum{position:sticky;top:24px;align-self:stretch}
+@media(max-width:900px){.pw-wrap{grid-template-columns:1fr}}
+.pw-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+.pw-steps{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pw-stepno{font-size:12.5px;color:var(--muted)}
+.pw-bar{height:5px;background:rgba(120,120,120,.15);border-radius:9px;overflow:hidden;margin-bottom:22px}
+.pw-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#34D399);
+  border-radius:9px;transition:width .35s cubic-bezier(.4,0,.2,1)}
+.pw-q{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:5px}
+.pw-hint{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.pw-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.pw-opt{border:1px solid var(--border);background:var(--bg-alt);border-radius:12px;padding:14px 15px;
+  cursor:pointer;transition:.15s;font-family:inherit;text-align:right;color:var(--text);font-size:13.5px;font-weight:700}
+.pw-opt:hover{border-color:rgba(16,185,129,.45)}
+.pw-opt.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.pw-opt .d{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:4px;line-height:1.6}
+.pw-opt.on .d{color:var(--brand-dark);opacity:.85}
+.pw-num{display:flex;align-items:center;gap:10px;margin:12px 0}
+.pw-num label{font-size:13px;font-weight:700;color:var(--ink);min-width:120px}
+.pw-num input{width:110px;background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;color:var(--ink);font-family:inherit;font-size:14px;text-align:center}
+.pw-num input:focus{outline:none;border-color:var(--brand)}
+.pw-num .sfx{font-size:12px;color:var(--muted)}
+.pw-err{color:#EF4444;font-size:11.5px;margin-top:5px}
+.pw-nav{display:flex;gap:10px;justify-content:space-between;margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
+.pw-nav-r{display:flex;gap:9px;align-items:center}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid transparent;
+  display:inline-flex;align-items:center;gap:6px}
+.btn-ghost:hover{color:var(--brand-dark);border-color:var(--border)}
+.pw-ctacol{display:flex;flex-direction:column;gap:9px;margin-top:16px;padding-top:16px;
+  border-top:1px solid var(--border)}
+.pw-ctacol .btn{width:100%;justify-content:center}
+.pw-inc{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;
+  background:rgba(16,185,129,.15);color:var(--brand-dark);margin-right:6px}
+.pw-soon{background:rgba(245,130,10,.15);color:var(--accent)}
+/* خلاصهٔ قیمت */
+.pw-sum h3{font-size:14px;margin-bottom:14px;color:var(--ink)}
+.pw-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:7px 0;
+  border-bottom:1px solid rgba(120,120,120,.1)}
+.pw-row .t{color:var(--muted)}
+.pw-row .v{font-weight:700;color:var(--ink);white-space:nowrap}
+.pw-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;
+  padding-top:14px;border-top:1px solid var(--border)}
+.pw-tot .t{font-size:13px;font-weight:700;color:var(--ink)}
+.pw-tot .v{font-size:20px;font-weight:800;color:var(--brand)}
+.pw-note{font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.8}
+.pw-bd{margin-top:14px}
+.pw-bd-i{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:6px 0;color:var(--muted)}
+.pw-bd-i b{color:var(--ink);font-weight:700;white-space:nowrap}
+.pw-bd-n{font-size:10px;color:var(--muted);opacity:.75;margin-top:2px}
+.pw-skel{opacity:.45}
+/* نتیجه */
+.pw-res h2{font-size:22px;margin-bottom:6px}
+.pw-res .sub{color:var(--muted);font-size:13.5px;margin-bottom:22px}
+.pw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:22px}
+.pw-cap{background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;padding:13px;text-align:center}
+.pw-cap .n{font-size:19px;font-weight:800;color:var(--brand)}
+.pw-cap .l{font-size:11px;color:var(--muted);margin-top:3px}
+.pw-price{background:linear-gradient(150deg,rgba(16,185,129,.08),transparent);
+  border:1px solid rgba(16,185,129,.28);border-radius:16px;padding:22px;margin-bottom:18px}
+.pw-price .big{font-size:28px;font-weight:800;color:var(--brand);margin:4px 0}
+.pw-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pw-incbox{background:linear-gradient(150deg,rgba(16,185,129,.07),transparent);
+  border:1px solid rgba(16,185,129,.28);border-radius:14px;padding:16px 18px}
+.pw-incbox-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;
+  color:var(--brand-dark);margin-bottom:13px}
+.pw-inclist{display:flex;flex-wrap:wrap;gap:8px}
+.pw-incitem{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);
+  background:var(--bg-alt);border:1px solid var(--border);border-radius:9px;padding:8px 12px}
+.pw-incitem svg{color:var(--brand);flex-shrink:0}
+.pw-guide{margin-top:26px;padding-top:20px;border-top:1px solid var(--border)}
+.pw-guide-t{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;
+  color:var(--brand-dark);margin-bottom:9px}
+.pw-guide-p{font-size:12.5px;color:var(--muted);line-height:2.1;margin:0}
+.pw-guide-l{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0;padding:0;list-style:none}
+.pw-guide-l li{font-size:11.5px;color:var(--text);background:var(--bg-alt);
+  border:1px solid var(--border);border-radius:8px;padding:6px 11px;position:relative;
+  padding-right:22px}
+.pw-guide-l li::before{content:'';position:absolute;right:10px;top:50%;width:5px;height:5px;
+  border-radius:50%;background:var(--brand);transform:translateY(-50%)}
+.pw-mobile-bar{display:none}
+@media(max-width:900px){
+  .pw-sum{position:static}
+  .pw-mobile-bar{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:90;
+    background:var(--surface);border-top:1px solid var(--border);padding:11px 16px;
+    align-items:center;justify-content:space-between;gap:12px}
+  .pw-mobile-bar .v{font-size:17px;font-weight:800;color:var(--brand)}
+  .pw-mobile-bar .t{font-size:11px;color:var(--muted)}
+  .pw-wrap{padding-bottom:90px}
+}
+
+/* calc-newtheme-v1 — هماهنگ با قالب جدید صفحهٔ خانه */
+:root{
+  --brand:#059DFF; --brand-dark:#3BB4FF;
+  --brand-soft:rgba(5,157,255,.14);
+  --accent:#FB5343;
+  --grad:linear-gradient(95deg,#059DFF 15%,#6549D5 45%,#E33FA1 75%,#FB5343 100%);
+  --ink:#ffffff; --text:#acacac; --muted:#878787;
+  --bg:#060606; --bg-alt:#0b0b0d; --surface:#0f0f11;
+  --border:rgba(255,255,255,.10);
+  --radius:10px; --radius-sm:6px; --radius-big:16px;
+  --shadow:4px 4px 20px 20px rgba(0,0,0,.01);
+  --shadow-light:1px 1px 6px rgba(0,0,0,.25);
+}
+body{background:var(--bg);color:var(--text);
+  font-family:'iransans','IRANSansWeb','Vazirmatn',Tahoma,sans-serif;}
+/* بلوک‌ها */
+.pw-card,.pw-sum{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-big);box-shadow:var(--shadow);}
+.pw-opt,.pw-num input,.pw-incitem,.pw-guide-l li{background:var(--bg-alt);
+  border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);}
+.pw-opt:hover{border-color:rgba(5,157,255,.45);}
+.pw-opt.on{background:var(--brand-soft);border-color:var(--brand);color:#59BFFF;}
+.pw-opt.on .d{color:#59BFFF;}
+/* عنوان‌ها با گرادیان چهاررنگ */
+.pw-title h1,.pw-res h2{background:var(--grad);-webkit-background-clip:text;
+  background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:700;}
+.pw-q,.pw-name,.pw-sum h3,.rd-name{color:var(--ink);}
+/* دکمه‌ها */
+.btn-primary{background:var(--grad) !important;color:#fff !important;border:0 !important;
+  border-radius:var(--radius) !important;}
+.btn-primary:hover{filter:brightness(1.12);}
+.btn-outline{background:transparent;color:var(--ink);border:1px solid var(--border);
+  border-radius:var(--radius);}
+.btn-outline:hover{border-color:var(--brand);color:#59BFFF;}
+.btn-ghost:hover{color:#59BFFF;}
+/* نوار پیشرفت و اجزا */
+.pw-bar>i{background:var(--grad);}
+.pw-guide-t,.pw-incbox-h{color:#59BFFF;}
+.pw-incbox{background:linear-gradient(150deg,rgba(5,157,255,.07),transparent);
+  border-color:rgba(5,157,255,.28);border-radius:var(--radius-big);}
+.pw-incitem svg,.pw-guide-l li::before{color:var(--brand);background:var(--brand);}
+.pw-incitem svg{background:none;}
+.pw-tot .v,.score-num{color:#59BFFF;}
+.pw-price{background:linear-gradient(150deg,rgba(5,157,255,.08),transparent);
+  border-color:rgba(5,157,255,.28);border-radius:var(--radius-big);}
+.pw-price .big{background:var(--grad);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;}
+.pw-cap{background:var(--bg-alt);border-color:var(--border);border-radius:var(--radius-sm);}
+.pw-cap .n{color:#59BFFF;}
+.rd-badge.rd-overdue{background:rgba(251,83,67,.16);color:#FB5343;}
+.rd-badge.rd-free{background:rgba(101,73,213,.18);color:#9B87F5;}
+.pw-mobile-bar{background:var(--surface);border-top:1px solid var(--border);}
+.pw-mobile-bar .v{color:#59BFFF;}
+</style>
+</head>
+<body>
+
+
+
+
+
+<section class="sec" style="padding-top:30px">
+<div class="wrap pw-title">
+  <h1>محاسبه‌گر هوشمند قیمت کاراسانی</h1>
+  <p>به چند سؤال کوتاه پاسخ دهید تا راهکار مناسب و قیمت دقیق آن محاسبه شود — بدون تماس با فروشنده.</p>
+</div>
+<div class="wrap pw-wrap">
+  <div>
+    <div class="pw-card" id="pw-main">
+      <div class="pw-steps">
+        <span class="pw-stepno" id="pw-stepno">—</span>
+        <span class="pw-stepno" id="pw-pct"></span>
+      </div>
+      <div class="pw-bar"><i id="pw-fill" style="width:0%"></i></div>
+      <div id="pw-body"><div class="pw-hint">در حال بارگذاری تعرفه…</div></div>
+      <div class="pw-nav" id="pw-nav"></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="pw-card pw-sum" id="pw-sum">
+      <h3>برآورد فعلی شما</h3>
+      <div id="pw-sum-body"><div class="pw-hint">با پاسخ به سؤال‌ها، قیمت اینجا محاسبه می‌شود.</div></div>
+    </div>
+  </aside>
+</div>
+</section>
+
+
+
+
+<div class="pw-mobile-bar" id="pw-mbar" style="display:none">
+  <div><div class="t">برآورد فعال‌سازی</div><div class="v" id="pw-mval">—</div></div>
+  <button class="btn btn-primary" onclick="document.getElementById('pw-sum').scrollIntoView({behavior:'smooth'})">جزئیات</button>
+</div>
+
+
+
+<script src="/assets/pricing-wizard.js?v=1786715879"></script>
+</body>
+</html>

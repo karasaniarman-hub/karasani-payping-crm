@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسیربندی — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<link rel="stylesheet" href="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.css">
+<script src="https://static.neshan.org/sdk/leaflet/v1.9.4/neshan-sdk/v1.0.8/index.js"></script>
+<script src="/assets/map-tiles.js"></script>
+<style>
+  #route-map{width:100%;height:420px;border-radius:12px;background:#0d0d14;}
+  .rt-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .rt-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start;}
+  @media(max-width:1000px){.rt-grid{grid-template-columns:1fr;}}
+  .pool{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+  .dcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+  .dcol{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--dc);border-radius:12px;display:flex;flex-direction:column;max-height:420px;}
+  .dcol-hd{padding:10px 12px;border-bottom:1px solid var(--border);}
+  .dcol-hd .n{font-size:13px;font-weight:800;color:var(--text);}
+  .dcol-hd .m{font-size:10.5px;color:var(--muted);margin-top:3px;direction:ltr;text-align:right;}
+  .dcol-body{flex:1;overflow-y:auto;padding:8px 10px;}
+  .stop{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin-bottom:7px;}
+  .stop .sn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text);}
+  .stop .sn i{width:18px;height:18px;border-radius:50%;background:var(--dc);color:#fff;font-size:10px;font-style:normal;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .stop .sa{font-size:10px;color:var(--muted);margin:3px 0 5px;line-height:1.6;}
+  .stop select{width:100%;background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--border);color:var(--text);border-radius:6px;font-family:inherit;font-size:10.5px;padding:3px 5px;}
+  .num{direction:ltr;unicode-bidi:embed;}
+  .warn{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.30);color:var(--green);font-size:11.5px;border-radius:9px;padding:9px 11px;margin-bottom:12px;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+  <div>
+    <div class="page-title">مسیربندی روزانه</div>
+    <div class="page-sub">تقسیم سفارش‌های آماده ارسال بین رانندگان</div>
+  </div>
+</div>
+
+<div class="rt-top">
+  <input type="date" id="rt-date" class="form-input" style="width:165px;" onchange="loadRouting()">
+  <select id="rt-wh" class="form-input" style="width:190px;" onchange="loadRouting()"><option value="">همه انبارها</option></select>
+  <select id="rt-count" class="form-input" style="width:170px;"></select>
+  <button class="btn btn-primary" onclick="autoCluster()">خوشه‌بندی خودکار</button>
+  <button class="btn btn-ghost" onclick="resetAll()">بازنشانی</button>
+  <div style="flex:1;"></div>
+  <button class="btn btn-ghost" id="btn-save" onclick="saveRoutes(false)">ذخیره پیش‌نویس</button>
+  <button class="btn btn-primary" id="btn-fin" onclick="saveRoutes(true)">تأیید و ارسال</button>
+</div>
+
+<div id="rt-warn" class="warn" style="display:none;"></div>
+
+<div class="rt-grid">
+  <div>
+    <div class="pool">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;font-weight:800;color:var(--text);">سفارش‌های تخصیص‌نیافته</div>
+        <span class="num" id="pool-count" style="font-size:12px;color:var(--muted);">0</span>
+      </div>
+      <div id="pool-list" style="margin-top:9px;max-height:170px;overflow-y:auto;"></div>
+    </div>
+    <div class="dcols" id="dcols"></div>
+  </div>
+  <div>
+    <div class="card" style="padding:12px;">
+      <div id="route-info" style="font-size:11.5px;color:var(--muted);margin-bottom:9px;">—</div>
+      <div id="route-map"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('dispatch');
+document.getElementById('topbar').innerHTML  = renderTopbar('مسیربندی', currentComp?.name||'');
+
+const COLORS=['#10B981','#3B82F6','#10B981','#A855F7','#EF4444','#06B6D4','#EAB308','#EC4899'];
+const EN=n=>Number(n||0).toLocaleString('en-US');
+const M=n=>{n=Number(n||0); if(n>=1e9)return (n/1e9).toFixed(1)+'B'; if(n>=1e6)return (n/1e6).toFixed(1)+'M'; if(n>=1e3)return (n/1e3).toFixed(0)+'K'; return EN(n);};
+let ORDERS=[], DRIVERS=[], WH=null, ASSIGN={}, routeMap=null, layers=[];
+
+document.getElementById('rt-date').value=new Date().toISOString().split('T')[0];
+
+function hav(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;
+  const dLat=t(c-a),dLon=t(d-b);
+  const s=Math.sin(dLat/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));}
+
+async function loadWarehouses(){
+  const d=await api('/warehouses');
+  const sel=document.getElementById('rt-wh');
+  sel.innerHTML='<option value="">همه انبارها</option>'+((d?.warehouses)||[]).map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+}
+async function loadRouting(){
+  const date=document.getElementById('rt-date').value;
+  const wid=document.getElementById('rt-wh').value;
+  const d=await api(`/dispatch/routing?date=${date}${wid?'&warehouse_id='+wid:''}`);
+  if(!d?.success){ showToast('خطا در دریافت اطلاعات','error'); return; }
+  ORDERS=d.orders||[]; DRIVERS=d.drivers||[]; WH=d.warehouse||null;
+  const cs=document.getElementById('rt-count');
+  cs.innerHTML=DRIVERS.length
+    ? DRIVERS.map((_,i)=>`<option value="${i+1}"${i+1===Math.min(DRIVERS.length,3)?' selected':''}>${EN(i+1)} راننده</option>`).join('')
+    : '<option value="0">راننده‌ای ثبت نشده</option>';
+  ASSIGN={};
+  (Object.entries(d.existing||{})).forEach(([did,v])=>{ ASSIGN[did]=v.order_ids.filter(id=>ORDERS.some(o=>o.id==id)); });
+
+  // ═══ dispatch-routing-v1 ═══
+  // اگر سرپرست در گام «آماده ارسال» رانندهٔ خاصی را قفل کرده باشد،
+  // سفارش باید در ستون همان راننده بنشیند. پیش‌تر o.driver_id بی‌صدا
+  // نادیده گرفته می‌شد و سفارش در استخر تخصیص‌نیافته می‌افتاد.
+  const already=new Set(Object.values(ASSIGN).flat());
+  ORDERS.forEach(o=>{
+    const did=Number(o.driver_id||0);
+    if(!did || already.has(o.id)) return;
+    if(!DRIVERS.some(x=>Number(x.id)===did)) return;   // رانندهٔ غیرفعال
+    if(!ASSIGN[did]) ASSIGN[did]=[];
+    ASSIGN[did].push(o.id); already.add(o.id);
+  });
+
+  const noGeo=ORDERS.filter(o=>!o.lat||!o.lng).length;
+  const w=document.getElementById('rt-warn');
+  const msgs=[];
+  if(!DRIVERS.length) msgs.push('هیچ راننده‌ای ثبت نشده است — ابتدا از صفحهٔ رانندگان اضافه کنید.');
+  if(!ORDERS.length){
+    // ═══ dispatch-routing-v1 — چرا فهرست خالی است ═══
+    // صفحهٔ خالی بدون توضیح، ساعت‌ها وقت عیب‌یابی می‌گیرد.
+    msgs.push('سفارشی برای مسیربندی نیست. مسیربندی فقط سفارش‌هایی را نشان '
+            + 'می‌دهد که وضعیتشان «آماده ارسال» است و روش ارسالشان از نوع '
+            + '«راننده شرکت». سفارش‌هایی که هنوز بسته‌بندی یا تأیید نشده‌اند '
+            + 'از تابلوی پخش باید جلو برده شوند.');
+  } else if(!WH||!WH.lat||!WH.lng){
+    msgs.push('انبار مبدأ انتخاب نشده است. بدون آن، نقطهٔ شروع مسیر مشخص '
+            + 'نیست و خوشه‌بندی خودکار اجرا نمی‌شود.');
+  }
+  if(noGeo) msgs.push(EN(noGeo)+' فروشگاه مختصات جغرافیایی ندارند؛ در خوشه‌بندی '
+                    + 'خودکار لحاظ نمی‌شوند و باید دستی تخصیص یابند.');
+  if(msgs.length){ w.style.display='block'; w.innerHTML=msgs.join('<br>'); }
+  else w.style.display='none';
+  render();
+}
+function assignedIds(){ return Object.values(ASSIGN).flat(); }
+function poolOrders(){ const a=assignedIds(); return ORDERS.filter(o=>!a.includes(o.id)); }
+
+// ═══ dispatch-routing-v1 — خوشه‌بندی متوازن ═══
+// هر توقف جدا از مسافت، زمان می‌برد: پارک، تحویل، امضا، وصول وجه.
+// این ثابت آن زمان را برحسب کیلومتر معادل بیان می‌کند تا رانندهٔ
+// منطقهٔ متراکم با ۲۰ توقف نزدیک، معادل رانندهٔ منطقهٔ پراکنده با
+// ۵ توقف دور دیده نشود.
+const STOP_KM=1.5;
+
+/** ترتیب توقف‌ها با نزدیک‌ترین همسایه، از مبدأ انبار */
+function seqNN(list,cLat,cLng){
+  const seq=[]; let curLat=cLat,curLng=cLng; const rest=[...list];
+  while(rest.length){
+    let bi=0,bd=Infinity;
+    rest.forEach((o,idx)=>{const d=hav(curLat,curLng,Number(o.lat),Number(o.lng)); if(d<bd){bd=d;bi=idx;}});
+    const pick=rest.splice(bi,1)[0]; seq.push(pick); curLat=Number(pick.lat); curLng=Number(pick.lng);
+  }
+  return seq;
+}
+
+/** طول مسیر: انبار ← توقف‌ها به ترتیب ← بازگشت به انبار */
+function routeKm(seq,cLat,cLng){
+  if(!seq.length) return 0;
+  let d=0,pLat=cLat,pLng=cLng;
+  seq.forEach(o=>{ d+=hav(pLat,pLng,Number(o.lat),Number(o.lng)); pLat=Number(o.lat); pLng=Number(o.lng); });
+  return d+hav(pLat,pLng,cLat,cLng);
+}
+
+function workload(seq,cLat,cLng){ return routeKm(seq,cLat,cLng)+seq.length*STOP_KM; }
+
+/**
+ * جاروب زاویه‌ای با مرزهای متحرک.
+ * ترتیب زاویه‌ای حفظ می‌شود — همین تضمین می‌کند هر راننده یک قاچ
+ * پیوستهٔ جغرافیایی بگیرد. ولی به‌جای بریدن در نقاط مساوی، مرزها
+ * را جابه‌جا می‌کنیم تا اختلاف بار کاری قاچ‌ها کمینه شود.
+ */
+function clusterBalanced(orders,n,cLat,cLng){
+  if(n<=1) return [seqNN(orders,cLat,cLng)];
+  const ring=orders.map(o=>({o,a:Math.atan2(Number(o.lat)-cLat,Number(o.lng)-cLng)}))
+                   .sort((x,y)=>x.a-y.a).map(x=>x.o);
+  const N=ring.length;
+  if(N<=n) return ring.map(o=>[o]);
+
+  let cuts=[]; for(let i=1;i<n;i++) cuts.push(Math.round(i*N/n));
+  const slice=c=>{const b=[0,...c,N],g=[];for(let i=0;i<n;i++)g.push(ring.slice(b[i],b[i+1]));return g;};
+  const cost=c=>{const w=slice(c).map(x=>workload(seqNN(x,cLat,cLng),cLat,cLng));
+                 return Math.max(...w)-Math.min(...w);};
+
+  let best=cost(cuts),improved=true,guard=0;
+  while(improved && guard++<200){
+    improved=false;
+    for(let i=0;i<cuts.length;i++){
+      for(const step of [-1,1]){
+        const t=[...cuts]; t[i]+=step;
+        const lo=(i===0?0:t[i-1])+1, hi=(i===cuts.length-1?N:t[i+1])-1;
+        if(t[i]<lo||t[i]>hi) continue;
+        const c=cost(t);
+        if(c<best-1e-9){ best=c; cuts=t; improved=true; }
+      }
+    }
+  }
+  return slice(cuts).map(g=>seqNN(g,cLat,cLng));
+}
+
+function autoCluster(){
+  const n=parseInt(document.getElementById('rt-count').value)||0;
+  if(!n){ showToast('راننده‌ای موجود نیست','error'); return; }
+  const geo=ORDERS.filter(o=>o.lat&&o.lng);
+  if(!geo.length){ showToast('هیچ سفارشی با مختصات وجود ندارد','error'); return; }
+  if(!WH||!WH.lat||!WH.lng){
+    showToast('برای مسیربندی درست، ابتدا انبار مبدأ را انتخاب کنید','error');
+    return;
+  }
+  const cLat=Number(WH.lat), cLng=Number(WH.lng);
+
+  const groups=clusterBalanced(geo,Math.min(n,DRIVERS.length),cLat,cLng);
+  ASSIGN={};
+  groups.forEach((g,i)=>{ if(g.length&&DRIVERS[i]) ASSIGN[DRIVERS[i].id]=g.map(o=>o.id); });
+
+  const w=groups.filter(g=>g.length).map(g=>workload(g,cLat,cLng));
+  const spread=w.length>1?(Math.max(...w)-Math.min(...w)):0;
+  render();
+  showToast('خوشه‌بندی انجام شد — اختلاف بار '+spread.toFixed(1)+' واحد');
+}
+function resetAll(){ ASSIGN={}; render(); }
+function moveOrder(oid,to){
+  oid=Number(oid);
+  Object.keys(ASSIGN).forEach(k=>{ ASSIGN[k]=ASSIGN[k].filter(x=>x!==oid); });
+  if(to){ if(!ASSIGN[to]) ASSIGN[to]=[]; ASSIGN[to].push(oid); }
+  render();
+}
+function driverOptions(cur){
+  return '<option value="">— تخصیص‌نیافته —</option>'+DRIVERS.map(d=>`<option value="${d.id}"${String(d.id)===String(cur)?' selected':''}>${d.full_name||''}</option>`).join('');
+}
+function render(){
+  const pool=poolOrders();
+  document.getElementById('pool-count').textContent=EN(pool.length);
+  document.getElementById('pool-list').innerHTML = pool.length ? pool.map(o=>`
+    <div class="stop" style="--dc:#6B7280">
+      <div class="sn"><i>•</i><span class="num">${o.order_no}</span></div>
+      <div class="sa">${o.store_name||'—'}${o.district?' · '+o.district:''}${(!o.lat||!o.lng)?' · بدون مختصات':''}</div>
+      <select onchange="moveOrder(${o.id},this.value)">${driverOptions('')}</select>
+    </div>`).join('') : '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:10px;">همه سفارش‌ها تخصیص یافته‌اند</div>';
+
+  const used=DRIVERS.filter(d=>(ASSIGN[d.id]||[]).length);
+  document.getElementById('dcols').innerHTML = used.map((d,di)=>{
+    const ids=ASSIGN[d.id]||[];
+    const list=ids.map(id=>ORDERS.find(o=>o.id===id)).filter(Boolean);
+    let dist=0, prevLat=WH?.lat?Number(WH.lat):null, prevLng=WH?.lng?Number(WH.lng):null;
+    list.forEach(o=>{ if(prevLat!==null&&o.lat&&o.lng){ dist+=hav(prevLat,prevLng,Number(o.lat),Number(o.lng)); prevLat=Number(o.lat); prevLng=Number(o.lng);} });
+    const amount=list.reduce((s,o)=>s+Number(o.final_amount||0),0);
+    const c=COLORS[di%COLORS.length];
+    return `<div class="dcol" style="--dc:${c}">
+      <div class="dcol-hd"><div class="n">${d.full_name||'راننده'}</div>
+        <div class="m">${EN(list.length)} توقف · ${dist?dist.toFixed(1)+' km':'—'} · ${M(amount)}</div></div>
+      <div class="dcol-body">${list.map((o,i)=>`
+        <div class="stop" style="--dc:${c}">
+          <div class="sn"><i>${i+1}</i><span class="num">${o.order_no}</span></div>
+          <div class="sa">${o.store_name||'—'}<br>${o.address||''}</div>
+          <select onchange="moveOrder(${o.id},this.value)">${driverOptions(d.id)}</select>
+        </div>`).join('')}</div>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted);padding:10px;">هنوز مسیری ساخته نشده — «خوشه‌بندی خودکار» را بزنید یا دستی تخصیص دهید.</div>';
+
+  const totalStops=assignedIds().length;
+  document.getElementById('route-info').textContent =
+    `${EN(ORDERS.length)} سفارش آماده · ${EN(totalStops)} تخصیص‌یافته · ${EN(used.length)} راننده`;
+  drawMap();
+}
+function initMap(cb){
+  if(routeMap){ routeMap.invalidateSize(); cb&&cb(); return; }
+  setTimeout(()=>{
+    const c=(WH&&WH.lat&&WH.lng)?[Number(WH.lat),Number(WH.lng)]:[35.6892,51.3890];
+    KMap.create('route-map',{center:c,zoom:11},authToken).then(m=>{routeMap=m;cb&&cb();});
+  },300);
+}
+function drawMap(){
+  initMap(()=>{
+    layers.forEach(l=>{try{routeMap.removeLayer(l);}catch(e){}}); layers=[];
+    if(WH&&WH.lat&&WH.lng){
+      const m=L.circleMarker([Number(WH.lat),Number(WH.lng)],{radius:9,color:'#fff',weight:2,fillColor:'#111',fillOpacity:1}).addTo(routeMap).bindPopup(WH.name||'انبار');
+      layers.push(m);
+    }
+    DRIVERS.filter(d=>(ASSIGN[d.id]||[]).length).forEach((d,di)=>{
+      const c=COLORS[di%COLORS.length];
+      const pts=[];
+      if(WH&&WH.lat&&WH.lng) pts.push([Number(WH.lat),Number(WH.lng)]);
+      (ASSIGN[d.id]||[]).forEach((id,i)=>{
+        const o=ORDERS.find(x=>x.id===id); if(!o||!o.lat||!o.lng) return;
+        const p=[Number(o.lat),Number(o.lng)]; pts.push(p);
+        const mk=L.circleMarker(p,{radius:7,color:'#fff',weight:2,fillColor:c,fillOpacity:1})
+          .addTo(routeMap).bindPopup(`${i+1}. ${o.store_name||''}<br>${o.order_no}<br>${d.full_name||''}`);
+        layers.push(mk);
+      });
+      if(pts.length>1){ const pl=L.polyline(pts,{color:c,weight:3,opacity:.75}).addTo(routeMap); layers.push(pl); }
+    });
+    const all=layers.filter(l=>l.getLatLng||l.getLatLngs);
+    if(all.length){ try{ routeMap.fitBounds(L.featureGroup(all).getBounds().pad(0.15)); }catch(e){} }
+  });
+}
+async function saveRoutes(finalize){
+  const assignments=DRIVERS.filter(d=>(ASSIGN[d.id]||[]).length).map(d=>({driver_id:d.id,order_ids:ASSIGN[d.id]}));
+  if(!assignments.length){ showToast('ابتدا سفارش‌ها را به راننده تخصیص دهید','error'); return; }
+  if(finalize && !confirm('مسیرها تأیید و سفارش‌ها «ارسال شده» علامت می‌خورند. ادامه می‌دهید؟')) return;
+  const btn=document.getElementById(finalize?'btn-fin':'btn-save'); btn.disabled=true;
+  const d=await api('/dispatch/routing','POST',{date:document.getElementById('rt-date').value,assignments,finalize});
+  btn.disabled=false;
+  if(d?.success){ showToast(d.message||'ذخیره شد'); loadRouting(); }
+  else showToast(d?.error||'خطا','error');
+}
+
+(async function(){ await loadWarehouses(); await loadRouting(); })();
+</script>
+</body>
+</html>

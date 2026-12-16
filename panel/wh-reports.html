@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گزارش‌های انبار</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<link rel="stylesheet" href="/assets/lib/persian-datepicker.min.css">
+<script defer src="/assets/lib/jquery.min.js"></script>
+<script defer src="/assets/lib/persian-date.min.js"></script>
+<script defer src="/assets/lib/persian-datepicker.min.js"></script>
+<style>
+.rp-tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;}
+.rp-tab{background:var(--l4);border:1px solid var(--border);border-radius:11px;
+  padding:9px 17px;font-family:inherit;font-size:12.5px;color:var(--muted);
+  cursor:pointer;transition:.15s;}
+.rp-tab.on{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);
+  color:var(--green);font-weight:700;}
+
+.rp-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.rp-bar select,.rp-bar input{height:38px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-family:inherit;font-size:12.5px;padding:0 12px;}
+.rp-date{width:122px;text-align:center;cursor:pointer;}
+
+.rp-cols{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;background:var(--l3);
+  border-radius:12px;margin-bottom:14px;}
+.rp-cols label{display:flex;align-items:center;gap:5px;font-size:11.5px;
+  color:var(--sub);cursor:pointer;white-space:nowrap;}
+.rp-cols input{width:15px;height:15px;accent-color:var(--green);cursor:pointer;}
+
+.rp-wrap{overflow-x:auto;border-radius:14px;}
+table.rp{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap;}
+table.rp th{background:var(--l4);padding:11px 10px;font-weight:700;
+  color:var(--muted);font-size:11.5px;border-bottom:1px solid var(--border);}
+table.rp td{padding:10px;border-bottom:1px solid var(--border);color:var(--text);}
+table.rp tr:hover td{background:var(--l3);}
+table.rp tfoot td{background:var(--l4);font-weight:800;border-top:2px solid var(--border);}
+.num{text-align:center;direction:ltr;}
+.rp-low{color:var(--red);font-weight:800;}
+.rp-in{color:var(--green);}
+.rp-out{color:var(--red);}
+.rp-empty{text-align:center;padding:52px;color:var(--muted);font-size:13.5px;}
+
+.rp-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;margin-bottom:16px;}
+.rp-sum > div{background:var(--sf1);border:1px solid var(--border);
+  border-radius:16px;padding:16px;text-align:center;box-shadow:var(--sh-md);}
+.rp-sum b{display:block;font-size:23px;font-weight:900;direction:ltr;line-height:1.2;}
+.rp-sum small{font-size:11px;color:var(--muted);}
+
+@media print{
+  body *{visibility:hidden;}
+  #rp-print,#rp-print *{visibility:visible;}
+  #rp-print{position:absolute;inset:0;padding:14px;background:#fff;color:#000;}
+  #rp-print table.rp th{background:#eee !important;color:#000 !important;}
+  #rp-print table.rp td{color:#000 !important;border-color:#999 !important;}
+  .no-print{display:none !important;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="main">
+    <div id="topbar"></div>
+    <div class="content">
+
+      <div class="rp-tabs no-print">
+        <button class="rp-tab on" id="rt-stock"  onclick="rpTab('stock')">موجودی</button>
+        <button class="rp-tab"    id="rt-kardex" onclick="rpTab('kardex')">کاردکس</button>
+        <button class="rp-tab"    id="rt-moves"  onclick="rpTab('moves')">ورود و خروج</button>
+      </div>
+
+      <div class="rp-bar no-print">
+        <select id="rp-wh" onchange="rpLoad()"></select>
+        <select id="rp-cat" onchange="rpLoad()"><option value="">همه دسته‌ها</option></select>
+
+        <select id="rp-mode" onchange="rpLoad()">
+          <option value="all">همه کالاها</option>
+          <option value="low">کسری موجودی</option>
+          <option value="zero">ناموجود</option>
+          <option value="over">مازاد</option>
+        </select>
+
+        <span id="rp-dates" style="display:none;gap:7px;align-items:center;">
+          <span style="font-size:12px;color:var(--muted);">از</span>
+          <input type="text" id="rp-from-sh" class="rp-date" readonly placeholder="از تاریخ">
+          <input type="hidden" id="rp-from">
+          <span style="font-size:12px;color:var(--muted);">تا</span>
+          <input type="text" id="rp-to-sh" class="rp-date" readonly placeholder="تا تاریخ">
+          <input type="hidden" id="rp-to">
+        </span>
+
+        <div style="flex:1;"></div>
+        <button class="btn btn-ghost btn-sm" onclick="rpCols()">ستون‌ها</button>
+        <button class="btn btn-ghost btn-sm" onclick="rpExcel()">Excel</button>
+        <button class="btn btn-primary btn-sm" onclick="window.print()">چاپ / PDF</button>
+      </div>
+
+      <div class="rp-cols no-print" id="rp-colbox" style="display:none;"></div>
+
+      <div id="rp-print">
+        <div id="rp-head" style="display:none;text-align:center;margin-bottom:14px;">
+          <div style="font-size:15px;font-weight:800;" id="rp-co"></div>
+          <div style="font-size:13px;margin-top:5px;" id="rp-title"></div>
+          <div style="font-size:11px;color:#666;margin-top:4px;" id="rp-sub"></div>
+        </div>
+        <div class="rp-sum no-print" id="rp-summary"></div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="rp-wrap" id="rp-body">
+            <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+let RP = { tab:'stock', meta:null, data:null, cols:{} };
+
+const RP_COLS = {
+  stock: [
+    ['n','ردیف',1], ['sku','کد کالا',1], ['name','نام کالا',1], ['serial','سریال',0],
+    ['cat','گروه',1], ['subcat','زیرگروه',0], ['unit','واحد',1],
+    ['wname','انبار',1], ['location','قفسه',0],
+    ['min','حداقل',0], ['max','حداکثر',0], ['initial','موجودی اولیه',0],
+    ['qty','موجودی',1], ['price','قیمت',0], ['value','ارزش',0],
+  ],
+  kardex: [
+    ['n','ردیف',1], ['sku','کد کالا',1], ['name','نام کالا',1], ['serial','سریال',0],
+    ['cat','گروه',1], ['unit','واحد',1],
+    ['min','حداقل',0], ['max','حداکثر',0],
+    ['open','ابتدای دوره',1], ['in','ورود',1], ['out','خروج',1], ['close','انتهای دوره',1],
+  ],
+  moves: [
+    ['n','ردیف',1], ['date','تاریخ',1], ['doc_no','شماره سند',1],
+    ['wname','انبار',1], ['party','مبدأ / مقصد',1],
+    ['sku','کد کالا',0], ['name','نام کالا',1], ['serial','سریال',0],
+    ['cat','گروه',0], ['unit','واحد',1],
+    ['in','ورود',1], ['out','خروج',1], ['bal','مانده',0],
+  ],
+};
+
+document.getElementById('sidebar').innerHTML = renderSidebar('wh-reports');
+document.getElementById('topbar').innerHTML  = renderTopbar('گزارش‌های انبار','موجودی، کاردکس و گردش کالا');
+
+Object.keys(RP_COLS).forEach(t => {
+  RP.cols[t] = {};
+  RP_COLS[t].forEach(([k,,on]) => RP.cols[t][k] = !!on);
+});
+
+async function rpInit(){
+  const d = await api('/warehouse/rp-meta');
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  RP.meta = d;
+
+  const ws = d.warehouses || [];
+  document.getElementById('rp-wh').innerHTML =
+    (ws.length > 1 ? '<option value="">همه انبارها</option>' : '') +
+    ws.map(w => `<option value="${w.id}">${rpEsc(w.name)}</option>`).join('');
+
+  document.getElementById('rp-cat').innerHTML = '<option value="">همه دسته‌ها</option>' +
+    (d.categories||[]).map(c => `<option value="${rpEsc(c)}">${rpEsc(c)}</option>`).join('');
+
+  if (d.company) document.getElementById('rp-co').textContent = d.company.name || '';
+
+  setTimeout(rpInitDates, 100);
+  rpLoad();
+}
+
+function rpTab(t){
+  RP.tab = t;
+  ['stock','kardex','moves'].forEach(k =>
+    document.getElementById('rt-'+k).classList.toggle('on', k===t));
+  document.getElementById('rp-dates').style.display = t==='stock' ? 'none' : 'flex';
+  document.getElementById('rp-mode').style.display  = t==='stock' ? 'block' : 'none';
+  document.getElementById('rp-colbox').style.display = 'none';
+  rpLoad();
+}
+
+// ── تاریخ شمسی ──
+function rpInitDates(){
+  if (typeof $ !== 'function' || typeof persianDate !== 'function') return;
+  ['rp-from','rp-to'].forEach(k => {
+    const $e = $('#' + k + '-sh');
+    if (!$e.length || $e.data('rp-ready')) return;
+    $e.persianDatepicker({
+      format:'YYYY/MM/DD', initialValue:false, observer:true,
+      theme:'dark', calendarType:'persian', autoClose:true,
+      onSelect: () => setTimeout(() => { rpSync(k); rpLoad(); }, 40)
+    });
+    $e.data('rp-ready', true);
+  });
+  // پیش‌فرض: ابتدای ماه تا امروز
+  try {
+    const now = new persianDate();
+    const st  = new persianDate([now.year(), now.month(), 1]);
+    $('#rp-from-sh').val(st.format('YYYY/MM/DD'));
+    $('#rp-to-sh').val(now.format('YYYY/MM/DD'));
+    rpSync('rp-from'); rpSync('rp-to');
+  } catch(e){}
+}
+
+function rpSync(k){
+  const sh = document.getElementById(k+'-sh'), g = document.getElementById(k);
+  if (!sh || !g) return;
+  const t = (sh.value||'').trim().replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const m = t.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (!m) { g.value = ''; return; }
+  try {
+    const dt = new persianDate([+m[1], +m[2], +m[3]]).toDate();
+    g.value = dt.getFullYear() + '-' +
+              String(dt.getMonth()+1).padStart(2,'0') + '-' +
+              String(dt.getDate()).padStart(2,'0');
+  } catch(e){}
+}
+
+// ── ستون‌ها ──
+function rpCols(){
+  const box = document.getElementById('rp-colbox');
+  if (box.style.display === 'flex') { box.style.display = 'none'; return; }
+  box.innerHTML = RP_COLS[RP.tab].map(([k,label]) =>
+    `<label><input type="checkbox" ${RP.cols[RP.tab][k]?'checked':''} ` +
+    `onchange="RP.cols['${RP.tab}']['${k}']=this.checked;rpRender()"> ${rpEsc(label)}</label>`
+  ).join('');
+  box.style.display = 'flex';
+}
+
+// ── بارگذاری ──
+async function rpLoad(){
+  const el = document.getElementById('rp-body');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  let q = '?warehouse_id=' + (document.getElementById('rp-wh').value || '');
+  const cat = document.getElementById('rp-cat').value;
+  if (cat) q += '&cat=' + encodeURIComponent(cat);
+
+  if (RP.tab === 'stock') {
+    q += '&mode=' + document.getElementById('rp-mode').value;
+  } else {
+    rpSync('rp-from'); rpSync('rp-to');
+    const f = document.getElementById('rp-from').value;
+    const t = document.getElementById('rp-to').value;
+    if (f) q += '&from=' + f;
+    if (t) q += '&to=' + t;
+  }
+
+  const ep = { stock:'rp-stock', kardex:'rp-kardex', moves:'rp-moves' }[RP.tab];
+  const d = await api('/warehouse/' + ep + q);
+  if (!d?.success) { el.innerHTML = '<div class="rp-empty">'+(d?.error||'خطا')+'</div>'; return; }
+
+  RP.data = d;
+  rpRender();
+}
+
+function rpRender(){
+  const el = document.getElementById('rp-body');
+  const d  = RP.data;
+  if (!d) return;
+
+  const rows = d.rows || [];
+  const cols = RP_COLS[RP.tab].filter(([k]) => RP.cols[RP.tab][k]);
+
+  // سربرگ چاپ
+  document.getElementById('rp-head').style.display = 'block';
+  document.getElementById('rp-title').textContent = d.meta?.title || '';
+  document.getElementById('rp-sub').textContent =
+    (d.meta?.from ? 'از ' + d.meta.from + ' تا ' + d.meta.to : 'تاریخ ' + (d.meta?.date||''));
+
+  // خلاصه
+  const t = d.total || {};
+  const S = [];
+  if (t.items != null) S.push(['کالا', t.items, 'var(--text)']);
+  if (t.qty   != null) S.push(['مجموع موجودی', t.qty, 'var(--text)']);
+  if (t.value)         S.push(['ارزش کل (ت)', t.value, 'var(--green)']);
+  if (t.in    != null) S.push(['کل ورود', t.in, 'var(--green)']);
+  if (t.out   != null) S.push(['کل خروج', t.out, 'var(--red)']);
+  document.getElementById('rp-summary').innerHTML = S.map(([l,v,c]) =>
+    `<div><b style="color:${c}">${Number(v).toLocaleString('en-US')}</b><small>${l}</small></div>`
+  ).join('');
+
+  if (!rows.length) { el.innerHTML = '<div class="rp-empty">داده‌ای برای این فیلتر نیست</div>'; return; }
+
+  const NUM = ['n','min','max','initial','qty','price','value','open','in','out','close','bal'];
+
+  let h = '<table class="rp"><thead><tr>' +
+    cols.map(([,l]) => `<th>${rpEsc(l)}</th>`).join('') + '</tr></thead><tbody>';
+
+  rows.forEach(r => {
+    h += '<tr>' + cols.map(([k]) => {
+      let v = r[k];
+      let cls = NUM.includes(k) ? 'num' : '';
+      if (k === 'qty'  && r.low) cls += ' rp-low';
+      if (k === 'in'   && v)     cls += ' rp-in';
+      if (k === 'out'  && v)     cls += ' rp-out';
+      if (v === null || v === undefined || v === '') v = '—';
+      else if (typeof v === 'number') v = Number(v).toLocaleString('en-US');
+      return `<td class="${cls}">${rpEsc(v)}</td>`;
+    }).join('') + '</tr>';
+  });
+
+  // جمع ستون‌های عددی
+  const SUM = ['qty','value','in','out','open','close'];
+  const has = cols.some(([k]) => SUM.includes(k));
+  if (has) {
+    h += '</tbody><tfoot><tr>';
+    cols.forEach(([k], i) => {
+      if (i === 0) { h += '<td>جمع</td>'; return; }
+      if (SUM.includes(k)) {
+        const s = rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+        h += `<td class="num">${Number(s).toLocaleString('en-US')}</td>`;
+      } else h += '<td></td>';
+    });
+    h += '</tr></tfoot>';
+  } else h += '</tbody>';
+
+  el.innerHTML = h + '</table>';
+}
+
+// ── خروجی Excel ──
+function rpExcel(){
+  const d = RP.data;
+  if (!d?.rows?.length) { showToast('داده‌ای برای خروجی نیست','error'); return; }
+
+  const cols = RP_COLS[RP.tab].filter(([k]) => RP.cols[RP.tab][k]);
+  const esc = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+
+  let csv = '\uFEFF';                                  // BOM برای فارسی در اکسل
+  csv += cols.map(([,l]) => esc(l)).join(',') + '\r\n';
+  d.rows.forEach(r => {
+    csv += cols.map(([k]) => esc(r[k] ?? '')).join(',') + '\r\n';
+  });
+
+  const name = { stock:'موجودی', kardex:'کاردکس', moves:'ورود-خروج' }[RP.tab];
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name + '-' + (d.meta?.date || d.meta?.to || '') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('فایل دانلود شد');
+}
+
+function rpEsc(x){
+  return String(x==null?'':x).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+rpInit();
+</script>
+</body>
+</html>

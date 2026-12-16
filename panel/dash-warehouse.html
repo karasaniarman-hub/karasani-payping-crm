@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد انبار — کاراسانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>
+  .st-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+  @media(max-width:700px){.st-row{grid-template-columns:1fr;}}
+  .st{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;}
+  .st::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--sc);}
+  .st .v{font-size:26px;font-weight:900;color:var(--text);}
+  .st .l{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .st .ic{font-size:20px;margin-bottom:6px;}
+  .ls-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);font-size:12.5px;}
+  .ls-row:last-child{border-bottom:none;}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+  <div>
+    <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg> داشبورد انبار</div>
+    <div class="page-sub">حواله‌های در انتظار، آماده‌سازی و موجودی</div>
+  </div>
+  <button class="btn btn-primary" onclick="location.href='orders.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg> حواله‌های انبار</button>
+</div>
+
+<div class="st-row">
+  <div class="st" style="--sc:#10B981"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div class="v" id="s-await">۰</div><div class="l">در انتظار آماده‌سازی</div></div>
+  <div class="st" style="--sc:#22C55E"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div class="v" id="s-prep">۰</div><div class="l">تحویل‌شده به پخش (امروز)</div></div>
+  <div class="st" style="--sc:#EF4444"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="v" id="s-low">۰</div><div class="l">کالاهای کم‌موجودی</div></div>
+</div>
+
+<div class="card">
+  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:4px;">کالاهای کم‌موجودی</div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">موجودی ۵ عدد یا کمتر</div>
+  <div id="low-list"><div style="text-align:center;padding:16px;"><div class="spinner"></div></div></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+document.getElementById('topbar').innerHTML  = renderTopbar('داشبورد انبار', currentComp?.name||'');
+function fn(n){ return Number(n||0).toLocaleString('en-US'); }
+function faD(s){ return String(s).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]); }
+
+(async function(){
+  const data = await api('/warehouse/board');
+  if(data?.success){
+    document.getElementById('s-await').textContent = fn(data.awaiting_count);
+    document.getElementById('s-prep').textContent  = fn(data.prepared_today);
+    document.getElementById('s-low').textContent   = fn(data.low_stock);
+  }
+  const ls = await api('/warehouse/low-stock');
+  const box = document.getElementById('low-list');
+  if(ls?.items && ls.items.length){
+    box.innerHTML = ls.items.map(p=>`<div class="ls-row"><span style="color:var(--text);font-weight:600;">${p.name}</span><span style="color:${p.stock<=2?'#EF4444':'#10B981'};font-weight:700;">${faD(p.stock)} ${p.unit||'عدد'}</span></div>`).join('');
+  } else {
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:16px;">کالای کم‌موجودی وجود ندارد</div>';
+  }
+})();
+</script>
+</body>
+</html>

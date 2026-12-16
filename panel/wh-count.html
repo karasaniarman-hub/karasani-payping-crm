@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>انبارگردانی</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<script defer src="/assets/lib/jsbarcode.min.js"></script>
+<style>
+.ct-tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;}
+.ct-tab{background:var(--l4);border:1px solid var(--border);border-radius:11px;
+  padding:9px 17px;font-family:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;}
+.ct-tab.on{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);
+  color:var(--green);font-weight:700;}
+
+.ct-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.ct-bar select,.ct-bar input{height:38px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-family:inherit;font-size:12.5px;padding:0 12px;}
+
+table.ct{width:100%;border-collapse:collapse;font-size:12.5px;}
+table.ct th{background:var(--l4);padding:11px 9px;font-size:11.5px;font-weight:700;
+  color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;}
+table.ct td{padding:9px;border-bottom:1px solid var(--border);}
+table.ct input{width:82px;height:34px;text-align:center;direction:ltr;
+  border-radius:9px;border:1px solid var(--border);background:var(--card);
+  color:var(--text);font-family:inherit;font-size:13px;}
+table.ct input:focus{border-color:rgba(16,185,129,.5);outline:none;}
+.num{text-align:center;direction:ltr;}
+.d-plus{color:var(--green);font-weight:800;}
+.d-minus{color:var(--red);font-weight:800;}
+.d-zero{color:var(--muted);}
+
+.ct-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:12px;margin-bottom:16px;}
+.ct-sum > div{background:var(--sf1);border:1px solid var(--border);border-radius:16px;
+  padding:15px;text-align:center;box-shadow:var(--sh-md);}
+.ct-sum b{display:block;font-size:22px;font-weight:900;direction:ltr;}
+.ct-sum small{font-size:11px;color:var(--muted);}
+
+.bc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+.bc-card{border:1px solid var(--border);border-radius:12px;padding:12px;
+  background:#fff;text-align:center;}
+.bc-card .nm{font-size:11px;color:#000;margin-bottom:3px;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bc-card .sr{font-size:10px;color:#555;margin-bottom:6px;direction:ltr;}
+.bc-card svg{max-width:100%;}
+.ct-empty{text-align:center;padding:50px;color:var(--muted);font-size:13.5px;}
+
+@media print{
+  body *{visibility:hidden;}
+  #ct-print,#ct-print *{visibility:visible;}
+  #ct-print{position:absolute;inset:0;padding:12px;background:#fff;color:#000;}
+  #ct-print table.ct th{background:#eee !important;color:#000 !important;}
+  #ct-print table.ct td{color:#000 !important;border-color:#999 !important;}
+  .no-print{display:none !important;}
+  .bc-grid{grid-template-columns:repeat(3,1fr) !important;}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="main">
+    <div id="topbar"></div>
+    <div class="content">
+
+      <div class="ct-tabs no-print">
+        <button class="ct-tab on" id="ct-t1" onclick="ctTab('count')">انبارگردانی</button>
+        <button class="ct-tab"    id="ct-t2" onclick="ctTab('barcode')">چاپ بارکد</button>
+      </div>
+
+      <!-- انبارگردانی -->
+      <div id="pane-count">
+        <div class="ct-bar no-print">
+          <select id="c-wh" onchange="ctLoad()"></select>
+          <select id="c-cat" onchange="ctLoad()"><option value="">همه دسته‌ها</option></select>
+          <div style="flex:1;"></div>
+          <button class="btn btn-ghost btn-sm" onclick="window.print()">چاپ برگه</button>
+          <button class="btn btn-primary btn-sm" id="c-save" onclick="ctApply()">ثبت انبارگردانی</button>
+        </div>
+
+        <div class="ct-sum no-print" id="c-sum"></div>
+
+        <div id="ct-print">
+          <div style="display:none;text-align:center;margin-bottom:12px;" id="c-head">
+            <div style="font-size:15px;font-weight:800;" id="c-co"></div>
+            <div style="font-size:13px;margin-top:4px;">برگهٔ انبارگردانی</div>
+            <div style="font-size:11px;color:#666;margin-top:3px;" id="c-sub"></div>
+          </div>
+          <div class="card" style="padding:0;overflow:auto;" id="c-body">
+            <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- بارکد -->
+      <div id="pane-barcode" style="display:none;">
+        <div class="ct-bar no-print">
+          <select id="b-cat" onchange="bcLoad()"><option value="">همه دسته‌ها</option></select>
+          <input type="text" id="b-q" placeholder="جستجو..." oninput="bcDebounce()" style="flex:1;min-width:160px;">
+          <select id="b-cols" onchange="bcRender()">
+            <option value="3">۳ ستون</option>
+            <option value="2">۲ ستون</option>
+            <option value="4">۴ ستون</option>
+          </select>
+          <select id="b-src" onchange="bcRender()">
+            <option value="serial">سریال</option>
+            <option value="sku">کد کالا</option>
+            <option value="id">شناسه</option>
+          </select>
+          <div style="flex:1;"></div>
+          <button class="btn btn-primary btn-sm" onclick="window.print()">چاپ برچسب</button>
+        </div>
+        <div id="b-body">
+          <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+let CT = { tab:'count', rows:[], meta:null, bc:[], tmr:null };
+
+document.getElementById('sidebar').innerHTML = renderSidebar('wh-count');
+document.getElementById('topbar').innerHTML  = renderTopbar('انبارگردانی','شمارش موجودی و چاپ بارکد');
+
+async function ctInit(){
+  const d = await api('/warehouse/rp-meta');
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  CT.meta = d;
+
+  const ws = d.warehouses || [];
+  if (!ws.length) {
+    document.getElementById('c-body').innerHTML =
+      '<div class="ct-empty">ابتدا یک انبار تعریف کنید</div>';
+    return;
+  }
+  document.getElementById('c-wh').innerHTML =
+    ws.map(w => `<option value="${w.id}">${ctEsc(w.name)}</option>`).join('');
+
+  const cats = '<option value="">همه دسته‌ها</option>' +
+    (d.categories||[]).map(c => `<option value="${ctEsc(c)}">${ctEsc(c)}</option>`).join('');
+  document.getElementById('c-cat').innerHTML = cats;
+  document.getElementById('b-cat').innerHTML = cats;
+
+  if (d.company) document.getElementById('c-co').textContent = d.company.name || '';
+  ctLoad();
+}
+
+function ctTab(t){
+  CT.tab = t;
+  document.getElementById('ct-t1').classList.toggle('on', t==='count');
+  document.getElementById('ct-t2').classList.toggle('on', t==='barcode');
+  document.getElementById('pane-count').style.display   = t==='count' ? 'block' : 'none';
+  document.getElementById('pane-barcode').style.display = t==='barcode' ? 'block' : 'none';
+  if (t === 'barcode' && !CT.bc.length) bcLoad();
+}
+
+// ══ انبارگردانی ══
+async function ctLoad(){
+  const el = document.getElementById('c-body');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  const wid = document.getElementById('c-wh').value;
+  const cat = document.getElementById('c-cat').value;
+  const d = await api('/warehouse/ct-sheet?warehouse_id=' + wid +
+                      (cat ? '&cat=' + encodeURIComponent(cat) : ''));
+  if (!d?.success) { el.innerHTML = '<div class="ct-empty">'+(d?.error||'خطا')+'</div>'; return; }
+
+  CT.rows = (d.rows || []).map(r => ({ ...r, actual: '' }));
+  document.getElementById('c-head').style.display = 'block';
+  document.getElementById('c-sub').textContent =
+    (d.warehouse || '') + ' — ' + new Date().toLocaleDateString('fa-IR-u-nu-latn');
+
+  if (!CT.rows.length) { el.innerHTML = '<div class="ct-empty">کالایی در این انبار نیست</div>'; return; }
+  ctRender();
+}
+
+function ctRender(){
+  const el = document.getElementById('c-body');
+  el.innerHTML =
+    '<table class="ct"><thead><tr>' +
+      '<th>ردیف</th><th>کد</th><th>نام کالا</th><th>قفسه</th><th>واحد</th>' +
+      '<th>موجودی سیستم</th><th>شمارش</th><th>مغایرت</th>' +
+    '</tr></thead><tbody>' +
+    CT.rows.map((r,i) => {
+      const a = r.actual === '' ? null : parseInt(r.actual);
+      const df = a === null ? null : a - r.system;
+      const cls = df === null ? 'd-zero' : df > 0 ? 'd-plus' : df < 0 ? 'd-minus' : 'd-zero';
+      return '<tr>' +
+        '<td class="num">' + (i+1) + '</td>' +
+        '<td class="num">' + ctEsc(r.sku || '—') + '</td>' +
+        '<td>' + ctEsc(r.name) + '</td>' +
+        '<td class="num">' + ctEsc(r.location || '—') + '</td>' +
+        '<td class="num">' + ctEsc(r.unit || '') + '</td>' +
+        '<td class="num"><b>' + Number(r.system).toLocaleString('en-US') + '</b></td>' +
+        '<td class="num"><input type="tel" value="' + (r.actual) + '" ' +
+          'oninput="ctSet(' + i + ',this.value)" placeholder="—"></td>' +
+        '<td class="num ' + cls + '">' +
+          (df === null ? '—' : (df > 0 ? '+' : '') + Number(df).toLocaleString('en-US')) +
+        '</td></tr>';
+    }).join('') +
+    '</tbody></table>';
+  ctSum();
+}
+
+function ctSet(i, v){
+  CT.rows[i].actual = String(v).replace(/[^\d]/g, '');
+  // فقط سلول مغایرت را به‌روز کن تا فوکوس نپرد
+  const tr = document.querySelectorAll('#c-body tbody tr')[i];
+  if (tr) {
+    const a  = CT.rows[i].actual === '' ? null : parseInt(CT.rows[i].actual);
+    const df = a === null ? null : a - CT.rows[i].system;
+    const td = tr.lastElementChild;
+    td.className = 'num ' + (df === null ? 'd-zero' : df > 0 ? 'd-plus' : df < 0 ? 'd-minus' : 'd-zero');
+    td.textContent = df === null ? '—' : (df > 0 ? '+' : '') + Number(df).toLocaleString('en-US');
+  }
+  ctSum();
+}
+
+function ctSum(){
+  const done = CT.rows.filter(r => r.actual !== '').length;
+  const diff = CT.rows.filter(r => r.actual !== '' && parseInt(r.actual) !== r.system).length;
+  const plus = CT.rows.reduce((a,r) => {
+    if (r.actual === '') return a;
+    const d = parseInt(r.actual) - r.system; return a + (d > 0 ? d : 0);
+  }, 0);
+  const minus = CT.rows.reduce((a,r) => {
+    if (r.actual === '') return a;
+    const d = parseInt(r.actual) - r.system; return a + (d < 0 ? -d : 0);
+  }, 0);
+
+  document.getElementById('c-sum').innerHTML =
+    `<div><b>${CT.rows.length}</b><small>کل کالا</small></div>` +
+    `<div><b style="color:var(--green)">${done}</b><small>شمارش‌شده</small></div>` +
+    `<div><b style="color:${diff?'var(--orange)':'var(--muted)'}">${diff}</b><small>مغایرت</small></div>` +
+    `<div><b style="color:var(--green)">+${plus.toLocaleString('en-US')}</b><small>اضافی</small></div>` +
+    `<div><b style="color:var(--red)">−${minus.toLocaleString('en-US')}</b><small>کسری</small></div>`;
+}
+
+async function ctApply(){
+  const counted = CT.rows.filter(r => r.actual !== '');
+  if (!counted.length) { showToast('هیچ شمارشی وارد نشده','error'); return; }
+
+  const diff = counted.filter(r => parseInt(r.actual) !== r.system);
+  if (!diff.length) { showToast('مغایرتی نیست — موجودی تأیید شد'); return; }
+
+  if (!confirm(diff.length + ' مورد مغایرت دارد و موجودی اصلاح می‌شود. ادامه؟')) return;
+
+  setLoading('c-save', true);
+  const d = await api('/warehouse/ct-apply','POST',{
+    warehouse_id: parseInt(document.getElementById('c-wh').value),
+    counts: counted.map(r => ({ product_id: r.pid, actual: parseInt(r.actual) })),
+    note: 'انبارگردانی ' + new Date().toLocaleDateString('fa-IR-u-nu-latn'),
+  });
+  setLoading('c-save', false);
+
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  showToast(d.message || 'ثبت شد');
+  ctLoad();
+}
+
+// ══ بارکد ══
+function bcDebounce(){ clearTimeout(CT.tmr); CT.tmr = setTimeout(bcLoad, 350); }
+
+async function bcLoad(){
+  const el = document.getElementById('b-body');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  const cat = document.getElementById('b-cat').value;
+  const q   = document.getElementById('b-q').value.trim();
+  let p = '?';
+  if (cat) p += 'cat=' + encodeURIComponent(cat) + '&';
+  if (q)   p += 'q=' + encodeURIComponent(q);
+
+  const d = await api('/warehouse/bc-list' + p);
+  if (!d?.success) { el.innerHTML = '<div class="ct-empty">'+(d?.error||'خطا')+'</div>'; return; }
+  CT.bc = d.rows || [];
+  bcRender();
+}
+
+function bcRender(){
+  const el = document.getElementById('b-body');
+  if (!CT.bc.length) { el.innerHTML = '<div class="ct-empty">کالایی پیدا نشد</div>'; return; }
+
+  const src  = document.getElementById('b-src').value;
+  const cols = document.getElementById('b-cols').value;
+
+  el.innerHTML = '<div class="bc-grid" id="bc-grid" style="grid-template-columns:repeat(' +
+    cols + ',1fr);">' +
+    CT.bc.map((p,i) => {
+      const code = String(p[src] || p.id);
+      return '<div class="bc-card">' +
+        '<div class="nm">' + ctEsc(p.name) + '</div>' +
+        '<div class="sr">' + ctEsc(code) + '</div>' +
+        '<svg id="bc-' + i + '"></svg></div>';
+    }).join('') + '</div>';
+
+  // رندر بارکدها
+  if (typeof JsBarcode !== 'function') {
+    el.insertAdjacentHTML('afterbegin',
+      '<div class="ct-empty" style="padding:20px;color:var(--orange);">' +
+      'کتابخانهٔ بارکد بارگذاری نشد — فقط متن نمایش داده می‌شود</div>');
+    return;
+  }
+  CT.bc.forEach((p,i) => {
+    const code = String(p[src] || p.id);
+    try {
+      JsBarcode('#bc-' + i, code, {
+        format: 'CODE128', width: 1.6, height: 44,
+        fontSize: 12, margin: 4, displayValue: false,
+      });
+    } catch(e) {}
+  });
+}
+
+function ctEsc(x){
+  return String(x==null?'':x).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+ctInit();
+</script>
+</body>
+</html>

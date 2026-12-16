@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشتریان سایت — فروش هوشمند</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- woo-connect-v3 -->
+<style>
+.sc-row{display:flex;align-items:center;gap:12px;padding:13px 16px;
+  border-bottom:1px solid rgba(255,255,255,.05);}
+.sc-row:last-child{border-bottom:none;}
+.sc-meta{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.75;}
+.sc-num{text-align:center;min-width:74px;}
+.sc-num b{display:block;font-size:15px;font-weight:800;color:var(--text);direction:ltr;}
+.sc-num small{font-size:10px;color:var(--muted);}
+.um-card{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.22);
+  border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+</style>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-left:6px;"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>مشتریان سایت</div>
+        <div class="page-sub">خریداران فروشگاه اینترنتی</div>
+    </div>
+</div>
+
+<div class="kpi-grid" style="margin-bottom:16px;">
+    <div class="kpi"><div class="kpi-val" id="k-cust">—</div><div class="kpi-label">مشتری</div></div>
+    <div class="kpi"><div class="kpi-val" id="k-orders">—</div><div class="kpi-label">سفارش سایت</div></div>
+    <div class="kpi"><div class="kpi-val" id="k-pending">—</div><div class="kpi-label">در انتظار تأیید</div></div>
+    <div class="kpi"><div class="kpi-val" id="k-spent">—</div><div class="kpi-label">مجموع خرید (تومان)</div></div>
+</div>
+
+<!-- اقلام بدون تطابق -->
+<div id="um-wrap" style="display:none;margin-bottom:16px;">
+    <div style="font-size:13px;font-weight:800;color:#F59E0B;margin-bottom:9px;">
+        اقلامی که محصولشان پیدا نشد — تعیین تکلیف کنید
+    </div>
+    <div id="um-list"></div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="f-q" class="form-input" placeholder="جستجوی نام، موبایل یا شهر…"
+               style="flex:1;min-width:200px;" oninput="debounced()">
+    </div>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;" id="list">
+    <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+</div>
+
+</div></div></div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth()) throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('sitecustomers');
+document.getElementById('topbar').innerHTML  = renderTopbar('مشتریان سایت','خریداران فروشگاه اینترنتی');
+
+// ═══ woo-connect-v3 ═══
+let allProducts = [];
+let tmr = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n){ return Number(n||0).toLocaleString('en-US'); }
+function debounced(){ clearTimeout(tmr); tmr = setTimeout(loadCustomers, 350); }
+
+async function loadStatus(){
+    const d = await api('/woo-admin/status');
+    if(!d?.success) return;
+    const s = d.stats || {};
+    document.getElementById('k-cust').textContent    = Number(s.customers||0).toLocaleString('en-US');
+    document.getElementById('k-orders').textContent  = Number(s.orders||0).toLocaleString('en-US');
+    document.getElementById('k-pending').textContent = Number(s.pending||0).toLocaleString('en-US');
+}
+
+async function loadCustomers(){
+    const q = (document.getElementById('f-q').value || '').trim();
+    const d = await api('/woo-admin/customers' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    const w = document.getElementById('list');
+    if(!d?.success){
+        w.innerHTML = '<div style="padding:34px;text-align:center;color:#EF4444;">'
+                    + esc(d?.error || 'بارگذاری نشد') + '</div>';
+        return;
+    }
+    const sum = d.summary || {};
+    document.getElementById('k-spent').textContent = money(sum.spent);
+
+    const list = d.customers || [];
+    if(!list.length){
+        w.innerHTML = '<div style="padding:38px;text-align:center;color:var(--muted);font-size:13px;">'
+                    + (q ? 'مشتری‌ای با این جستجو پیدا نشد'
+                         : 'هنوز سفارشی از سایت ثبت نشده است') + '</div>';
+        return;
+    }
+    w.innerHTML = list.map(c =>
+        '<div class="sc-row">'
+      +   '<div style="flex:1;min-width:0;">'
+      +     '<b style="font-size:13.5px;">' + esc(c.full_name) + '</b>'
+      +     '<div class="sc-meta">'
+      +       '<span style="direction:ltr;display:inline-block;">' + esc(c.phone) + '</span>'
+      +       (c.city ? ' · ' + esc(c.city) : '')
+      +       (c.province && c.province !== c.city ? '، ' + esc(c.province) : '')
+      +       (c.address ? '<br>' + esc(String(c.address).slice(0,70)) : '')
+      +     '</div>'
+      +   '</div>'
+      +   '<div class="sc-num"><b>' + Number(c.orders_count||0).toLocaleString('en-US') + '</b><small>سفارش</small></div>'
+      +   '<div class="sc-num"><b style="color:var(--green);font-size:13px;">' + money(c.total_spent) + '</b><small>تومان</small></div>'
+      + '</div>').join('');
+}
+
+async function loadUnmatched(){
+    const d = await api('/woo-admin/unmatched');
+    const wrap = document.getElementById('um-wrap');
+    if(!d?.success || !(d.items || []).length){ wrap.style.display = 'none'; return; }
+
+    // فهرست محصولات برای انتخاب — یک بار
+    if(!allProducts.length){
+        const p = await api('/products');
+        if(p?.success) allProducts = p.products || [];
+    }
+    const opts = '<option value="">— بدون نگاشت، فقط بررسی‌شده —</option>' +
+        allProducts.map(x => '<option value="' + x.id + '">' + esc(x.name)
+                           + (x.sku ? ' (' + esc(x.sku) + ')' : '') + '</option>').join('');
+
+    wrap.style.display = 'block';
+    document.getElementById('um-list').innerHTML = d.items.map(it =>
+        '<div class="um-card">'
+      +   '<div style="font-size:12.5px;font-weight:700;margin-bottom:4px;">' + esc(it.name) + '</div>'
+      +   '<div style="font-size:11px;color:var(--muted);margin-bottom:9px;">'
+      +     (it.order_no ? 'سفارش ' + esc(it.order_no) + ' · ' : '')
+      +     'تعداد ' + Number(it.qty).toLocaleString('en-US')
+      +     (it.woo_sku ? ' · کد سایت ' + esc(it.woo_sku) : '')
+      +   '</div>'
+      +   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+      +     '<select class="form-input form-select" id="um-p-' + it.id + '" style="flex:1;min-width:180px;">' + opts + '</select>'
+      +     '<button class="btn btn-primary btn-sm" onclick="resolveItem(' + it.id + ')">ثبت</button>'
+      +   '</div>'
+      + '</div>').join('');
+}
+
+async function resolveItem(id){
+    const sel = document.getElementById('um-p-' + id);
+    const pid = sel ? sel.value : '';
+    const d = await api('/woo-admin/resolve', 'POST', {
+        unmatched_id: id,
+        product_id: pid ? parseInt(pid, 10) : 0,
+    });
+    if(!d?.success){ showToast(d?.error || 'ثبت نشد', 'error'); return; }
+    showToast(d.message || 'ثبت شد');
+    loadUnmatched();
+}
+
+loadStatus();
+loadCustomers();
+loadUnmatched();
+</script>
+</body>
+</html>

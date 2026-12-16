@@ -1,0 +1,10 @@
+.env
+.env.*
+*.sql
+*.bak
+*.pre-*
+*.woobak
+*.disabled
+node_modules/
+vendor/
+.DS_Store

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تنظیمات</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>.content .kpi .kpi-val{color:var(--text) !important}
+/* renew-core-v1 */
+.rs-m{flex:1;padding:9px 4px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;
+  cursor:pointer;background:rgba(255,255,255,.04);color:var(--muted);
+  border:1px solid rgba(255,255,255,.10);transition:all .15s;}
+.rs-m:hover{background:rgba(255,255,255,.07);}
+.rs-m.on{background:rgba(16,185,129,.14);color:var(--green);border-color:rgba(16,185,129,.45);}
+</style>
+<!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> تنظیمات شرکت</div>
+        <div class="page-sub">پیکربندی و تنظیمات اختصاصی شرکت</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+<!-- Company Profile -->
+<div class="card" id="non-mgr-note" style="display:none;">
+    <div style="font-size:13px;color:var(--muted);line-height:1.9;">
+        تنظیمات شرکت، پیامک، اطلاعات بانکی و تمدید اشتراک فقط از حساب مدیرکل قابل دسترسی است.
+        برای تغییر این موارد با مدیرکل شرکت تماس بگیرید.
+    </div>
+</div>
+
+<div class="card mgr-only" id="card-company">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></svg> اطلاعات شرکت</div>
+    <div class="alert alert-success" id="profile-ok" style="display:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> تغییرات ذخیره شد</div>
+    <div class="form-group">
+        <label class="form-label">نام شرکت</label>
+        <input type="text" id="s-name" class="form-input" placeholder="شرکت ادوینه">
+    </div>
+    <div class="form-group">
+        <label class="form-label">تلفن</label>
+        <input type="text" id="s-phone" class="form-input">
+    </div>
+    <div class="form-group">
+        <label class="form-label">ایمیل</label>
+        <input type="email" id="s-email" class="form-input">
+    </div>
+    <div class="form-group">
+        <label class="form-label">رنگ برند</label>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <input type="color" id="s-color" value="#10B981" style="width:50px;height:36px;padding:2px;background:transparent;border:1px solid rgba(255,255,255,0.1);border-radius:8px;cursor:pointer;">
+            <span style="font-size:12px;color:#9B98A8;">رنگ دکمه‌ها و هدر اپ ویزیتور</span>
+        </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="saveProfile()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ذخیره اطلاعات</button>
+</div>
+
+<!-- Right column -->
+<div style="display:flex;flex-direction:column;gap:16px;">
+
+<!-- SMS -->
+<div class="card mgr-only" id="card-sms">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg> پیامک (ملی‌پیامک)</div>
+    <div class="alert alert-success" id="sms-ok" style="display:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> تنظیمات پیامک ذخیره شد</div>
+    <div class="alert alert-error" id="sms-err" style="display:none;"></div>
+    <div id="sms-status" style="margin-bottom:12px;"></div>
+    <div class="form-group">
+        <label class="form-label">نام کاربری</label>
+        <input type="text" id="s-sms-user" class="form-input" placeholder="نام کاربری ملی‌پیامک" style="direction:ltr;font-family:monospace;">
+    </div>
+    <div class="form-group">
+        <label class="form-label">رمز عبور</label>
+        <input type="password" id="s-sms-pass" class="form-input" placeholder="••••••• (خالی = بدون تغییر)" style="direction:ltr;font-family:monospace;">
+    </div>
+    <div class="form-group">
+        <label class="form-label">شماره خط فرستنده</label>
+        <input type="text" id="s-sms-line" class="form-input" placeholder="مثلاً 50002710..." style="direction:ltr;font-family:monospace;">
+    </div>
+    <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text);">
+            <input type="checkbox" id="s-sms-enabled" style="width:18px;height:18px;cursor:pointer;">
+            ارسال پیامک فعال باشد
+        </label>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="testSms()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> تست ارسال</button>
+        <button class="btn btn-primary" style="flex:2;justify-content:center;" onclick="saveSms()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ذخیره تنظیمات</button>
+    </div>
+</div>
+
+
+<!-- order-sms-controls-v1 — تنظیمات مستقل پیامک سفارش -->
+<div class="card mgr-only" id="card-order-sms" style="margin-top:16px;">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:14px;">
+        تنظیمات پیامک سفارش
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;">
+        ارسال پیامک‌های مربوط به سفارش را مستقل از تنظیمات سرویس پیامک مدیریت کنید.
+    </div>
+    <div class="alert alert-success" id="order-sms-ok" style="display:none;">
+        تنظیمات پیامک سفارش ذخیره شد
+    </div>
+    <div class="alert alert-error" id="order-sms-err" style="display:none;"></div>
+
+    <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text);">
+            <input type="checkbox" id="order-sms-visitor" style="width:18px;height:18px;cursor:pointer;">
+            ارسال پیامک سفارش ویزیتور
+        </label>
+    </div>
+    <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text);">
+            <input type="checkbox" id="order-sms-marketing" style="width:18px;height:18px;cursor:pointer;">
+            ارسال پیامک سفارش برای سرپرست فروش
+        </label>
+    </div>
+    <button class="btn btn-primary" id="btn-save-order-sms"
+            style="width:100%;justify-content:center;" onclick="saveOrderSmsSettings()">
+        ذخیره تنظیمات پیامک سفارش
+    </button>
+</div>
+
+<!-- otp-only-v1 — بلوک تغییر رمز حذف شد: ورود پنل فقط با کد یک‌بارمصرف است -->
+
+</div>
+</div>
+
+<!-- Bank info -->
+<div class="card mgr-only" id="card-bank" style="margin-top:16px;">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg> اطلاعات بانکی</div>
+    <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:#93C5FD;">
+        ℹ️ این اطلاعات در پایین فاکتورهای فروش نمایش داده می‌شود تا مشتریان بتوانند وجه را واریز کنند.
+    </div>
+    <div class="alert alert-success" id="bank-ok" style="display:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> اطلاعات بانکی ذخیره شد</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="form-group">
+            <label class="form-label">نام بانک</label>
+            <input type="text" id="b-bank" class="form-input" placeholder="بانک ملی ایران">
+        </div>
+        <div class="form-group">
+            <label class="form-label">نام صاحب حساب</label>
+            <input type="text" id="b-owner" class="form-input" placeholder="شرکت ادوینه">
+        </div>
+        <div class="form-group">
+            <label class="form-label">شماره حساب</label>
+            <input type="text" id="b-account" class="form-input" placeholder="0123456789" style="direction:ltr;font-family:monospace;">
+        </div>
+        <div class="form-group">
+            <label class="form-label">شماره کارت</label>
+            <input type="text" id="b-card" class="form-input" placeholder="6037-xxxx-xxxx-xxxx" maxlength="19" style="direction:ltr;font-family:monospace;" oninput="formatCard(this)">
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+            <label class="form-label">شماره شبا</label>
+            <input type="text" id="b-sheba" class="form-input" placeholder="IR000000000000000000000000" maxlength="26" style="direction:ltr;font-family:monospace;">
+        </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveBankInfo()" style="width:auto;padding:10px 24px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ذخیره اطلاعات بانکی</button>
+</div>
+
+<!-- License info -->
+<div class="card mgr-only" id="card-license" style="margin-top:16px;">
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:16px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> اطلاعات اشتراک</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">پلن فعلی</div>
+            <div style="font-size:16px;font-weight:800;color:var(--green);" id="lic-plan">—</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">ویزیتور مجاز</div>
+            <div style="font-size:16px;font-weight:800;color:var(--text);" id="lic-users">—</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">انقضا</div>
+            <div style="font-size:14px;font-weight:800;" id="lic-expire">—</div>
+        </div>
+    </div>
+    <div style="margin-top:14px;text-align:center;">
+        <button class="btn btn-primary" id="btn-renew-open" onclick="openRenewSub()" style="width:auto;padding:10px 26px;display:inline-flex;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;margin-left:6px;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            تمدید اشتراک
+        </button>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar').innerHTML = renderSidebar('settings');
+document.getElementById('topbar').innerHTML  = renderTopbar('تنظیمات','پیکربندی شرکت');
+
+// ═══ renew-core-v1 — تمدید اشتراک با درگاه (فقط مدیرکل) ═══
+// سرور مستقل هم بررسی می‌کند: همهٔ مسیرهای payment روی require_role('manager') قفل‌اند.
+// مبلغ همیشه سمت سرور محاسبه می‌شود؛ مرورگر فقط تعداد ماه را می‌فرستد.
+function isManagerRole(){
+    return !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'manager');
+}
+
+/** کارت‌های مخصوص مدیرکل را برای بقیهٔ نقش‌ها پنهان می‌کند */
+function applySettingsScope(){
+    if (isManagerRole()) return;
+    document.querySelectorAll('.mgr-only').forEach(el => el.style.display = 'none');
+    const n = document.getElementById('non-mgr-note');
+    if (n) n.style.display = 'block';
+}
+
+let RS = { months:1, quote:null };
+const rsFa    = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const rsMoney = n => Number(n||0).toLocaleString('en-US');
+
+function openRenewSub(){
+    if (!isManagerRole()) { showToast('تمدید اشتراک فقط از حساب مدیرکل ممکن است','error'); return; }
+    RS.months = 1; RS.quote = null;
+    document.querySelectorAll('#rs-months .rs-m').forEach(b =>
+        b.classList.toggle('on', b.dataset.m === '1'));
+    hideAlert('rs-alert');
+    openModal('modal-renew-sub');
+    loadRenewSub();
+}
+
+function rsPick(m){
+    RS.months = m;
+    document.querySelectorAll('#rs-months .rs-m').forEach(b =>
+        b.classList.toggle('on', Number(b.dataset.m) === m));
+    loadRenewSub();
+}
+
+async function loadRenewSub(){
+    const box = document.getElementById('rs-box');
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:8px;">در حال محاسبه…</div>';
+    document.getElementById('rs-pay').disabled = true;
+
+    const d = await api('/payment/renew-info?months=' + RS.months);
+    if (!d?.success) {
+        box.innerHTML = '<div style="text-align:center;color:#EF4444;font-size:12px;padding:8px;">'
+                      + (d?.error || 'محاسبه ممکن نشد') + '</div>';
+        RS.quote = null; return;
+    }
+    RS.quote = d;
+
+    let h = '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">بسته‌های فعال شما</div>';
+    (d.bundles || []).forEach(b => {
+        h += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;">'
+           + '<span>' + b.name + '</span><span style="color:var(--muted);direction:ltr;">'
+           + (b.monthly > 0 ? rsMoney(b.monthly) + ' /ماه' : '—') + '</span></div>';
+    });
+    h += '<div style="border-top:1px solid rgba(255,255,255,.1);margin:10px 0 8px;"></div>';
+    if (d.monthly_part > 0) h += rsLine('شارژ دوره‌ای (' + rsFa(d.months) + ' ماه)', rsMoney(d.monthly_part));
+    if (d.support_part > 0) h += rsLine('پشتیبانی (' + rsFa(d.support_percent) + '٪ سالانه، ماهانه)', rsMoney(d.support_part));
+    h += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:800;'
+       + 'padding-top:9px;margin-top:7px;border-top:1px solid rgba(255,255,255,.1);">'
+       + '<span>مبلغ قابل پرداخت</span><span style="direction:ltr;color:var(--green);">'
+       + rsMoney(d.amount) + ' تومان</span></div>';
+    h += '<div style="font-size:11.5px;color:var(--muted);margin-top:10px;">اشتراک تا '
+       + '<b style="color:var(--text);">' + String(d.new_expires).slice(0,10) + '</b> تمدید می‌شود.</div>';
+    box.innerHTML = h;
+
+    const btn = document.getElementById('rs-pay');
+    if (!d.gateway_ready) {
+        btn.disabled = true;
+        showAlert('rs-alert','درگاه پرداخت فعال نیست. با پشتیبانی تماس بگیرید.');
+    } else if (d.amount < 1000) {
+        btn.disabled = true;
+        showAlert('rs-alert','مبلغ محاسبه‌شده کمتر از حداقل مجاز درگاه است. با پشتیبانی تماس بگیرید.');
+    } else {
+        btn.disabled = false;
+        hideAlert('rs-alert');
+    }
+}
+
+function rsLine(t,v){
+    return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;">'
+         + '<span>' + t + '</span><span style="direction:ltr;">' + v + '</span></div>';
+}
+
+async function rsPay(){
+    if (!RS.quote) return;
+    hideAlert('rs-alert');
+    setLoading('rs-pay', true);
+    const d = await api('/payment/buy','POST',{ kind:'renew', months: RS.months });
+    setLoading('rs-pay', false);
+    if (!d?.success || !d.redirect) {
+        showAlert('rs-alert', d?.error || 'اتصال به درگاه ممکن نشد');
+        return;
+    }
+    window.location.href = d.redirect;
+}
+
+async function loadSettings(){
+    const data = await api(`/companies/${currentComp?.id}`);
+    if(!data?.company) return;
+    const c = data.company;
+    loadSmsSettings(c);
+
+    document.getElementById('s-name').value  = c.name  || '';
+    document.getElementById('s-phone').value = c.phone || '';
+    document.getElementById('s-email').value = c.email || '';
+    document.getElementById('s-color').value = c.color || '#10B981';
+
+    document.getElementById('lic-plan').textContent   = c.plan_name || '—';
+    document.getElementById('lic-users').textContent  = c.max_users || '—';
+    const days = c.expires_at ? Math.ceil((new Date(c.expires_at)-new Date())/86400000) : 0;
+    const expEl = document.getElementById('lic-expire');
+    expEl.textContent = days>0 ? days+' روز' : 'منقضی';
+    expEl.style.color = days<=7?'#EF4444':days<=30?'#10B981':'#10B981';
+}
+
+async function saveProfile(){
+    const body = {
+        name:  document.getElementById('s-name').value.trim(),
+        phone: document.getElementById('s-phone').value.trim(),
+        email: document.getElementById('s-email').value.trim(),
+        color: document.getElementById('s-color').value,
+    };
+    const data = await api(`/companies/${currentComp?.id}`,'PUT',body);
+    if(data?.success){
+        document.getElementById('profile-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('profile-ok').style.display='none',3000);
+        currentComp = {...currentComp, ...body};
+        localStorage.setItem('kcrm_panel_company', JSON.stringify(currentComp));
+        showToast('اطلاعات شرکت ذخیره شد');
+    } else showToast(data?.error||'خطا','error');
+}
+
+function formatCard(inp){
+    let v=inp.value.replace(/\D/g,'');
+    inp.value=v.replace(/(.{4})/g,'$1-').replace(/-$/,'');
+}
+
+async function loadBankInfo(){
+    const data=await api(`/companies/${currentComp?.id}`);
+    if(!data?.company) return;
+    const c=data.company;
+    document.getElementById('b-bank').value    =c.bank_name    ||'';
+    document.getElementById('b-owner').value   =c.bank_owner   ||'';
+    document.getElementById('b-account').value =c.bank_account ||'';
+    document.getElementById('b-card').value    =c.bank_card    ||'';
+    document.getElementById('b-sheba').value   =c.bank_sheba   ||'';
+}
+
+async function saveBankInfo(){
+    const body={
+        bank_name:    document.getElementById('b-bank').value.trim(),
+        bank_owner:   document.getElementById('b-owner').value.trim(),
+        bank_account: document.getElementById('b-account').value.trim(),
+        bank_card:    document.getElementById('b-card').value.trim(),
+        bank_sheba:   document.getElementById('b-sheba').value.trim(),
+    };
+    const data=await api(`/companies/${currentComp?.id}`,'PUT',body);
+    if(data?.success){
+        document.getElementById('bank-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('bank-ok').style.display='none',3000);
+        showToast('اطلاعات بانکی ذخیره شد <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>');
+    } else showToast(data?.error||'خطا','error');
+}
+
+// otp-only-v1 — تابع changePassword حذف شد (ورود با OTP است)
+
+
+applySettingsScope();          // renew-core-v1
+if (isManagerRole()) { loadSettings(); loadBankInfo(); }
+</script>
+
+<script>
+// === پیامک ===
+function loadSmsSettings(c){
+    if(!c) return;
+    document.getElementById('s-sms-user').value = c.sms_username || '';
+    document.getElementById('s-sms-line').value = c.sms_line || '';
+    document.getElementById('s-sms-enabled').checked = (c.sms_enabled==1 || c.sms_enabled===true);
+    const st = document.getElementById('sms-status');
+    if(c.sms_username){
+        st.innerHTML = '<div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:8px;padding:8px 12px;font-size:12px;color:#10B981;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> پیامک تنظیم شده'+(c.sms_enabled==1?' و فعال است':' (غیرفعال)')+'</div>';
+    } else {
+        st.innerHTML = '<div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:8px 12px;font-size:12px;color:#EF9A9A;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> پیامک هنوز تنظیم نشده</div>';
+    }
+}
+async function saveSms(){
+    const body = {
+        sms_username: document.getElementById('s-sms-user').value.trim(),
+        sms_line:     document.getElementById('s-sms-line').value.trim(),
+        sms_enabled:  document.getElementById('s-sms-enabled').checked ? 1 : 0,
+    };
+    const pass = document.getElementById('s-sms-pass').value.trim();
+    if(pass) body.sms_password = pass;  // فقط اگر وارد شده، تغییر بده
+    const data = await api(`/companies/${currentComp?.id}`,'PUT',body);
+    if(data?.success){
+        document.getElementById('sms-ok').style.display='flex';
+        setTimeout(()=>document.getElementById('sms-ok').style.display='none',3000);
+        showToast('تنظیمات پیامک ذخیره شد');
+        document.getElementById('s-sms-pass').value='';
+        loadSettings();
+    } else showToast(data?.error||'خطا','error');
+}
+async function testSms(){
+    const phone = prompt('شماره موبایل برای تست (مثلاً 0912...):');
+    if(!phone) return;
+    showToast('در حال ارسال پیامک تست...');
+    const data = await api('/companies/'+currentComp?.id+'/test-sms','POST',{to:phone});
+    if(data?.success){ showToast('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> ارسال شد — پاسخ: '+(data.code||'')); }
+    else showToast('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> '+(data?.error||'خطا در ارسال'),'error');
+}
+
+// order-sms-controls-v1 — بارگذاری و ذخیره مستقل تنظیمات پیامک سفارش
+async function loadOrderSmsSettings(){
+    const ok = document.getElementById('order-sms-ok');
+    const err = document.getElementById('order-sms-err');
+    if (!isManagerRole()) return;
+
+    const data = await api('/companies/order-sms-settings');
+    if (!data?.success || !data?.settings) {
+        err.textContent = data?.error || 'دریافت تنظیمات پیامک سفارش ناموفق بود';
+        err.style.display = 'flex';
+        return;
+    }
+
+    document.getElementById('order-sms-visitor').checked =
+        Number(data.settings.visitor_order_sms_enabled) === 1;
+    document.getElementById('order-sms-marketing').checked =
+        Number(data.settings.marketing_order_sms_enabled) === 1;
+    err.style.display = 'none';
+}
+
+async function saveOrderSmsSettings(){
+    if (!isManagerRole()) {
+        showToast('دسترسی فقط برای مدیرکل مجاز است', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btn-save-order-sms');
+    const ok = document.getElementById('order-sms-ok');
+    const err = document.getElementById('order-sms-err');
+    btn.disabled = true;
+
+    const body = {
+        visitor_order_sms_enabled:
+            document.getElementById('order-sms-visitor').checked ? 1 : 0,
+        marketing_order_sms_enabled:
+            document.getElementById('order-sms-marketing').checked ? 1 : 0
+    };
+
+    try {
+        const data = await api('/companies/order-sms-settings', 'PUT', body);
+        if (data?.success) {
+            err.style.display = 'none';
+            ok.style.display = 'flex';
+            showToast('تنظیمات پیامک سفارش ذخیره شد');
+            setTimeout(() => { ok.style.display = 'none'; }, 3000);
+        } else {
+            ok.style.display = 'none';
+            err.textContent = data?.error || 'ذخیره تنظیمات ناموفق بود';
+            err.style.display = 'flex';
+        }
+    } catch (e) {
+        ok.style.display = 'none';
+        err.textContent = 'خطا در ارتباط با سرور';
+        err.style.display = 'flex';
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+if (isManagerRole()) loadOrderSmsSettings();
+</script>
+
+<!-- renew-core-v1 -->
+<div class="modal-bg" id="modal-renew-sub">
+  <div class="modal" style="max-width:470px;">
+    <div class="modal-header">
+      <div class="modal-title">تمدید اشتراک</div>
+      <button class="modal-close" onclick="closeModal('modal-renew-sub')">✕</button>
+    </div>
+    <div class="alert alert-error" id="rs-alert" style="display:none;"></div>
+
+    <div style="font-size:12px;color:var(--muted);margin-bottom:7px;">مدت تمدید</div>
+    <div id="rs-months" style="display:flex;gap:7px;margin-bottom:15px;">
+      <button type="button" class="rs-m on" data-m="1"  onclick="rsPick(1)">۱ ماه</button>
+      <button type="button" class="rs-m"    data-m="3"  onclick="rsPick(3)">۳ ماه</button>
+      <button type="button" class="rs-m"    data-m="6"  onclick="rsPick(6)">۶ ماه</button>
+      <button type="button" class="rs-m"    data-m="12" onclick="rsPick(12)">۱۲ ماه</button>
+    </div>
+
+    <div id="rs-box" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.22);border-radius:10px;padding:13px;margin-bottom:15px;"></div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-renew-sub')">انصراف</button>
+      <button class="btn btn-primary" id="rs-pay" data-label="پرداخت و تمدید" onclick="rsPay()" disabled>پرداخت و تمدید</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اشتراک‌ها — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<style>
+/* no-plans-cleanup-v1 */
+.lc-m{flex:1;padding:9px 4px;border-radius:9px;font-family:inherit;font-size:12.5px;
+  font-weight:700;cursor:pointer;background:rgba(255,255,255,.04);color:var(--muted);
+  border:1px solid rgba(255,255,255,.10);transition:all .15s;}
+.lc-m:hover{background:rgba(255,255,255,.07);}
+.lc-m.on{background:rgba(16,185,129,.14);color:#10B981;border-color:rgba(16,185,129,.45);}
+</style>
+<script src="assets/icons.js"></script>
+<!-- no-plans-ui-v1 -->
+<!-- visual-sync-v2 -->
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<div class="page-header">
+    <div>
+        <div class="page-title" id="pt-lic" style="display:flex;align-items:center;gap:8px;"></div>
+        <div class="page-sub">کنترل و نظارت بر تمام اشتراک‌های فعال</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <select id="filter-status" class="form-input form-select" style="width:160px;" onchange="loadLicenses()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="expired">منقضی</option>
+            <option value="suspended">معلق</option>
+        </select>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+    <div class="kpi" style="--c:var(--green)"><div class="kpi-icon" id="ic-k1"></div><div class="kpi-val" id="k-active">—</div><div class="kpi-label">اشتراک فعال</div></div>
+    <div class="kpi" style="--c:#EF4444"><div class="kpi-icon" id="ic-k2"></div><div class="kpi-val" id="k-expired">—</div><div class="kpi-label">منقضی شده</div></div>
+    <div class="kpi" style="--c:#10B981"><div class="kpi-icon" id="ic-k3"></div><div class="kpi-val" id="k-soon">—</div><div class="kpi-label">رو به انقضا (۷ روز)</div></div>
+    <div class="kpi" style="--c:#A855F7"><div class="kpi-icon" id="ic-k4"></div><div class="kpi-val" id="k-revenue">—</div><div class="kpi-label">درآمد ماه (تومان)</div></div>
+</div>
+
+<!-- License table -->
+<div class="card">
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>شرکت</th>
+                <th>شماره اشتراک</th>
+                <th>ویزیتور مجاز</th>
+                <th>بسته‌ها</th>
+                <th>انقضا</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="licenses-body">
+            <tr><td colspan="8" style="text-align:center;padding:40px;"><div class="spinner"></div></td></tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Modal Renew -->
+<div class="modal-bg" id="modal-renew">
+<div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+        <div class="modal-title" id="mt-renew" style="display:flex;align-items:center;gap:8px;"></div>
+        <button class="modal-close" onclick="closeModal('modal-renew')" id="mc-renew"></button>
+    </div>
+    <input type="hidden" id="renew-company-id">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;" id="renew-name">—</div>
+        <div style="font-size:11px;color:var(--muted);" id="renew-current">وضعیت فعلی: —</div>
+    </div>
+    <div class="alert alert-error" id="lc-alert" style="display:none;"></div>
+
+    <div style="font-size:12px;color:var(--muted);margin-bottom:7px;">مدت تمدید</div>
+    <div id="lc-months" style="display:flex;gap:7px;margin-bottom:15px;">
+        <button type="button" class="lc-m on" data-m="1"  onclick="lcPick(1)">۱ ماه</button>
+        <button type="button" class="lc-m"    data-m="3"  onclick="lcPick(3)">۳ ماه</button>
+        <button type="button" class="lc-m"    data-m="6"  onclick="lcPick(6)">۶ ماه</button>
+        <button type="button" class="lc-m"    data-m="12" onclick="lcPick(12)">۱۲ ماه</button>
+    </div>
+    <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;padding:13px;margin-bottom:16px;">
+        <div style="font-size:12px;color:var(--green);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px;" id="hdr-renew-info"></div>
+        <div id="lc-box" style="font-size:11px;color:var(--muted);line-height:1.8;"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-renew')">انصراف</button>
+        <button class="btn btn-primary" id="renew-btn" data-label="تمدید اشتراک" onclick="doRenew()">تمدید اشتراک</button>
+    </div>
+</div>
+</div>
+
+<!-- Modal Key -->
+<div class="modal-bg" id="modal-key">
+<div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+        <div class="modal-title" id="mt-key" style="display:flex;align-items:center;gap:8px;"></div>
+        <button class="modal-close" onclick="closeModal('modal-key')" id="mc-key"></button>
+    </div>
+    <div style="font-size:13px;color:#9B98A8;margin-bottom:12px;" id="key-company-name"></div>
+    <div style="background:#000;border:1px solid rgba(16,185,129,.30);border-radius:12px;padding:16px;margin-bottom:16px;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px;">شماره اشتراک</div>
+        <div style="font-family:monospace;font-size:15px;color:var(--green);font-weight:700;letter-spacing:1px;word-break:break-all;" id="key-value"></div>
+    </div>
+    <div style="font-size:10.5px;color:var(--muted);margin:8px 0 12px;line-height:1.7;">این شماره صرفاً برای پیگیری و پشتیبانی است؛ دسترسی شرکت با وضعیت اشتراک کنترل می‌شود.</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;gap:6px;" id="btn-copy-key" onclick="copyKey()"></button>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('licenses');
+document.getElementById('topbar').innerHTML  = renderTopbar('اشتراک‌ها','مدیریت و نظارت بر اشتراک‌ها');
+document.getElementById('pt-lic').innerHTML = ICON('key',20) + ' مدیریت اشتراک‌ها';
+document.getElementById('ic-k1').innerHTML = ICON('checkCircle',22);
+document.getElementById('ic-k2').innerHTML = ICON('close',22);
+document.getElementById('ic-k3').innerHTML = ICON('warning',22);
+document.getElementById('ic-k4').innerHTML = ICON('money',22);
+document.getElementById('mt-renew').innerHTML = ICON('refresh',18) + ' تمدید اشتراک';
+document.getElementById('mc-renew').innerHTML = ICON('close',16);
+document.getElementById('hdr-renew-info').innerHTML = ICON('checkCircle',14) + ' اطلاعات تمدید';
+document.getElementById('mt-key').innerHTML = ICON('key',18) + ' شماره اشتراک';
+document.getElementById('mc-key').innerHTML = ICON('close',16);
+document.getElementById('btn-copy-key').innerHTML = ICON('clipboard',16) + ' کپی شماره';
+
+let allLicenses = [];
+
+async function loadLicenses(){
+    const data = await api('/companies');
+    if(!data) return;
+    const companies = data.companies || [];
+    allLicenses = companies;
+
+    const filterStatus = document.getElementById('filter-status').value;
+    const filtered = filterStatus
+        ? companies.filter(c => {
+            if(filterStatus === 'active')    return c.license_status === 'active' && daysLeft(c.expires_at) > 0;
+            if(filterStatus === 'expired')   return c.license_status === 'expired' || daysLeft(c.expires_at) <= 0;
+            if(filterStatus === 'suspended') return c.status === 'suspended';
+            return true;
+          })
+        : companies;
+
+    // KPIs
+    const active  = companies.filter(c => c.license_status==='active' && daysLeft(c.expires_at)>0).length;
+    const expired = companies.filter(c => c.license_status==='expired' || daysLeft(c.expires_at)<=0).length;
+    const soon    = companies.filter(c => {const d=daysLeft(c.expires_at); return d>0&&d<=7;}).length;
+
+    document.getElementById('k-active').textContent  = active;
+    document.getElementById('k-expired').textContent = expired;
+    document.getElementById('k-soon').textContent    = soon;
+    document.getElementById('k-revenue').textContent = '—';
+
+    const tbody = document.getElementById('licenses-body');
+    if(!filtered.length){
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="empty-icon" id="ic-empty-lic"></div><p>هیچ اشتراکی یافت نشد</p></div></td></tr>';
+        document.getElementById('ic-empty-lic').innerHTML = ICON('key', 28);
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(c => {
+        const days = daysLeft(c.expires_at);
+        const isExp = days <= 0 || c.license_status === 'expired';
+        const isSoon = days > 0 && days <= 7;
+        const daysColor = isExp?'#EF4444':isSoon?'#10B981':'#22C55E';
+        const licStatus = isExp ? 'expired' : (c.license_status || 'expired');
+
+        return `<tr class="fade-in">
+            <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    ${avatar(esc(c.name), c.color||'#10B981','sm')}
+                    <strong>${esc(c.name)}</strong>
+                </div>
+            </td>
+            <td>
+                <button data-action="showkey" data-id="${c.id}" data-name="${esc(c.name)}" style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.22);color:var(--green);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit;display:inline-flex;align-items:center;gap:5px;">
+                    ${ICON('key',12)} مشاهده شماره
+                </button>
+            </td>
+            <td style="text-align:center;">
+                <span style="font-weight:700;color:var(--text);">${c.max_users||'—'}</span>
+                <span style="color:var(--muted);font-size:11px;"> نفر</span>
+            </td>
+            <td style="font-size:11px;color:var(--muted);max-width:220px;">
+                ${c.bundles_count > 0
+                    ? `<span class="badge badge-green">${c.bundles_count} بسته</span>
+                       <div style="font-size:10px;margin-top:3px;line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(c.bundles_list||'')}">${esc(c.bundles_list||'')}</div>`
+                    : '<span style="color:var(--muted);">—</span>'
+                }
+            </td>
+            <td>
+                ${c.expires_at
+                    ? `<div style="font-size:13px;font-weight:700;color:${daysColor};">${isExp?'منقضی':days+' روز'}</div>
+                       <div style="font-size:10px;color:var(--muted);">${formatDate(c.expires_at)}</div>`
+                    : '<span style="color:var(--muted);">—</span>'
+                }
+            </td>
+            <td>${statusBadge(licStatus)}</td>
+            <td>
+                <div style="display:flex;gap:6px;">
+                    <button class="btn btn-ghost btn-sm" data-action="renew" data-id="${c.id}" data-name="${esc(c.name)}">تمدید</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-action="showkey"]').forEach(btn=>{
+        btn.addEventListener('click', ()=> showKey(btn.dataset.id, btn.dataset.name));
+    });
+    tbody.querySelectorAll('[data-action="renew"]').forEach(btn=>{
+        btn.addEventListener('click', ()=> openRenew(btn.dataset.id, btn.dataset.name));
+    });
+}
+
+// ═══ no-plans-cleanup-v1 — تمدید واقعی بر پایهٔ بسته‌ها ═══
+// پلن‌های هاردکد حذف شدند؛ مبلغ از سرور (renew_quote) می‌آید.
+let LC = { id:null, months:1, quote:null };
+const lcFa    = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const lcMoney = n => Number(n||0).toLocaleString('en-US');
+
+function openRenew(id, name){
+    LC.id = id; LC.months = 1; LC.quote = null;
+    document.getElementById('renew-company-id').value = id;
+    document.getElementById('renew-name').textContent = name;
+    document.getElementById('renew-current').textContent = 'وضعیت فعلی: —';
+    document.getElementById('lc-alert').style.display = 'none';
+    document.querySelectorAll('#lc-months .lc-m').forEach(b =>
+        b.classList.toggle('on', b.dataset.m === '1'));
+    openModal('modal-renew');
+    lcLoad();
+}
+
+function lcPick(m){
+    LC.months = m;
+    document.querySelectorAll('#lc-months .lc-m').forEach(b =>
+        b.classList.toggle('on', Number(b.dataset.m) === m));
+    lcLoad();
+}
+
+async function lcLoad(){
+    const box = document.getElementById('lc-box');
+    box.innerHTML = 'در حال محاسبه…';
+    const d = await api(`/companies/${LC.id}/renew-quote?months=${LC.months}`);
+    if(!d?.success){
+        box.innerHTML = '<span style="color:#EF4444;">' + (d?.error||'محاسبه ممکن نشد') + '</span>';
+        LC.quote = null; return;
+    }
+    LC.quote = d;
+
+    const PH = { active:'فعال', grace:'مهلت پرداخت', frozen:'فریز',
+                 expired:'منقضی شده', blocked:'مسدود' };
+    document.getElementById('renew-current').textContent =
+        'وضعیت فعلی: ' + (PH[d.phase] || '—')
+        + (d.current_expires ? ' · انقضا: ' + String(d.current_expires).slice(0,10) : '')
+        + ' · ' + lcFa((d.bundles||[]).length) + ' بسته';
+
+    let h = '';
+    if (d.monthly_part > 0) h += '• شارژ دوره‌ای: ' + lcMoney(d.monthly_part) + ' تومان<br>';
+    if (d.support_part > 0) h += '• پشتیبانی (' + lcFa(d.support_percent) + '٪ سالانه، ماهانه): '
+                              + lcMoney(d.support_part) + ' تومان<br>';
+    if (d.monthly_part === 0 && d.support_part === 0)
+        h += '• بر اساس سیاست فعلی مبلغی محاسبه نشد<br>';
+    h += '• <b style="color:var(--text);">مبلغ کل: ' + lcMoney(d.amount) + ' تومان</b><br>';
+    h += '• تمدید تا: <b style="color:var(--text);">' + String(d.new_expires).slice(0,10) + '</b><br>';
+    h += '• شمارهٔ اشتراک جدید صادر می‌شود<br>';
+    h += '• تمدید اداری است و به درگاه وصل نمی‌شود';
+    box.innerHTML = h;
+}
+
+async function doRenew(){
+    if(!LC.id) return;
+    document.getElementById('lc-alert').style.display = 'none';
+    setLoading('renew-btn', true);
+    const data = await api(`/companies/${LC.id}/renew`, 'POST', { months: LC.months });
+    setLoading('renew-btn', false);
+    if(!data?.success){
+        const a = document.getElementById('lc-alert');
+        a.textContent = data?.error || 'خطا در تمدید'; a.style.display = 'block';
+        return;
+    }
+    closeModal('modal-renew');
+    showToast(data.message || 'اشتراک تمدید شد');
+    loadLicenses();
+}
+
+async function showKey(companyId, name){
+    const data = await api(`/companies/${companyId}`);
+    if(!data?.company) { showToast('خطا در دریافت اطلاعات', 'error'); return; }
+    document.getElementById('key-company-name').textContent = name;
+    document.getElementById('key-value').textContent = data.company.license_key || 'شماره‌ای ثبت نشده';
+    openModal('modal-key');
+}
+
+function copyKey(){
+    const key = document.getElementById('key-value').textContent;
+    navigator.clipboard.writeText(key).then(() => showToast('کلید کپی شد'));
+}
+
+loadLicenses();
+</script>
+</body>
+</html>

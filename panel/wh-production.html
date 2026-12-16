@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تولید</title>
+<link rel="stylesheet" href="assets/style.css?v=1786292734">
+<style>
+.pr-tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;}
+.pr-tab{background:var(--l4);border:1px solid var(--border);border-radius:11px;
+  padding:9px 17px;font-family:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;}
+.pr-tab.on{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);
+  color:var(--green);font-weight:700;}
+
+.pr-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.pr-bar select{height:38px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-family:inherit;font-size:12.5px;padding:0 12px;}
+
+.pr-row{display:flex;align-items:center;gap:13px;padding:14px 15px;
+  border-bottom:1px solid var(--border);transition:background .15s;}
+.pr-row:hover{background:var(--l3);}
+.pr-row:last-child{border-bottom:none;}
+.pr-idx{min-width:28px;text-align:center;font-size:11.5px;color:var(--muted);
+  font-weight:700;direction:ltr;flex-shrink:0;}
+.pr-nm{flex:1;min-width:0;}
+.pr-nm b{display:block;font-size:13.5px;color:var(--text);font-weight:700;}
+.pr-nm small{font-size:11px;color:var(--muted);}
+.pr-q{text-align:center;min-width:80px;}
+.pr-q b{font-size:19px;font-weight:900;color:var(--text);direction:ltr;display:block;}
+.pr-q small{font-size:10.5px;color:var(--muted);}
+
+.pr-pill{font-size:10.5px;padding:3px 9px;border-radius:7px;white-space:nowrap;}
+.st-ready{background:rgba(59,130,246,.13);color:var(--blue);}
+.st-running{background:rgba(245,130,10,.14);color:var(--orange);}
+.st-done{background:rgba(34,197,94,.14);color:var(--green);}
+.st-canceled{background:var(--l6);color:var(--muted);}
+.pri-2{background:rgba(245,130,10,.14);color:var(--orange);font-weight:700;}
+.pri-3{background:rgba(239,68,68,.14);color:var(--red);font-weight:700;}
+
+.mt-line{display:flex;align-items:center;gap:9px;padding:10px 0;
+  border-bottom:1px solid var(--border);}
+.mt-line:last-child{border-bottom:none;}
+.mt-line input{width:84px;height:34px;text-align:center;direction:ltr;}
+.mt-short{color:var(--red);font-weight:800;}
+.mt-ok{color:var(--green);}
+
+.cost-box{background:var(--l3);border-radius:14px;padding:16px;margin-top:14px;}
+.cost-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;}
+.cost-row:not(:last-child){border-bottom:1px solid var(--border);}
+.cost-row b{direction:ltr;}
+.cost-total{font-size:16px;font-weight:900;color:var(--green);}
+
+.pr-empty{text-align:center;padding:52px;color:var(--muted);font-size:13.5px;line-height:2.1;}
+.req{color:var(--red);font-weight:700;margin-right:2px;}
+.fld-hint{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.8;}
+.sec-line{font-size:12.5px;font-weight:800;color:var(--green);
+  margin:20px 0 13px;padding-top:15px;border-top:1px solid var(--border);}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+@media(max-width:640px){.form-row2{grid-template-columns:1fr;}}
+.form-actions{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end;}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="main">
+    <div id="topbar"></div>
+    <div class="content">
+
+      <div id="pr-nowh" style="display:none;">
+        <div class="card" style="text-align:center;padding:44px 28px;">
+          <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:10px;">
+            ابتدا انبار تعریف کنید</div>
+          <div style="font-size:13px;color:var(--sub);line-height:2.1;">
+            برای تولید به دو انبار نیاز است: یکی برای مواد اولیه و یکی برای محصول نهایی.</div>
+          <a href="warehouses.html" class="btn btn-primary"
+             style="display:inline-flex;width:auto;padding:12px 30px;margin-top:20px;
+                    text-decoration:none;">تعریف انبار</a>
+        </div>
+      </div>
+
+      <div id="pr-main" style="display:none;">
+        <div class="pr-tabs">
+          <button class="pr-tab on" id="pt-orders" onclick="prTab('orders')">سفارش‌های تولید</button>
+          <button class="pr-tab"    id="pt-boms"   onclick="prTab('boms')">فرمول‌ها</button>
+          <button class="pr-tab"    id="pt-report" onclick="prTab('report')">سود محصولات</button>
+        </div>
+
+        <div id="pane-orders">
+          <div class="pr-bar">
+            <select id="o-status" onchange="prOrders()">
+              <option value="">همه</option>
+              <option value="ready">آمادهٔ تولید</option>
+              <option value="done">تکمیل‌شده</option>
+              <option value="canceled">لغوشده</option>
+            </select>
+            <div style="flex:1;"></div>
+            <button class="btn btn-primary btn-sm" onclick="prNewOrder()">+ سفارش تولید</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;" id="orders-list">
+            <div style="text-align:center;padding:40px;"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <div id="pane-boms" style="display:none;">
+          <div class="pr-bar">
+            <div style="flex:1;"></div>
+            <button class="btn btn-primary btn-sm" onclick="prNewBom(0)">+ فرمول جدید</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;" id="boms-list"></div>
+        </div>
+
+        <div id="pane-report" style="display:none;">
+          <div class="card" style="padding:0;overflow:auto;" id="report-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- مودال فرمول -->
+<div class="modal-bg" id="modal-bom">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <div class="modal-title" id="bom-title">فرمول جدید</div>
+      <button class="modal-close" onclick="closeModal('modal-bom')">✕</button>
+    </div>
+    <div class="alert alert-error" id="bom-alert" style="display:none;"></div>
+    <input type="hidden" id="b-id">
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">نام فرمول <b class="req">*</b></label>
+        <input type="text" id="b-name" class="form-input" maxlength="150"
+               placeholder="مثلاً ساخت پودر زردچوبه">
+      </div>
+      <div class="form-group">
+        <label class="form-label">محصول نهایی <b class="req">*</b></label>
+        <select id="b-product" class="form-input"></select>
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تعداد خروجی</label>
+        <input type="tel" id="b-output" class="form-input" dir="ltr" value="1" oninput="prNum(this)">
+        <div class="fld-hint">مقادیر مواد برای این تعداد است</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">درصد ضایعات</label>
+        <input type="tel" id="b-waste" class="form-input" dir="ltr" value="0" oninput="prNum(this)">
+        <div class="fld-hint">به مواد اضافه می‌شود</div>
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">نرخ دستمزد ساعتی</label>
+        <input type="tel" id="b-labor" class="form-input" dir="ltr" oninput="prNum(this)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">درصد سربار</label>
+        <input type="tel" id="b-overhead" class="form-input" dir="ltr" oninput="prNum(this)">
+        <div class="fld-hint">روی دستمزد محاسبه می‌شود</div>
+      </div>
+    </div>
+
+    <div class="sec-line">مواد اولیه</div>
+
+    <div class="form-group">
+      <label class="form-label">افزودن ماده</label>
+      <select id="b-add" class="form-input" onchange="bomAdd()">
+        <option value="">— انتخاب کنید —</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <div id="b-items" style="border:1px solid var(--border);border-radius:12px;
+                                padding:11px 14px;min-height:60px;"></div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-bom')">انصراف</button>
+      <button class="btn btn-primary" id="b-save" onclick="bomSave()">ذخیره فرمول</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال سفارش تولید -->
+<div class="modal-bg" id="modal-order">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">سفارش تولید جدید</div>
+      <button class="modal-close" onclick="closeModal('modal-order')">✕</button>
+    </div>
+    <div class="alert alert-error" id="o-alert" style="display:none;"></div>
+
+    <div class="form-group">
+      <label class="form-label">فرمول <b class="req">*</b></label>
+      <select id="o-bom" class="form-input" onchange="prNeed()"></select>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تعداد تولید <b class="req">*</b></label>
+        <input type="tel" id="o-qty" class="form-input" dir="ltr" value="1"
+               oninput="prNum(this);prNeedDebounce()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">اولویت</label>
+        <select id="o-pri" class="form-input">
+          <option value="1">عادی</option>
+          <option value="2">مهم</option>
+          <option value="3">فوری</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">انبار مواد اولیه <b class="req">*</b></label>
+        <select id="o-whraw" class="form-input" onchange="prNeed()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">انبار محصول <b class="req">*</b></label>
+        <select id="o-whout" class="form-input"></select>
+      </div>
+    </div>
+
+    <div class="sec-line">مواد مورد نیاز</div>
+    <div id="o-need" style="border:1px solid var(--border);border-radius:12px;
+                            padding:11px 14px;min-height:60px;"></div>
+
+    <div class="form-group" style="margin-top:14px;">
+      <label class="form-label">توضیحات</label>
+      <textarea id="o-note" class="form-input" rows="2" maxlength="1000"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-order')">انصراف</button>
+      <button class="btn btn-primary" id="o-save" onclick="prSaveOrder()">ثبت سفارش</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال اجرای تولید -->
+<div class="modal-bg" id="modal-run">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title" id="run-title">ثبت تولید</div>
+      <button class="modal-close" onclick="closeModal('modal-run')">✕</button>
+    </div>
+    <div class="alert alert-error" id="r-alert" style="display:none;"></div>
+    <input type="hidden" id="r-id">
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تعداد تولیدشده <b class="req">*</b></label>
+        <input type="tel" id="r-qty" class="form-input" dir="ltr" oninput="prNum(this);prCost()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ضایعات</label>
+        <input type="tel" id="r-waste" class="form-input" dir="ltr" value="0" oninput="prNum(this)">
+      </div>
+    </div>
+
+    <div class="sec-line">دستمزد و سربار</div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">تعداد کارگر</label>
+        <input type="tel" id="r-workers" class="form-input" dir="ltr" value="1" oninput="prNum(this);prCost()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ساعت کار</label>
+        <input type="text" id="r-hours" class="form-input" dir="ltr" value="8"
+               oninput="prDec(this);prCost()">
+      </div>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">نرخ ساعتی هر کارگر</label>
+        <input type="tel" id="r-rate" class="form-input" dir="ltr" oninput="prNum(this);prCost()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">درصد سربار</label>
+        <input type="tel" id="r-ov" class="form-input" dir="ltr" oninput="prNum(this);prCost()">
+      </div>
+    </div>
+
+    <div class="cost-box" id="r-cost"></div>
+
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-run')">انصراف</button>
+      <button class="btn btn-primary" id="r-save" onclick="prRun()">ثبت تولید</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+let PR = { tab:'orders', init:null, boms:[], products:[], bomItems:[], need:null, tmr:null, cur:null };
+
+document.getElementById('sidebar').innerHTML = renderSidebar('wh-production');
+document.getElementById('topbar').innerHTML  = renderTopbar('تولید','فرمول ساخت و سفارش تولید');
+
+function prNum(el){ el.value = (el.value||'').replace(/[^\d]/g,''); }
+function prDec(el){ el.value = (el.value||'').replace(/[^\d.]/g,''); }
+function prEsc(x){
+  return String(x==null?'':x).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+function prN(v){ return Number(v||0).toLocaleString('en-US'); }
+
+async function prInit(){
+  const d = await api('/warehouse/pr-init');
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  PR.init = d;
+
+  const ws = d.warehouses || [];
+  if (ws.length < 1) { document.getElementById('pr-nowh').style.display = 'block'; return; }
+  document.getElementById('pr-main').style.display = 'block';
+
+  const opts = ws.map(w => `<option value="${w.id}">${prEsc(w.name)}</option>`).join('');
+  document.getElementById('o-whraw').innerHTML = opts;
+  document.getElementById('o-whout').innerHTML = opts;
+
+  prOrders();
+}
+
+function prTab(t){
+  PR.tab = t;
+  ['orders','boms','report'].forEach(k => {
+    document.getElementById('pt-'+k).classList.toggle('on', k===t);
+    document.getElementById('pane-'+k).style.display = k===t ? 'block' : 'none';
+  });
+  if (t === 'boms')   prBoms();
+  if (t === 'report') prReport();
+}
+
+// ══ سفارش‌های تولید ══
+async function prOrders(){
+  const el = document.getElementById('orders-list');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  const st = document.getElementById('o-status').value;
+  const d = await api('/warehouse/pr-orders' + (st ? '?status='+st : ''));
+  if (!d?.success) { el.innerHTML = '<div class="pr-empty">'+(d?.error||'خطا')+'</div>'; return; }
+
+  const list = d.orders || [];
+  if (!list.length) {
+    el.innerHTML = '<div class="pr-empty">سفارش تولیدی ثبت نشده<br>' +
+      '<span style="font-size:12px;">ابتدا فرمول بسازید، بعد سفارش تولید بزنید</span></div>';
+    return;
+  }
+
+  const SL = {ready:'آمادهٔ تولید', running:'در جریان', done:'تکمیل‌شده',
+              canceled:'لغوشده', draft:'پیش‌نویس'};
+  const PL = {2:'مهم', 3:'فوری'};
+
+  el.innerHTML = list.map((o,i) =>
+    '<div class="pr-row">' +
+      '<span class="pr-idx">' + (i+1) + '</span>' +
+      '<div class="pr-nm">' +
+        '<b>' + prEsc(o.product) +
+          (o.priority > 1 ? ' <span class="pr-pill pri-' + o.priority + '">' +
+            PL[o.priority] + '</span>' : '') + '</b>' +
+        '<small>' + prEsc(o.no) + ' · ' + prEsc(o.bom || '') +
+          (o.due ? ' · موعد ' + prEsc(o.due) : '') + '</small>' +
+      '</div>' +
+      '<div class="pr-q"><b>' + prN(o.status==='done' ? o.produced : o.target) + '</b>' +
+        '<small>' + prEsc(o.unit||'') + (o.status==='done' ? '' : ' هدف') + '</small></div>' +
+      (o.status === 'done'
+        ? '<div class="pr-q"><b style="color:var(--green);font-size:15px;">' +
+            prN(o.cost_unit) + '</b><small>بهای واحد</small></div>'
+        : '') +
+      '<span class="pr-pill st-' + o.status + '">' + (SL[o.status]||o.status) + '</span>' +
+      (o.status === 'ready'
+        ? '<button class="btn btn-primary btn-sm" onclick="prOpenRun(' + o.id + ')">ثبت تولید</button>' +
+          '<button class="btn btn-ghost btn-sm" onclick="prCancel(' + o.id + ')">لغو</button>'
+        : '') +
+    '</div>').join('');
+}
+
+async function prNewOrder(){
+  if (!PR.boms.length) {
+    const d = await api('/warehouse/pr-boms');
+    PR.boms = d?.success ? (d.boms||[]).filter(b => b.active) : [];
+  }
+  if (!PR.boms.length) { showToast('ابتدا یک فرمول بسازید','error'); prTab('boms'); return; }
+
+  document.getElementById('o-bom').innerHTML =
+    PR.boms.map(b => `<option value="${b.id}">${prEsc(b.name)} → ${prEsc(b.product)}</option>`).join('');
+  document.getElementById('o-qty').value = '1';
+  document.getElementById('o-pri').value = '1';
+  document.getElementById('o-note').value = '';
+  hideAlert('o-alert');
+  openModal('modal-order');
+  prNeed();
+}
+
+function prNeedDebounce(){ clearTimeout(PR.tmr); PR.tmr = setTimeout(prNeed, 400); }
+
+async function prNeed(){
+  const box = document.getElementById('o-need');
+  const bom = document.getElementById('o-bom').value;
+  const qty = parseInt(document.getElementById('o-qty').value) || 1;
+  const wh  = document.getElementById('o-whraw').value;
+  if (!bom) { box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">فرمولی انتخاب نشده</div>'; return; }
+
+  box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;text-align:center;padding:8px;">محاسبه…</div>';
+  const d = await api('/warehouse/pr-need?bom_id='+bom+'&qty='+qty+'&wh_raw='+wh);
+  if (!d?.success) { box.innerHTML = '<div style="color:var(--red);font-size:12.5px;">'+(d?.error||'خطا')+'</div>'; return; }
+
+  PR.need = d;
+  const ms = d.materials || [];
+  if (!ms.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">مادهٔ اولیه‌ای ندارد</div>'; return; }
+
+  box.innerHTML = ms.map(m =>
+    '<div class="mt-line">' +
+      '<div style="flex:1;min-width:0;font-size:13px;color:var(--text);">' + prEsc(m.name) + '</div>' +
+      '<span style="font-size:12.5px;" class="' + (m.short > 0 ? 'mt-short' : 'mt-ok') + '">' +
+        prN(m.need) + ' ' + prEsc(m.unit||'') + '</span>' +
+      '<span style="font-size:11px;color:var(--muted);min-width:76px;text-align:left;">' +
+        'موجود ' + prN(m.have) + '</span>' +
+    '</div>').join('') +
+    (d.can_make
+      ? '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);' +
+        'font-size:12.5px;color:var(--green);">✓ مواد کافی است · بهای مواد: ' +
+        prN(d.cost_material) + ' تومان</div>'
+      : '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);' +
+        'font-size:12.5px;color:var(--red);">' + d.short_count + ' ماده کسری دارد</div>');
+}
+
+async function prSaveOrder(){
+  const qty = parseInt(document.getElementById('o-qty').value) || 0;
+  if (qty < 1) { showAlert('o-alert','تعداد را وارد کنید'); return; }
+
+  hideAlert('o-alert');
+  setLoading('o-save', true);
+  const d = await api('/warehouse/pr-order','POST',{
+    bom_id:   parseInt(document.getElementById('o-bom').value),
+    qty:      qty,
+    wh_raw:   parseInt(document.getElementById('o-whraw').value),
+    wh_out:   parseInt(document.getElementById('o-whout').value),
+    priority: parseInt(document.getElementById('o-pri').value),
+    note:     document.getElementById('o-note').value.trim() || undefined,
+  });
+  setLoading('o-save', false);
+
+  if (!d?.success) { showAlert('o-alert', d?.error||'خطا'); return; }
+  closeModal('modal-order');
+  showToast('سفارش ' + d.no + ' ثبت شد');
+  prOrders();
+}
+
+async function prCancel(id){
+  if (!confirm('این سفارش تولید لغو شود؟')) return;
+  const d = await api('/warehouse/pr-cancel/' + id, 'POST', {});
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  showToast('لغو شد'); prOrders();
+}
+
+// ══ اجرای تولید ══
+async function prOpenRun(id){
+  const d = await api('/warehouse/pr-orders');
+  const o = d?.success ? (d.orders||[]).find(x => x.id === id) : null;
+  if (!o) { showToast('سفارش یافت نشد','error'); return; }
+
+  PR.cur = o;
+  document.getElementById('run-title').textContent = 'ثبت تولید — ' + o.product;
+  document.getElementById('r-id').value    = id;
+  document.getElementById('r-qty').value   = o.target;
+  document.getElementById('r-waste').value = '0';
+  document.getElementById('r-workers').value = '1';
+  document.getElementById('r-hours').value   = '8';
+  document.getElementById('r-rate').value = PR.init?.labor_rate || 0;
+  document.getElementById('r-ov').value   = PR.init?.overhead || 0;
+  hideAlert('r-alert');
+
+  // نیاز مواد برای محاسبهٔ بهای مواد
+  const bomId = (PR.boms.find(b => b.product === o.product) || {}).id;
+  prCost();
+  openModal('modal-run');
+}
+
+function prCost(){
+  const qty  = parseInt(document.getElementById('r-qty').value) || 0;
+  const w    = parseInt(document.getElementById('r-workers').value) || 0;
+  const h    = parseFloat(document.getElementById('r-hours').value) || 0;
+  const rate = parseInt(document.getElementById('r-rate').value) || 0;
+  const ov   = parseFloat(document.getElementById('r-ov').value) || 0;
+
+  const mat   = PR.need?.cost_material || 0;
+  const labor = Math.round(w * h * rate);
+  const over  = Math.round(labor * ov / 100);
+  const total = mat + labor + over;
+  const unit  = qty > 0 ? Math.round(total / qty) : 0;
+
+  document.getElementById('r-cost').innerHTML =
+    '<div class="cost-row"><span>بهای مواد</span><b>' + prN(mat) + '</b></div>' +
+    '<div class="cost-row"><span>دستمزد</span><b>' + prN(labor) + '</b></div>' +
+    '<div class="cost-row"><span>سربار</span><b>' + prN(over) + '</b></div>' +
+    '<div class="cost-row"><span>جمع کل</span><b>' + prN(total) + '</b></div>' +
+    '<div class="cost-row"><span>بهای تمام‌شدهٔ هر واحد</span>' +
+      '<b class="cost-total">' + prN(unit) + ' ت</b></div>';
+}
+
+async function prRun(){
+  const qty = parseInt(document.getElementById('r-qty').value) || 0;
+  if (qty < 1) { showAlert('r-alert','تعداد تولید را وارد کنید'); return; }
+
+  hideAlert('r-alert');
+  setLoading('r-save', true);
+  const d = await api('/warehouse/pr-run/' + document.getElementById('r-id').value, 'POST', {
+    qty_produced: qty,
+    qty_waste:    parseInt(document.getElementById('r-waste').value) || 0,
+    workers:      parseInt(document.getElementById('r-workers').value) || 0,
+    hours:        parseFloat(document.getElementById('r-hours').value) || 0,
+    labor_rate:   parseInt(document.getElementById('r-rate').value) || 0,
+    overhead_pct: parseFloat(document.getElementById('r-ov').value) || 0,
+  });
+  setLoading('r-save', false);
+
+  if (!d?.success) { showAlert('r-alert', d?.error||'خطا'); return; }
+  closeModal('modal-run');
+  showToast('تولید ثبت شد — بهای واحد ' + prN(d.cost?.unit));
+  prOrders();
+}
+
+// ══ فرمول‌ها ══
+async function prBoms(){
+  const el = document.getElementById('boms-list');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  const d = await api('/warehouse/pr-boms');
+  if (!d?.success) { el.innerHTML = '<div class="pr-empty">'+(d?.error||'خطا')+'</div>'; return; }
+  PR.boms = d.boms || [];
+
+  if (!PR.boms.length) {
+    el.innerHTML = '<div class="pr-empty">فرمولی تعریف نشده<br>' +
+      '<span style="font-size:12px;">فرمول مشخص می‌کند هر محصول از چه موادی ساخته می‌شود</span></div>';
+    return;
+  }
+
+  el.innerHTML = PR.boms.map((b,i) =>
+    '<div class="pr-row">' +
+      '<span class="pr-idx">' + (i+1) + '</span>' +
+      '<div class="pr-nm"><b>' + prEsc(b.name) +
+        (b.active ? '' : ' <span class="pr-pill st-canceled">غیرفعال</span>') + '</b>' +
+        '<small>' + prEsc(b.product) + ' · ' + b.items + ' ماده · خروجی ' +
+          prN(b.output) + ' ' + prEsc(b.unit||'') +
+          (b.waste > 0 ? ' · ضایعات ' + b.waste + '%' : '') + '</small></div>' +
+      '<button class="btn btn-ghost btn-sm" onclick="prNewBom(' + b.id + ')">ویرایش</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="prDelBom(' + b.id + ')">حذف</button>' +
+    '</div>').join('');
+}
+
+async function prLoadProducts(){
+  if (PR.products.length) return;
+  const d = await api('/products');
+  PR.products = d?.success ? (d.products||[]) : [];
+}
+
+async function prNewBom(id){
+  await prLoadProducts();
+
+  const opts = PR.products.map(p =>
+    `<option value="${p.id}">${prEsc(p.name)}</option>`).join('');
+  document.getElementById('b-product').innerHTML = opts;
+  document.getElementById('b-add').innerHTML =
+    '<option value="">— انتخاب مادهٔ اولیه —</option>' + opts;
+
+  document.getElementById('b-id').value = id || '';
+  hideAlert('bom-alert');
+  PR.bomItems = [];
+
+  if (!id) {
+    document.getElementById('bom-title').textContent = 'فرمول جدید';
+    document.getElementById('b-name').value = '';
+    document.getElementById('b-output').value = '1';
+    document.getElementById('b-waste').value = '0';
+    document.getElementById('b-labor').value = PR.init?.labor_rate || 0;
+    document.getElementById('b-overhead').value = PR.init?.overhead || 0;
+    bomRender();
+    openModal('modal-bom');
+    return;
+  }
+
+  const d = await api('/warehouse/pr-bom/' + id);
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+
+  const b = d.bom;
+  document.getElementById('bom-title').textContent = 'ویرایش ' + b.name;
+  document.getElementById('b-name').value     = b.name;
+  document.getElementById('b-product').value  = b.product_id;
+  document.getElementById('b-output').value   = b.output_qty;
+  document.getElementById('b-waste').value    = parseFloat(b.waste_pct);
+  document.getElementById('b-labor').value    = b.labor_rate;
+  document.getElementById('b-overhead').value = parseFloat(b.overhead_pct);
+
+  PR.bomItems = (d.items||[]).map(x => ({
+    product_id: x.product_id, name: x.name, unit: x.unit, qty: x.qty
+  }));
+  bomRender();
+  openModal('modal-bom');
+}
+
+function bomAdd(){
+  const sel = document.getElementById('b-add');
+  const pid = parseInt(sel.value);
+  sel.value = '';
+  if (!pid) return;
+  if (PR.bomItems.some(x => x.product_id === pid)) return;
+
+  const p = PR.products.find(x => x.id === pid);
+  if (!p) return;
+  PR.bomItems.push({ product_id: pid, name: p.name, unit: p.unit, qty: 1 });
+  bomRender();
+}
+
+function bomDel(i){ PR.bomItems.splice(i,1); bomRender(); }
+function bomQty(i, v){ PR.bomItems[i].qty = Math.max(0.001, parseFloat(v) || 1); }
+
+function bomRender(){
+  const el = document.getElementById('b-items');
+  if (!PR.bomItems.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:12.5px;text-align:center;' +
+                   'padding:11px;">ماده‌ای افزوده نشده</div>';
+    return;
+  }
+  el.innerHTML = PR.bomItems.map((it,i) =>
+    '<div class="mt-line">' +
+      '<div style="flex:1;min-width:0;font-size:13px;color:var(--text);' +
+        'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + prEsc(it.name) + '</div>' +
+      '<input type="text" class="form-input" value="' + it.qty + '" ' +
+        'oninput="prDec(this);bomQty(' + i + ',this.value)">' +
+      '<span style="font-size:11.5px;color:var(--muted);min-width:34px;">' +
+        prEsc(it.unit||'') + '</span>' +
+      '<button class="btn btn-ghost btn-sm" onclick="bomDel(' + i + ')">✕</button>' +
+    '</div>').join('');
+}
+
+async function bomSave(){
+  const name = document.getElementById('b-name').value.trim();
+  if (name.length < 2) { showAlert('bom-alert','نام فرمول را وارد کنید'); return; }
+  if (!PR.bomItems.length) { showAlert('bom-alert','حداقل یک ماده اولیه اضافه کنید'); return; }
+
+  hideAlert('bom-alert');
+  setLoading('b-save', true);
+  const id = document.getElementById('b-id').value;
+  const d = await api('/warehouse/pr-bom','POST',{
+    id: id ? parseInt(id) : undefined,
+    product_id:   parseInt(document.getElementById('b-product').value),
+    name,
+    output_qty:   parseInt(document.getElementById('b-output').value) || 1,
+    waste_pct:    parseFloat(document.getElementById('b-waste').value) || 0,
+    labor_rate:   parseInt(document.getElementById('b-labor').value) || 0,
+    overhead_pct: parseFloat(document.getElementById('b-overhead').value) || 0,
+    items: PR.bomItems.map(x => ({ product_id: x.product_id, qty: x.qty })),
+  });
+  setLoading('b-save', false);
+
+  if (!d?.success) { showAlert('bom-alert', d?.error||'خطا'); return; }
+  closeModal('modal-bom');
+  showToast('فرمول ذخیره شد');
+  prBoms();
+}
+
+async function prDelBom(id){
+  if (!confirm('این فرمول حذف شود؟')) return;
+  const d = await api('/warehouse/pr-bom/' + id, 'DELETE');
+  if (!d?.success) { showToast(d?.error||'خطا','error'); return; }
+  showToast(d.message || 'حذف شد'); prBoms();
+}
+
+// ══ گزارش سود ══
+async function prReport(){
+  const el = document.getElementById('report-list');
+  el.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div></div>';
+
+  const d = await api('/warehouse/pr-report');
+  if (!d?.success) { el.innerHTML = '<div class="pr-empty">'+(d?.error||'خطا')+'</div>'; return; }
+
+  const rows = d.rows || [];
+  if (!rows.length) {
+    el.innerHTML = '<div class="pr-empty">هنوز بهای تمام‌شده‌ای محاسبه نشده<br>' +
+      '<span style="font-size:12px;">پس از ثبت اولین تولید، این گزارش پر می‌شود</span></div>';
+    return;
+  }
+
+  el.innerHTML =
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap;">' +
+    '<thead><tr>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">ردیف</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">محصول</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">بهای تمام‌شده</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">قیمت فروش</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">سود</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">حاشیه</th>' +
+      '<th style="background:var(--l4);padding:11px;font-size:11.5px;color:var(--muted);">تولیدشده</th>' +
+    '</tr></thead><tbody>' +
+    rows.map(r =>
+      '<tr>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;">' + r.n + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);">' + prEsc(r.name) + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;">' + prN(r.cost) + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;">' + prN(r.price) + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;color:' +
+        (r.profit >= 0 ? 'var(--green)' : 'var(--red)') + ';font-weight:700;">' + prN(r.profit) + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;color:' +
+        (r.margin >= 20 ? 'var(--green)' : r.margin >= 0 ? 'var(--orange)' : 'var(--red)') + ';font-weight:800;">' +
+        (r.margin === null ? '—' : r.margin + '%') + '</td>' +
+      '<td style="padding:10px;border-bottom:1px solid var(--border);text-align:center;direction:ltr;">' +
+        prN(r.produced) + '</td>' +
+      '</tr>').join('') +
+    '</tbody></table>';
+}
+
+prInit();
+</script>
+</body>
+</html>

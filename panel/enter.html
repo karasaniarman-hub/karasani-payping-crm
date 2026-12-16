@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>در حال ورود...</title><!-- panel-pwa-v1 -->
+<link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png">
+<link rel="apple-touch-icon" href="/panel/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" id="kc-manifest" href="/panel/manifest.php">
+</head>
+<body class="kc-tex" style="background:#0a0f0d;color:#10B981;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;">
+<div id="msg">در حال ورود به پنل...</div>
+<script>
+(function(){
+    const p = new URLSearchParams(window.location.search);
+    const token  = p.get('token');
+    const target = p.get('target') || 'panel';
+    if(!token){ document.getElementById('msg').textContent = 'خطا: توکن یافت نشد'; return; }
+    let user = {}; try { user = JSON.parse(p.get('user') || '{}'); } catch(e){}
+
+    // ═══ admin-banner-v1 ═══
+    // مبدأ سوپرادمین: نشانه‌ها را در sessionStorage همین تب
+    // می‌نشانیم تا نوارها بتوانند بخوانندشان.
+    if (p.get('sv_from') === 'admin') {
+        try {
+            sessionStorage.setItem('sv_admin_return',
+                '/admin/company.html?id=' + (p.get('sv_cid') || ''));
+            sessionStorage.setItem('sv_company', p.get('sv_co')    || '');
+            sessionStorage.setItem('sv_label',   p.get('sv_label') || '');
+            sessionStorage.setItem('sv_user',    p.get('sv_user')  || '');
+
+            // نشست قبلی همین اپ نگه داشته می‌شود تا با بازگشت
+            // برگردد. بدون این، اگر کاربر واقعی با همان مرورگر
+            // کار کند نشستش از بین می‌رفت.
+            var _t = p.get('target') || 'panel';
+            var _k = (_t === 'driver' || (user.role || '') === 'driver')
+                        ? ['kcrm_drv_token',   'kcrm_drv_user']
+                   : (_t === 'visitor')
+                        ? ['kcrm_app_token',   'kcrm_app_user']
+                        : ['kcrm_panel_token', 'kcrm_panel_user'];
+            sessionStorage.setItem('sv_app_token_key', _k[0]);
+            sessionStorage.setItem('sv_app_user_key',  _k[1]);
+            var _pt = localStorage.getItem(_k[0]);
+            var _pu = localStorage.getItem(_k[1]);
+            if (_pt) sessionStorage.setItem('sv_prev_token', _pt);
+            else     sessionStorage.removeItem('sv_prev_token');
+            if (_pu) sessionStorage.setItem('sv_prev_user', _pu);
+            else     sessionStorage.removeItem('sv_prev_user');
+        } catch(e){}
+    }
+    const role = user.role || 'manager';
+    try {
+        // driver-entry-v1 — اپ راننده کلیدهای مستقل kcrm_drv_* را
+        // می‌خواند (public/driver/app.js خط ۶ تا ۸)، نه kcrm_app_* ویزیتور
+        // را و نه kcrm_panel_* پنل را.
+        if (target === 'driver' || role === 'driver') {
+            localStorage.setItem('kcrm_drv_token',   token);
+            localStorage.setItem('kcrm_drv_user',    p.get('user')    || '{}');
+            localStorage.setItem('kcrm_drv_company', p.get('company') || '{}');
+            window.location.replace('/driver/');
+            return;
+        }
+        if (target === 'visitor') {
+            // اپ ویزیتور کلیدهای جداگانه دارد
+            localStorage.setItem('kcrm_app_token',   token);
+            localStorage.setItem('kcrm_app_user',    p.get('user')    || '{}');
+            localStorage.setItem('kcrm_app_company', p.get('company') || '{}');
+            window.location.replace('/visitor/');
+            return;
+        }
+        localStorage.setItem('kcrm_panel_token',   token);
+        localStorage.setItem('kcrm_panel_user',    p.get('user')    || '{}');
+        localStorage.setItem('kcrm_panel_company', p.get('company') || '{}');
+        localStorage.setItem('kcrm_panel_slug',    p.get('slug')    || '');
+        const dash = {
+            manager:    'dash-manager.html',
+            marketing:  'dash-sales.html',
+            supervisor: 'dash-ads.html',
+            warehouse:  'dash-warehouse.html',
+            dispatcher: 'dash-dispatch.html',
+            accountant: 'dash-accounting.html'
+        }[role] || 'dash-manager.html';
+        window.location.replace('/panel/' + dash);
+    } catch(e){ document.getElementById('msg').textContent = 'خطا: ' + e.message; }
+})();
+</script>
+</body></html>

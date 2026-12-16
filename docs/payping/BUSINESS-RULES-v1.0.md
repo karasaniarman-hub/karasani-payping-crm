@@ -1,59 +1,59 @@
 # KARASANI CRM — PayPing Business Rules
-**Version:** 1.0 | **Status:** Approved | **Date:** 2026-12-11
+**نسخه:** 1.0 | **وضعیت:** مورد تأیید کارفرما | **تاریخ:** 2026-12-11
 
-## 1. Foundation
-- CRM is the source of truth for orders, invoices, statements, and customer balances.
-- There is no online store. PayPing is only a collection channel for an existing order, invoice, or statement.
-- “Online payment” is not a new sale or settlement type. Existing CRM order types (cash, credit, consignment, cheque, etc.) remain unchanged.
-- Using PayPing must not change an order's `payment_type` to `online`.
-- Amounts use the CRM's current unit. Conversion or multiplication by 10 without definitive documentation is prohibited.
+## 1. اصل پایه
+- CRM مرجع سفارش، فاکتور، صورتحساب و مانده مشتری است.
+- فروش اینترنتی نداریم. PayPing فقط کانال دریافت وجه سفارش/فاکتور/صورتحساب موجود است.
+- «پرداخت آنلاین» نوع فروش یا نوع تسویه جدید نیست. نوع پرداخت سفارش همان ساختار موجود CRM (نقدی، اعتباری، امانی، چک و ...) باقی می‌ماند.
+- استفاده از PayPing نباید نوع سفارش را به `online` تغییر دهد.
+- واحد مبلغ مطابق واحد فعلی CRM است؛ تبدیل یا ضرب در ۱۰ بدون مستند قطعی ممنوع است.
 
-## 2. Salesperson link
-- For a salesperson's cash order, the PayPing link is sent with the existing order SMS.
-- The “salesperson payment link” toggle belongs in the superadmin panel.
-- This toggle controls only the link and must not affect the order SMS.
-- Order-SMS settings and payment-link settings are independent.
+## 2. لینک ویزیتور
+- برای سفارش نقدی ویزیتور، لینک PayPing همراه همان پیامک سفارش موجود ارسال می‌شود.
+- کلید روشن/خاموش **ارسال لینک پرداخت ویزیتور** در پنل مدیرکل است.
+- این کلید فقط لینک را کنترل می‌کند و نباید ارسال پیامک سفارش را تغییر دهد.
+- تنظیم پیامک سفارش و تنظیم لینک پرداخت مستقل‌اند.
 
-## 3. Driver workflow
-### A — Already paid
-If PayPing payment has been verified server-side, show “This order has already been paid” and prohibit collecting again.
+## 3. گردش کار راننده
+### A — قبلاً پرداخت شده
+اگر پرداخت PayPing با Verify سمت سرور تأیید شده باشد، اپ پیام «این سفارش قبلاً پرداخت شده است» را نشان می‌دهد و دریافت دوباره وجه مجاز نیست.
 
-### B — Unpaid cash order
-The driver can choose POS or payment link. For a link:
-- The customer provides a mobile number.
-- The driver enters it in the app and sends the link to that number.
-- Both a newly supplied number and the registered customer number are supported.
-- A newly supplied destination number must not change the customer's primary CRM number without authorization.
+### B — نقدی و پرداخت‌نشده
+راننده دو گزینه می‌بیند: کارتخوان یا لینک پرداخت. در حالت لینک:
+- مشتری شماره همراه را اعلام می‌کند.
+- راننده شماره را در اپ وارد می‌کند و لینک به همان شماره ارسال می‌شود.
+- هم شماره جدید اعلام‌شده توسط مشتری و هم شماره ثبت‌شده در پنل پشتیبانی می‌شود.
+- شماره جدید مقصد لینک بدون مجوز نباید شماره اصلی مشتری را تغییر دهد.
 
-### C — Credit, consignment, or cheque
-Preserve the current CRM registration and delivery workflow; do not replace it without reason.
+### C — اعتباری، امانی یا چک
+طبق ساختار و گردش فعلی CRM ثبت و تحویل می‌شود؛ این پروژه منطق موجود را بی‌دلیل جایگزین نمی‌کند.
 
-## 4. Credit
-- The due date is recorded by the salesperson in the existing structure.
-- From the due date, send a payment link daily at 10:00 local company time.
-- Stop automatic reminders after full settlement.
+## 4. اعتباری
+- تاریخ تسویه در ساختار موجود توسط ویزیتور ثبت می‌شود.
+- از تاریخ سررسید، هر روز ساعت ۱۰ صبح لینک پرداخت ارسال می‌شود.
+- با تسویه کامل، ارسال خودکار متوقف می‌شود.
 
-## 5. Consignment
-- The customer may pay any amount from the invoice balance, subject to confirmed PayPing technical support.
-- Each partial payment reduces only the balance of its own invoice.
-- Send a reminder and payment link every seven days until fully settled.
-- Each invoice is tracked independently; payment of one invoice does not affect another.
+## 5. امانی
+- مشتری می‌تواند هر مبلغ دلخواهی از مانده فاکتور را بپردازد، مشروط به پشتیبانی و تأیید فنی PayPing.
+- هر پرداخت جزئی فقط از مانده همان فاکتور کسر می‌شود.
+- هر هفت روز تا تسویه کامل پیامک یادآوری و لینک ارسال می‌شود.
+- هر فاکتور مستقل محاسبه و پیگیری می‌شود؛ پرداخت یک فاکتور بر مانده فاکتور دیگر اثر ندارد.
 
-## 6. Accounting history
-The accounting supervisor must be able to track: invoice total and balance; successful/failed transactions; partial payments and dates; link destination number; SMS history; POS/driver receipts according to existing CRM capabilities; due dates and reminders; full-settlement date and status.
+## 6. پنل سرپرست حسابداری و سوابق
+موارد زیر باید قابل پیگیری باشند: مبلغ کل و مانده هر فاکتور؛ تراکنش‌های موفق/ناموفق؛ پرداخت‌های جزئی و تاریخ آن‌ها؛ شماره مقصد لینک؛ سوابق ارسال پیامک؛ دریافت‌های کارتخوان/راننده مطابق قابلیت ثبت فعلی CRM؛ سررسید و یادآوری‌ها؛ تاریخ و وضعیت تسویه کامل.
 
-## 7. Payment verification and recording
-- A callback or browser redirect alone is not proof of payment.
-- Success is accepted only after server-side Verify and matching amount, transaction ID, invoice, and company.
-- Payment recording must be idempotent; repeated callbacks must not create duplicate financial records.
-- A successful payment updates the balance of that invoice only.
-- Bank-card data must not be stored in the database or logs.
+## 7. تأیید و ثبت پرداخت
+- Callback یا بازگشت مرورگر به‌تنهایی اثبات پرداخت نیست.
+- موفقیت فقط پس از Verify سمت سرور و تطبیق مبلغ، شناسه تراکنش، فاکتور و شرکت پذیرفته می‌شود.
+- ثبت هر پرداخت باید idempotent باشد؛ Callback تکراری نباید ثبت مالی تکراری بسازد.
+- پرداخت موفق مانده همان فاکتور را به‌روز می‌کند.
+- اطلاعات کارت بانکی در DB یا لاگ ذخیره نمی‌شود.
 
-## 8. Security and tenant isolation
-- Each company has independent PayPing settings and keys.
-- Raw-key access is minimized; unauthorized users must not see keys.
-- Every transaction is bound to the correct company and tenant isolation is enforced.
-- Raw keys must not be placed in source, Git, public files, logs, or Docker images.
+## 8. امنیت و جداسازی شرکت‌ها
+- تنظیمات و کلید PayPing هر شرکت مستقل است.
+- دسترسی به کلید خام حداقلی است؛ کاربران فاقد مجوز نباید آن را ببینند.
+- هر تراکنش باید به شرکت صحیح متصل و جداسازی Tenantها کنترل شود.
+- کلید خام در سورس، Git، فایل عمومی، لاگ یا Docker image قرار نمی‌گیرد.
 
-## 9. Items requiring CRM/PayPing verification before implementation
-Verify actual names of order/invoice/statement/due-date fields and tables; PayPing support for arbitrary amounts; validation policy for a new destination number; tenant timezone for 10:00; first consignment reminder timing if not defined in existing structures; retry and error policy. Do not guess.
+## 9. مواردی که پیش از پیاده‌سازی باید از CRM/PayPing بررسی شوند
+نام واقعی فیلدها و جداول سفارش/فاکتور/صورتحساب/سررسید/دریافت؛ پشتیبانی مبلغ دلخواه در PayPing؛ سیاست اعتبارسنجی شماره جدید؛ منطقه زمانی Tenant برای ساعت ۱۰؛ زمان اولین یادآوری امانی اگر در ساختار موجود روشن نیست؛ سیاست retry و خطا. در این موارد حدس ممنوع است.

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<script src="/admin/assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صفحه شرکت — Karasani CRM</title>
+<link rel="stylesheet" href="assets/style.css?v=1785678089">
+<script src="assets/icons.js"></script>
+<style>
+  .co-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .co-head .co-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .co-back{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-decoration:none;margin-bottom:14px;cursor:pointer;}
+  .co-back:hover{color:var(--text);}
+  .co-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start;}
+  @media(max-width:900px){.co-grid{grid-template-columns:1fr;}}
+  .wl-balance{font-size:30px;font-weight:900;color:var(--green);direction:ltr;text-align:right;}
+  .wl-stat{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 0;border-bottom:1px dashed var(--border);}
+  .wl-stat b{color:var(--text);direction:ltr;}
+  .quick-amt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
+  .quick-amt button{border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:11px;cursor:pointer;}
+  .quick-amt button:hover{border-color:var(--green);color:var(--green);}
+  .mini-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .mini-table th{text-align:right;color:var(--muted);font-weight:700;font-size:11px;padding:6px 8px;border-bottom:1px solid var(--border);}
+  .mini-table td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text);}
+  .mini-table tr:last-child td{border-bottom:none;}
+  .tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;}
+  .sub-tabs2{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap;}
+  .sub-tabs2 button{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:9px 14px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;}
+  .roles-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  @media(max-width:900px){.roles-grid{grid-template-columns:repeat(2,1fr);}}
+  .role-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s;}
+  .role-card:not(.disabled):hover{transform:translateY(-2px);border-color:var(--green);box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .role-card.disabled{opacity:.45;cursor:not-allowed;}
+  .role-card .role-ic{color:var(--green);display:inline-flex;}
+  .role-card.disabled .role-ic{color:var(--muted);}
+  .role-card .role-label{font-size:12.5px;font-weight:800;color:var(--text);margin-top:8px;}
+  .role-card .role-note{font-size:9.5px;color:var(--muted);margin-top:3px;}
+</style>
+<!-- visual-sync-v2 -->
+<style>/* wallet-hide-v1 */
+.card:has(#wallet-box),.card:has(#tp-amount){display:none !important}
+#t2-tx{display:none !important}
+</style>
+<script>/* wallet-hide-v1 — پشتیبان برای مرورگرهای بدون :has */
+document.addEventListener("DOMContentLoaded",function(){
+  ["wallet-box","tp-amount"].forEach(function(id){
+    var e=document.getElementById(id); if(!e) return;
+    var c=e.closest(".card"); if(c) c.style.display="none";
+  });
+  var t=document.getElementById("t2-tx"); if(t) t.style.display="none";
+});
+</script>
+</head>
+<body class="kc-tex">
+<div class="layout">
+<div id="sidebar-mount"></div>
+<div class="main">
+<div id="topbar"></div>
+<div class="content">
+
+<a class="co-back" onclick="location.href='companies.html'"><span id="ic-back"></span> بازگشت به شرکت‌ها</a>
+
+<!-- هدر شرکت -->
+<div class="card" style="margin-bottom:16px;">
+  <div id="co-header"><div style="text-align:center;padding:20px;"><div class="spinner"></div></div></div>
+</div>
+
+<!-- ورود به پنل‌ها -->
+<div class="card" style="margin-bottom:16px;">
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:4px;">
+    <span id="ic-enter"></span> ورود به پنل‌ها
+  </div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:14px;">بدون نیاز به پیامک، مستقیم وارد پنل هر نقش شوید (در تب جدید باز می‌شود)</div>
+  <div id="roles-grid" class="roles-grid"></div>
+</div>
+
+<!-- چرخه اشتراک -->
+<div class="card" id="co-sub-card" style="margin-bottom:16px;display:none;">
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:14px;">
+    <span id="ic-cycle"></span> چرخه اشتراک
+  </div>
+  <div id="co-sub"></div>
+</div>
+
+<div class="co-grid">
+  <!-- کیف پول -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:14px;">
+      <span id="ic-wallet"></span> کیف پول
+    </div>
+    <div id="wallet-box"><div style="text-align:center;padding:20px;"><div class="spinner"></div></div></div>
+  </div>
+
+  <!-- شارژ دستی -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--text);margin-bottom:6px;">
+      <span id="ic-topup"></span> شارژ کیف پول
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px;">شارژ دستی (موقت تا اتصال درگاه زرین‌پال). مبلغ منفی = اصلاح/کسر.</div>
+    <div class="quick-amt" id="quick-amt"></div>
+    <label class="form-label" style="font-size:11px;">مبلغ (تومان)</label>
+    <input type="number" id="tp-amount" class="form-input" placeholder="مثلاً 500000" style="direction:ltr;text-align:left;margin-bottom:10px;">
+    <label class="form-label" style="font-size:11px;">توضیح (اختیاری)</label>
+    <input type="text" id="tp-reason" class="form-input" placeholder="بابت..." style="margin-bottom:14px;">
+    <button class="btn btn-primary" id="tp-btn" data-label="ثبت شارژ" onclick="doTopup()" style="width:100%;justify-content:center;">ثبت شارژ</button>
+    <div class="alert alert-success" id="tp-ok" style="display:none;margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- تاریخچه -->
+<div class="card" style="margin-top:16px;">
+  <div class="sub-tabs2">
+    <button id="t2-tx" class="active" onclick="switchHist('tx')">تراکنش‌های کیف پول</button>
+    <button id="t2-sms" onclick="switchHist('sms')">مصرف پیامک</button>
+  </div>
+  <div id="hist-tx"><div style="text-align:center;padding:20px;"><div class="spinner"></div></div></div>
+  <div id="hist-sms" style="display:none;"></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="assets/app.js?v=1786985531"></script>
+<script>
+if(!requireAuth())throw new Error('');
+const CID = parseInt(new URLSearchParams(location.search).get('id')||'0');
+document.getElementById('sidebar-mount').innerHTML = renderSidebar('companies');
+document.getElementById('topbar').innerHTML = renderTopbar('صفحه شرکت','مدیریت اختصاصی شرکت');
+document.getElementById('ic-back').innerHTML   = ICON('refresh',13);
+document.getElementById('ic-cycle').innerHTML  = ICON('refresh',16);
+document.getElementById('ic-enter').innerHTML  = ICON('key',16);
+document.getElementById('ic-wallet').innerHTML = ICON('money',16);
+document.getElementById('ic-topup').innerHTML  = ICON('plus',16);
+
+if(!CID){ document.getElementById('co-header').innerHTML = '<div class="empty" style="padding:30px;">شناسه شرکت نامعتبر است</div>'; }
+
+function fmtDT(x){ if(!x) return '—'; try{ return new Date(x.replace(' ','T')).toLocaleString('fa-IR-u-nu-latn',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return x; } }
+const TXT = { topup:'شارژ', charge:'مصرف', adjust:'اصلاح' };
+const SMSKIND = { otp:'ورود (OTP)', order:'سفارش' };
+const SMSSTAT = {
+  sent:['ارسال شد','#10B981','rgba(16,185,129,.12)'],
+  failed:['ناموفق','#EF4444','rgba(239,68,68,.12)'],
+  no_balance:['موجودی کافی نیست','#10B981','rgba(16,185,129,.10)'],
+  skipped:['رد شد','var(--muted)','rgba(120,120,120,.12)'],
+  test:['تست','#3B82F6','rgba(59,130,246,.12)'],
+};
+
+// ─── هدر شرکت ───
+async function loadCompany(){
+  if(!CID) return;
+  const data = await api('/companies/'+CID);
+  if(!data || !data.company){ document.getElementById('co-header').innerHTML = '<div class="empty" style="padding:30px;">شرکت یافت نشد</div>'; return; }
+  const c = data.company;
+  const days = daysLeft(c.expires_at);
+  const daysColor = days<=7?'#EF4444':days<=30?'#10B981':'var(--muted)';
+  document.getElementById('co-header').innerHTML = `
+    <div class="co-head">
+      ${avatar(esc(c.name), c.color||'#10B981','lg')}
+      <div style="flex:1;min-width:180px;">
+        <div style="font-size:18px;font-weight:900;color:var(--text);">${esc(c.name)}</div>
+        <div class="co-meta">
+          ${statusBadge(c.status)}
+          ${c.bundles_count > 0
+              ? `<span class="badge badge-green" title="${esc(c.bundles_list||'')}">${c.bundles_count} بسته</span>`
+              : '<span class="badge badge-gray">بدون بسته</span>'}
+          ${c.expires_at?`<span class="tag" style="color:${daysColor};background:rgba(120,120,120,.08);">${days} روز مانده</span>`:''}
+          <span class="tag" style="color:var(--muted);background:rgba(120,120,120,.08);">${c.type==='legal'?'حقوقی':'حقیقی'}</span>
+        </div>
+      </div>
+      <div style="text-align:left;">
+        <div style="font-size:11px;color:var(--muted);">شناسه شرکت</div>
+        <div style="font-size:16px;font-weight:800;color:var(--text);direction:ltr;">#${c.id}</div>
+      </div>
+    </div>`;
+  renderSub(data.sub);
+  renderRoles(data.roles || []);
+  loadStaff();                      // admin-user-pick-v1
+}
+
+// ─── ورود به پنل‌ها ───
+const ROLES = [
+  {key:'manager',    label:'مدیرکل',          target:'panel',   ic:'key'},
+  {key:'marketing',  label:'سرپرست فروش',     target:'panel',   ic:'users'},
+  {key:'dispatcher', label:'سرپرست پخش',      target:'panel',   ic:'truck'},
+  {key:'warehouse',  label:'سرپرست انبار',    target:'panel',   ic:'package'},
+  {key:'accountant', label:'سرپرست حسابداری', target:'panel',   ic:'money'},
+  {key:'supervisor', label:'سرپرست تبلیغات',  target:'panel',   ic:'barChart'},
+  {key:'visitor',    label:'اپ ویزیتور',      target:'visitor', ic:'clipboard'},
+  {key:'driver',     label:'اپ راننده',       target:'driver',  ic:'truck'},
+];
+function renderRoles(available){
+  ADMIN_ROLES = available || [];      // admin-user-pick-v1
+  const grid = document.getElementById('roles-grid');
+  grid.innerHTML = ROLES.map(r => {
+    let enabled, note;
+    // driver-entry-v1 — پیش‌تر کاشی راننده با شرط ثابت خاموش بود
+    // («اپ راننده هنوز ساخته نشده»). اپ ساخته شده و نقش driver هم در
+    // فهرست roles می‌آید، پس همان منطق بقیهٔ نقش‌ها اعمال می‌شود.
+    enabled = available.includes(r.key);
+    // ═══ admin-user-pick-v1 ═══
+    // اگر چند کاربر فعال با این نقش هست، کاشی می‌گوید انتخاب کنید.
+    const _n = (ADMIN_STAFF[r.key] || []).length;
+    note = !enabled ? 'کاربری با این نقش نیست'
+         : (_n > 1 ? _n + ' کاربر — انتخاب کنید' : 'ورود به پنل');
+    return `<div class="role-card ${enabled?'':'disabled'}" id="role-c-${r.key}" ${enabled?`onclick="pickRole('${r.key}','${r.target}')"`:''}>
+        <span class="role-ic">${ICON(r.ic,20)}</span>
+        <div class="role-label">${r.label}</div>
+        <div class="role-note">${note}</div>
+      </div>`;
+  }).join('');
+}
+// ═══ admin-user-pick-v1 ═══
+let ADMIN_STAFF = {};
+let ADMIN_ROLES = [];
+
+async function loadStaff(){
+  try {
+    const d = await api('/admin/staff/' + CID);
+    if (d && d.success) {
+      ADMIN_STAFF = d.staff || {};
+      renderRoles(ADMIN_ROLES);     // کاشی‌ها با تعداد دوباره ساخته شوند
+    }
+  } catch(e){ /* اگر نیامد، رفتار قبلی حفظ می‌شود */ }
+}
+
+function svEscA(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// یک کاربر → مستقیم. چند کاربر → فهرست در همان کاشی.
+function pickRole(role, target){
+  const list = ADMIN_STAFF[role] || [];
+  if (list.length <= 1) { enterAs(role, target, list.length ? list[0].id : 0); return; }
+
+  const card = document.getElementById('role-c-' + role);
+  if (!card) { enterAs(role, target, 0); return; }
+  card.onclick = null;
+
+  card.innerHTML =
+    '<div class="role-label" style="margin-bottom:8px;">کدام کاربر؟</div>' +
+    list.map(u =>
+      '<div class="role-note" style="padding:6px 8px;margin-top:4px;border-radius:8px;' +
+      'background:rgba(255,255,255,.05);cursor:pointer;" ' +
+      'onclick="event.stopPropagation();enterAs(\'' + role + '\',\'' + target + '\',' + u.id + ')">' +
+        svEscA(u.full_name) +
+        (u.phone ? ' <span style="opacity:.6;">' + svEscA(u.phone) + '</span>' : '') +
+      '</div>').join('') +
+    '<div class="role-note" style="margin-top:8px;opacity:.65;cursor:pointer;" ' +
+    'onclick="event.stopPropagation();renderRoles(ADMIN_ROLES)">انصراف</div>';
+}
+
+async function enterAs(role, target, userId){
+  showToast('در حال ساخت توکن ورود...');
+  const _body = { role };
+  if (userId) _body.user_id = userId;   // admin-user-pick-v1
+  const data = await api('/admin/impersonate/' + CID, 'POST', _body);
+  if (!data || !data.success || !data.token){ showToast((data && data.error) || 'خطا در ورود', 'error'); return; }
+  const params = new URLSearchParams({
+    token: data.token,
+    user: JSON.stringify(data.user || {}),
+    company: JSON.stringify(data.company || {}),
+    slug: data.slug || ''
+  });
+
+  // ═══ admin-banner-v1 ═══
+  // نشانهٔ مبدأ از راه آدرس می‌رود چون تب تازه است و
+  // sessionStorage بین تب‌ها مشترک نیست.
+  const _rl = ROLES.find(x => x.key === role);
+  params.set('sv_from',  'admin');
+  params.set('sv_cid',   CID);
+  params.set('sv_co',    (data.company && data.company.name) || '');
+  params.set('sv_label', _rl ? _rl.label : role);
+  params.set('sv_user',  (data.user && data.user.full_name) || '');
+  // driver-entry-v1 — پیش‌تر فقط ویزیتور اعلام می‌شد و راننده بی‌مقصد
+  // می‌ماند، پس enter.html او را به داشبورد مدیرکل می‌فرستاد.
+  if (target !== 'panel') params.set('target', target);
+  window.open('/panel/enter.html?' + params.toString(), '_blank');
+}
+
+const PHASE = {
+  active:  ['فعال','#10B981','rgba(16,185,129,.12)'],
+  grace:   ['مهلت پرداخت','#10B981','rgba(16,185,129,.10)'],
+  frozen:  ['فریز (فقط مشاهده)','#EF4444','rgba(239,68,68,.12)'],
+  expired: ['منقضی / قطع','#EF4444','rgba(239,68,68,.16)'],
+  blocked: ['مسدود','#EF4444','rgba(239,68,68,.16)'],
+};
+function renderSub(sub){
+  const card = document.getElementById('co-sub-card');
+  if(!sub){ card.style.display='none'; return; }
+  card.style.display='block';
+  const ph = PHASE[sub.phase] || PHASE.blocked;
+  const cell = (label,val) => `<div style="flex:1;min-width:130px;"><div style="font-size:10px;color:var(--muted);margin-bottom:3px;">${label}</div><div style="font-size:13px;font-weight:700;color:var(--text);">${val}</div></div>`;
+  document.getElementById('co-sub').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="tag" style="color:${ph[1]};background:${ph[2]};font-size:12px;padding:4px 12px;">${ph[0]}</span>
+      ${sub.days_left!==null && sub.phase==='active' ? `<span style="font-size:12px;color:var(--muted);">${sub.days_left} روز تا سررسید ماهانه</span>`:''}
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+      ${cell('سررسید ماهانه', sub.expires_at?fmtDT(sub.expires_at):'—')}
+      ${cell('پایان فاز فعلی', sub.phase_ends_at?fmtDT(sub.phase_ends_at):'—')}
+      ${cell('تمدید پشتیبانی سالانه', sub.annual_due_at?fmtDT(sub.annual_due_at):'—')}
+      ${cell('مهلت / فریز', (sub.grace_days??'—')+' / '+(sub.freeze_days??'—')+' روز')}
+    </div>`;
+}
+
+// ─── کیف پول ───
+let __wallet = null;
+async function loadWallet(){
+  if(!CID) return;
+  const data = await api('/wallet/company/'+CID);
+  if(!data || !data.success){ document.getElementById('wallet-box').innerHTML = '<div class="empty" style="padding:16px;">خطا در دریافت کیف پول</div>'; return; }
+  __wallet = data;
+  const unit = data.unit_price||0;
+  const est = unit>0 ? Math.floor((data.balance||0)/unit) : null;
+  document.getElementById('wallet-box').innerHTML = `
+    <div class="wl-balance">${formatNum(data.balance||0)} <span style="font-size:13px;font-weight:600;color:var(--muted);">تومان</span></div>
+    <div style="margin-top:12px;">
+      <div class="wl-stat"><span>قیمت هر پیامک</span><b>${formatNum(unit)} ت</b></div>
+      <div class="wl-stat"><span>تخمین پیامک قابل ارسال</span><b>${est===null?'—':formatNum(est)}</b></div>
+    </div>`;
+  renderHist();
+}
+
+// ─── تاریخچه ───
+function switchHist(which){
+  document.getElementById('hist-tx').style.display  = which==='tx' ? 'block':'none';
+  document.getElementById('hist-sms').style.display = which==='sms'? 'block':'none';
+  document.getElementById('t2-tx').style.borderBottomColor  = which==='tx' ? 'var(--green)':'transparent';
+  document.getElementById('t2-tx').style.color              = which==='tx' ? 'var(--text)':'var(--muted)';
+  document.getElementById('t2-sms').style.borderBottomColor = which==='sms'? 'var(--green)':'transparent';
+  document.getElementById('t2-sms').style.color             = which==='sms'? 'var(--text)':'var(--muted)';
+}
+function renderHist(){
+  const tx = (__wallet && __wallet.transactions) || [];
+  const sms = (__wallet && __wallet.sms) || [];
+  document.getElementById('hist-tx').innerHTML = !tx.length
+    ? '<div class="empty" style="padding:16px;">تراکنشی ثبت نشده</div>'
+    : `<table class="mini-table"><thead><tr><th>نوع</th><th>مبلغ</th><th>موجودی پس از</th><th>توضیح</th><th>تاریخ</th></tr></thead><tbody>${
+        tx.map(t=>{
+          const pos = Number(t.amount)>=0;
+          return `<tr>
+            <td><span class="tag" style="color:${pos?'#10B981':'#EF4444'};background:${pos?'rgba(16,185,129,.12)':'rgba(239,68,68,.12)'};">${TXT[t.type]||t.type}</span></td>
+            <td style="direction:ltr;text-align:right;color:${pos?'#10B981':'#EF4444'};font-weight:700;">${pos?'+':''}${formatNum(t.amount)}</td>
+            <td style="direction:ltr;text-align:right;">${formatNum(t.balance_after)}</td>
+            <td style="color:var(--muted);">${esc(t.reason||'—')}</td>
+            <td style="color:var(--muted);white-space:nowrap;">${fmtDT(t.created_at)}</td>
+          </tr>`;
+        }).join('')
+      }</tbody></table>`;
+  document.getElementById('hist-sms').innerHTML = !sms.length
+    ? '<div class="empty" style="padding:16px;">پیامکی ثبت نشده</div>'
+    : `<table class="mini-table"><thead><tr><th>نوع</th><th>رویداد</th><th>گیرنده</th><th>وضعیت</th><th>هزینه</th><th>تاریخ</th></tr></thead><tbody>${
+        sms.map(s=>{
+          const st = SMSSTAT[s.status]||[s.status,'var(--muted)','rgba(120,120,120,.12)'];
+          return `<tr>
+            <td>${SMSKIND[s.kind]||s.kind}</td>
+            <td style="color:var(--muted);">${esc(s.event_key||'—')}</td>
+            <td style="direction:ltr;text-align:right;color:var(--muted);">${esc(s.phone||'—')}</td>
+            <td><span class="tag" style="color:${st[1]};background:${st[2]};">${st[0]}</span></td>
+            <td style="direction:ltr;text-align:right;">${Number(s.cost)>0?formatNum(s.cost):'—'}</td>
+            <td style="color:var(--muted);white-space:nowrap;">${fmtDT(s.created_at)}</td>
+          </tr>`;
+        }).join('')
+      }</tbody></table>`;
+}
+
+// ─── شارژ دستی ───
+const QUICK = [100000,500000,1000000,5000000];
+document.getElementById('quick-amt').innerHTML = QUICK.map(a=>`<button onclick="addAmt(${a})">${formatNum(a)}+</button>`).join('');
+function addAmt(a){ const el=document.getElementById('tp-amount'); el.value = (parseInt(el.value)||0)+a; }
+
+async function doTopup(){
+  if(!CID) return;
+  const amount = parseInt(document.getElementById('tp-amount').value);
+  const reason = document.getElementById('tp-reason').value.trim();
+  if(!amount || isNaN(amount)){ showToast('مبلغ را وارد کنید','error'); return; }
+  setLoading('tp-btn', true);
+  const data = await api('/wallet/topup','POST',{ company_id:CID, amount, reason });
+  setLoading('tp-btn', false);
+  if(data && data.success){
+    showToast('کیف پول به‌روزرسانی شد');
+    const ok = document.getElementById('tp-ok');
+    ok.textContent = 'موجودی جدید: '+formatNum(data.balance)+' تومان';
+    ok.style.display='flex';
+    document.getElementById('tp-amount').value='';
+    document.getElementById('tp-reason').value='';
+    loadWallet();
+  } else {
+    showToast((data&&data.error)||'خطا در ثبت شارژ','error');
+  }
+}
+
+loadCompany();
+loadWallet();
+</script>
+</body>
+</html>
