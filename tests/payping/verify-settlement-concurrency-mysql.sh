@@ -47,7 +47,7 @@ INSERT INTO order_payment_transactions VALUES
 SQL
 
 # Interleaving A: manual receipt owns the order lock first. PayPing must wait,
-# then observe the committed manual receipt and reject the over-collection.
+# then observe the committed manual receipt and accept only the remaining invoice balance.
 sql payping_row3_concurrency <<'SQL' &
 START TRANSACTION;
 SELECT id FROM orders WHERE id=101 AND company_id=1 FOR UPDATE;
