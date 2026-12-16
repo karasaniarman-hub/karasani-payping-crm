@@ -85,7 +85,7 @@ check(is_string($accountingCore) && str_contains($accountingCore,
     'function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = false): void'),
     'manual settlement accounting must expose opt-in strict journal failure mode');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute,
-    "acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0), true)"),
+    'acc_auto_settlement($cid, $nid, (int)($u[\'uid\'] ?? 0), true)'),
     'manual receipt route must require successful journal posting when accounting is enabled');
 check(is_string($accountingCore) && str_contains($accountingCore,
     'if ($throwOnError) throw $e;'),
