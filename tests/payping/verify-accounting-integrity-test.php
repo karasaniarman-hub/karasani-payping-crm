@@ -72,7 +72,7 @@ check(is_string($migration) && str_contains($migration, 'uq_accounts_company_sys
     'database migration must enforce unique system account mapping per tenant');
 check(is_string($migration) && str_contains($migration, "'payping_clearing'"),
     'database migration must map PayPing clearing account');
-check(is_string($settlementsRoute) && preg_match('/SELECT id, final_amount FROM orders[\\s\\S]*?FOR UPDATE/', $settlementsRoute) === 1,
+check(is_string($settlementsRoute) && preg_match('/SELECT id, final_amount(?:, delivery_status)? FROM orders[\\s\\S]*?FOR UPDATE/', $settlementsRoute) === 1,
     'manual invoice receipt must lock the same order row as PayPing finalization');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute, 'reservation_state = \'active\''),
     'manual invoice receipt must account for active PayPing reservations');
