@@ -42,10 +42,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Worker Verify و Payment Finalizer با کنترل شواهد، تکرارپذیری و ثبت اتمیک حسابداری در کد موجودند.
 
 ### باقیمانده
-- route احراز هویت‌شده برای شروع Create از CRM هنوز به‌عنوان endpoint کامل ارائه نشده است.
+- route احراز هویت‌شده `POST /api/payping/create` اضافه شد. فقط `order_id` و `Idempotency-Key` از درخواست می‌گیرد؛ payer name/identity از order/store همان Tenant در DB خوانده می‌شود و برای visitor مالکیت سفارش هم کنترل می‌شود. از `PayPingPaymentInitiator`، رزرو قبل از تماس، idempotency و عدم تکرار Create مبهم استفاده می‌کند. هنوز CI روی commit route و fake-transport E2E لازم است.
 - KMS واقعی، تنظیمات tenant فعال و اعتبارسنجی کلید در محیط ایزوله هنوز فراهم نیست.
 - تست یکپارچه end-to-end با شبیه‌ساز PayPing و سپس Sandbox واقعی نیازمند مجوز/دسترسی جداگانه است.
 - هیچ فراخوانی زنده به PayPing انجام نشده است.
+
+## ماتریس پذیرش
+- `docs/payping/ACCEPTANCE-MATRIX-PP-AT-001-020.md` ایجاد شد؛ PP-AT-001 تا 006 با CI Vault موفق هستند، 007 تا 019 هنوز اجرا نشده‌اند و 020 به KMS/recovery واقعی وابسته است.
 
 ## ردیف‌های ۶ تا ۹ — برنامه موازی
 
@@ -55,6 +58,10 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 | ۷. پیامک و یادآوری | طراحی کسب‌وکار ثبت شده؛ زمان‌بندی و ارسال عملیاتی ساخته/فعال نشده | کلیدهای opt-in، قالب‌ها، ثبت delivery/error، آزمون زمان‌بندی؛ Worker فقط با مجوز |
 | ۸. پذیرش ۲۰گانه | ماتریس پذیرش باید تکمیل و اجرا شود | PP-AT-001 تا PP-AT-020 با نتیجه، شواهد و محیط مشخص |
 | ۹. نصب/مهاجرت/بازیابی | راهنمای عملیاتی نهایی نشده | پیش‌نیازها، backup، health-check، restore، rollback و handoff قابل تکرار |
+
+## آخرین CI
+- `49919926150` — Success: PHP lint + MySQL Vault integration.
+- `49933671112` — اجرای جدید برای route Create و ماتریس؛ هنگام ثبت این گزارش هنوز in_progress در مرحله Initialize containers بود.
 
 ## Commits این دور
 - `f0c6019` — قفل تخصیص نسخه برای هر Tenant
