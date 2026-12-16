@@ -83,16 +83,15 @@ The following changes have since been applied on `assistant/row-3-accounting-int
 ## Current verification boundary
 
 - PHP syntax, PayPing retry tests, accounting policy/route checks, and MySQL 8 migration tests have passed on the working branch after the receipt-deduplication changes.
-- A MySQL 8 concurrency regression script has been added for both manual-first and PayPing-first lock interleavings. Its CI run is pending; do not mark it passed until the run completes successfully.
+- The MySQL 8 concurrency regression passed for both manual-first and PayPing-first lock interleavings on commit `8fa39b8` and was re-run successfully on the current functional code.
 - The concurrency script uses an isolated synthetic schema to prove InnoDB row-lock serialization and the no-overcollection decision in both interleavings. It is not a full HTTP/API integration test.
 - The migration has been tested against a sanitized fixture modeled on the Sandbox DDL; it has not been applied to the user's Sandbox database.
+- The MySQL 8 accounting rollback integration passed on commit `2a76e82`: it injected a failure while inserting journal lines after the journal header had been written, and verified that both manual settlement creation and check-status transition rolled back without leaving a partial journal.
 - No production deployment, merge, worker activation, or live payment was performed.
 
 ## Remaining row 3 exit work
 
-1. Confirm the new MySQL concurrency test passes.
-2. Run an end-to-end isolated Sandbox test of manual-first and PayPing-first settlement interleavings using the actual application routes/repositories.
-3. Force an actual accounting journal insert failure through the application path and verify settlement/check rollback.
-4. Reconfirm online payment-type separation and WooCommerce behavior against the Sandbox source.
-5. Confirm the actor/audit convention with all relevant accounting screens and journal reports, not only table DDL.
-6. Re-run the row 2 payment-finalization regression set against the current branch and record evidence.
+1. Run an end-to-end isolated Sandbox test of manual-first and PayPing-first settlement interleavings using the actual application routes/repositories.
+2. Reconfirm online payment-type separation and WooCommerce behavior against the Sandbox source.
+3. Confirm the actor/audit convention with all relevant accounting screens and journal reports, not only table DDL.
+4. Re-run the full row 2 payment-finalization regression set against the current branch and record evidence.
