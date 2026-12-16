@@ -27,4 +27,4 @@ The actual DB schema and migration process must be sourced from the verified San
 
 ## Current project status
 
-Roadmap items 1 and 2 are complete. Roadmap item 3 is active. See `docs/payping/ROW-3-TECHNICAL-REVIEW-2026-12-16.md` for verified findings and remaining acceptance criteria.
+Roadmap items 1–3 are formally complete on `assistant/row-3-accounting-integrity`. Row 4 (tenant-scoped secure PayPing secrets) is now active on `assistant/row-4-secure-secrets`. The consolidated project plan, business/payment policies, unit relationships, completed evidence, remaining work, and continuation instructions are in `docs/payping/PAYPING-CRM-MASTER-EXECUTION-HANDBOOK.md`. Row 3 evidence: [CI run 49916451455](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49916451455).
