@@ -117,12 +117,16 @@ BEGIN
 
   -- Enforce the one-system-account-per-tenant invariant at the database layer.
   SELECT COUNT(*) INTO v_has_index
-    FROM information_schema.STATISTICS
-   WHERE TABLE_SCHEMA = DATABASE()
-     AND TABLE_NAME = 'accounts'
-     AND INDEX_NAME = 'uq_accounts_company_system_key'
-     AND NON_UNIQUE = 0
-     AND SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'company_id';
+    FROM (
+      SELECT INDEX_NAME
+      FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'accounts'
+        AND INDEX_NAME = 'uq_accounts_company_system_key'
+      GROUP BY INDEX_NAME
+      HAVING MIN(NON_UNIQUE) = 0
+         AND GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) = 'company_id,system_key'
+    ) AS expected_index;
 
   IF v_has_index = 0 AND EXISTS (
     SELECT 1 FROM information_schema.STATISTICS
