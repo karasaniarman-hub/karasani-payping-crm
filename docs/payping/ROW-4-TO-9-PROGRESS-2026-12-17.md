@@ -14,6 +14,7 @@
 - مخزن PDO برای ذخیره ciphertext و wrapped DEK؛ وضعیت تنظیمات فقط metadata برمی‌گرداند.
 - Credential manager کلید را هنگام ثبت/تعویض ذخیره می‌کند و سرویس را تا اعتبارسنجی جداگانه غیرفعال نگه می‌دارد.
 - Bootstrap ماژول برای بارگذاری کلاس‌های امنیتی و مخزن/سرویس‌های جدید به‌روزرسانی شد.
+- API تنظیمات Tenant در `api/routes/payping.php` اضافه شد: GET فقط metadata، PUT ذخیره رمز‌شده و غیرفعال تا اعتبارسنجی، DELETE غیرفعال‌سازی. دسترسی با `require_role('manager')` و company_id از JWT معتبر سمت سرور گرفته می‌شود؛ company_id ورودی نادیده گرفته می‌شود. در نبود KMS، عملیات ثبت fail-closed است.
 - قفل تخصیص نسخه اصلاح شد: ردیف Tenant در جدول companies داخل تراکنش قفل می‌شود و سپس MAX نسخه خوانده می‌شود؛ از aggregate `FOR UPDATE` به‌عنوان mutex استفاده نمی‌شود.
 - آزمون، بررسی صوری KMS را حذف و fail-closed بودن نبود adapter را به‌صورت assertion واقعی بررسی می‌کند؛ بررسی عدم ذخیره plaintext نیز روی ciphertext باینری انجام می‌شود.
 - Workflow ایزوله PHP 8.3/MySQL 8 برای lint و آزمون MySQL اضافه شد.
@@ -30,8 +31,8 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 1. انتخاب و provision کردن KMS/HSM واقعی با workload identity و دسترسی tenant-scoped.
 2. اتصال adapter واقعی؛ هیچ کلید جایگزین محلی/ENV ساخته نشده است.
 3. پیاده‌سازی/اتصال endpointهای مدیریتی فقط برای نقش مجاز Tenant Superadmin و احراز company_id از JWT سمت سرور؛ بدون اعتماد به company_id ورودی مرورگر.
-4. آزمون واقعی MySQL و اجرای workflow. در این نشست، PHP محلی موجود است اما افزونه PDO MySQL و سرویس MySQL محلی در دسترس نبود؛ GitHub Actions run نیز برای commitهای این شاخه در خروجی قابل مشاهده نبود. بنابراین هیچ تستی PASS اعلام نمی‌شود.
-5. تکمیل سناریوهای هم‌زمانی و تست نقش/دسترسی و بررسی عدم نشت secret در response/log/error.
+4. آزمون واقعی MySQL و اجرای workflow. اجرای اول `49919358038` به‌علت خطای syntax ناشی از escape اشتباه namespace در repository شکست خورد؛ خطا اصلاح شد. اجراهای بعدی `49919637719`, `49919663730`, `49919704519` در وضعیت in_progress/Initialize containers مشاهده شدند و هنوز نتیجه نهایی ندارند. PHP محلی موجود است اما افزونه PDO MySQL و سرویس MySQL محلی در دسترس نبود. بنابراین هیچ تستی PASS اعلام نمی‌شود.
+5. تکمیل سناریوهای هم‌زمانی و تست نقش/دسترسی و بررسی عدم نشت secret در response/log/error. endpointها هنوز با تست HTTP/ACL منفی و مثبت پوشش داده نشده‌اند.
 
 ## ردیف ۵ — Create / Callback / Verify
 
