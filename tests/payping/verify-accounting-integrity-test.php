@@ -80,6 +80,12 @@ check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$amount >
     'manual invoice receipt must reject overpayment beyond the invoice balance');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$pdo->beginTransaction()'),
     'manual receipt insert and CRM accounting journal must share a transaction');
+check(is_string($settlementsRoute) && !str_contains($settlementsRoute, 'DATE_SUB(NOW(), INTERVAL 2 MINUTE)'),
+    'manual receipt deduplication must not suppress legitimate same-value receipts by time window');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, 'AND reference = ?'),
+    'manual receipts with a supplied external reference must deduplicate by that reference');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, "AND check_number = ? AND check_date = ?"),
+    'manual checks without an external reference must deduplicate by check identity');
 
 check(is_string($accountingCore) && str_contains($accountingCore,
     'function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = false): void'),
