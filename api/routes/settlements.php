@@ -359,58 +359,108 @@ if ($method === 'POST' && !$id) {
     if ($amount === 0) json_error('مبلغ نمی‌تواند صفر باشد');
     if (!in_array($mth, ['cash','card','transfer','check','credit_note'], true))
         json_error('روش پرداخت نامعتبر است');
-    // مبلغ منفی فقط برای مرجوعی معنا دارد
     if ($amount < 0 && $mth !== 'credit_note')
         json_error('مبلغ منفی فقط برای مرجوعی مجاز است');
     if ($paidAt === '') $paidAt = date('Y-m-d');
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $paidAt)) json_error('تاریخ نامعتبر است');
+    if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $paidAt)) json_error('تاریخ نامعتبر است');
 
-    // مالکیت فروشگاه
-    $s = db()->prepare("SELECT id FROM stores WHERE id = ? AND company_id = ? LIMIT 1");
-    $s->execute([$sid, $cid]);
-    if (!$s->fetch()) json_error('فروشگاه یافت نشد', 404);
-
-    // مالکیت سفارش، و اینکه واقعاً مال همین فروشگاه باشد
-    if ($oid) {
-        $o = db()->prepare("SELECT id FROM orders WHERE id = ? AND company_id = ? AND store_id = ? LIMIT 1");
-        $o->execute([$oid, $cid, $sid]);
-        if (!$o->fetch()) json_error('سفارش یافت نشد یا مربوط به این فروشگاه نیست', 404);
-    }
-
-    // ── چک ──
     $cNum = $cDate = $cBank = $cStat = null;
     if ($mth === 'check') {
         $cNum  = trim((string)($b['check_number'] ?? ''));
         $cDate = trim((string)($b['check_date'] ?? ''));
         $cBank = trim((string)($b['check_bank'] ?? ''));
-        if ($cNum === '')  json_error('شمارهٔ چک الزامی است');
-        if ($cDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $cDate))
+        if ($cNum === '') json_error('شمارهٔ چک الزامی است');
+        if ($cDate === '' || !preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $cDate))
             json_error('تاریخ سررسید چک الزامی است');
         $cStat = 'pending';
         $cBank = $cBank !== '' ? $cBank : null;
     }
 
-    // ── جلوگیری از ثبت تکراری ──
-    // اگر حسابدار دوبار دکمه بزند یا شبکه قطع و دوباره تلاش شود،
-    // وصولی نباید دوبار ثبت شود و بدهی را غلط نشان دهد.
-    $dup = db()->prepare("SELECT id FROM settlements
-                          WHERE company_id = ? AND store_id = ? AND amount = ?
-                            AND method = ? AND paid_at = ?
-                            AND (order_id <=> ?)
-                            AND created_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE)
-                          LIMIT 1");
-    $dup->execute([$cid, $sid, $amount, $mth, $paidAt, $oid ?: null]);
-    if ($prev = $dup->fetch()) {
-        json_success(['id' => (int)$prev['id'], 'duplicate' => true],
-                     'این وصولی چند لحظه پیش ثبت شده بود');
-    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        // Lock order first, then store: same lock order as PayPing finalization.
+        // This serializes manual receipts against active PayPing reservations.
+        if ($oid) {
+            $o = $pdo->prepare(
+                "SELECT id, final_amount FROM orders
+                 WHERE id = ? AND company_id = ? AND store_id = ?
+                 FOR UPDATE"
+            );
+            $o->execute([$oid, $cid, $sid]);
+            $order = $o->fetch();
+            if (!$order) {
+                $pdo->rollBack();
+                json_error('سفارش یافت نشد یا مربوط به این فروشگاه نیست', 404);
+            }
+        }
 
-    db()->prepare("INSERT INTO settlements
-            (company_id, store_id, order_id, amount, method, paid_at,
-             check_number, check_date, check_bank, check_status,
-             reference, note, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        ->execute([
+        $s = $pdo->prepare("SELECT id FROM stores WHERE id = ? AND company_id = ? FOR UPDATE");
+        $s->execute([$sid, $cid]);
+        if (!$s->fetch()) {
+            $pdo->rollBack();
+            json_error('فروشگاه یافت نشد', 404);
+        }
+
+        // A receipt tied to an invoice may not exceed its remaining balance,
+        // including PayPing attempts that have already reserved part of it.
+        if ($oid && $amount > 0 && $mth !== 'credit_note') {
+            $paid = $pdo->prepare(
+                "SELECT COALESCE(SUM(CASE WHEN method = 'credit_note' THEN ABS(amount) ELSE amount END), 0)
+                 FROM settlements
+                 WHERE company_id = ? AND order_id = ?
+                   AND NOT (method = 'check' AND check_status = 'bounced')"
+            );
+            $paid->execute([$cid, $oid]);
+            $collected = (int)$paid->fetchColumn();
+
+            $reserved = 0;
+            $hasPaymentTransactions = $pdo->query(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'order_payment_transactions'"
+            )->fetchColumn();
+            if ((int)$hasPaymentTransactions > 0) {
+                $r = $pdo->prepare(
+                    "SELECT COALESCE(SUM(amount), 0)
+                     FROM order_payment_transactions
+                     WHERE company_id = ? AND order_id = ?
+                       AND reservation_state = 'active'"
+                );
+                $r->execute([$cid, $oid]);
+                $reserved = (int)$r->fetchColumn();
+            }
+
+            $available = max(0, (int)$order['final_amount'] - $collected - $reserved);
+            if ($amount > $available) {
+                $pdo->rollBack();
+                json_error('مبلغ وصولی از مانده قابل دریافت فاکتور بیشتر است', 409);
+            }
+        }
+
+        // Idempotency check runs inside the same lock/transaction as the insert.
+        $dup = $pdo->prepare(
+            "SELECT id FROM settlements
+             WHERE company_id = ? AND store_id = ? AND amount = ?
+               AND method = ? AND paid_at = ?
+               AND (order_id <=> ?)
+               AND created_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE)
+             LIMIT 1"
+        );
+        $dup->execute([$cid, $sid, $amount, $mth, $paidAt, $oid ?: null]);
+        if ($prev = $dup->fetch()) {
+            $pdo->commit();
+            json_success(['id' => (int)$prev['id'], 'duplicate' => true],
+                         'این وصولی چند لحظه پیش ثبت شده بود');
+        }
+
+        $pdo->prepare(
+            "INSERT INTO settlements
+                (company_id, store_id, order_id, amount, method, paid_at,
+                 check_number, check_date, check_bank, check_status,
+                 reference, note, created_by)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        )->execute([
             $cid, $sid, $oid ?: null, $amount, $mth, $paidAt,
             $cNum ?: null, $cDate ?: null, $cBank, $cStat,
             trim((string)($b['reference'] ?? '')) ?: null,
@@ -418,31 +468,36 @@ if ($method === 'POST' && !$id) {
             (int)($u['uid'] ?? 0),
         ]);
 
-    $nid = (int)db()->lastInsertId();
+        $nid = (int)$pdo->lastInsertId();
 
-    // بدهی تازهٔ فروشگاه، تا رابط بتواند فوراً نشان دهد
-    $d = db()->prepare("SELECT
-            (SELECT COALESCE(SUM(o.final_amount),0) FROM orders o
-              WHERE o.company_id=? AND o.store_id=? AND o.delivery_status='delivered')
-          - (SELECT COALESCE(SUM(CASE WHEN st.method='credit_note' THEN ABS(st.amount) ELSE st.amount END),0)
-             FROM settlements st
-             JOIN orders paid_order ON paid_order.id=st.order_id AND paid_order.company_id=st.company_id
-             WHERE st.company_id=? AND st.store_id=? AND paid_order.delivery_status='delivered'
-               AND NOT (st.method='check' AND st.check_status='bounced')) AS debt");
-    $d->execute([$cid, $sid, $cid, $sid]);
-    $debt = (int)$d->fetchColumn();
+        // The CRM's existing accounting writer participates in this transaction.
+        $__f = __DIR__ . '/../acc_auto.php';
+        if (is_file($__f)) {
+            require_once $__f;
+            if (function_exists('acc_auto_settlement'))
+                acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0));
+        }
 
-    // ═══ accounting-auto-v1 ═══
-    // سند دریافت. چک به «اسناد دریافتنی» می‌رود نه صندوق، چون
-    // هنوز نقد نشده. مرجوعی به «برگشت از فروش».
-    $__f = __DIR__ . '/../acc_auto.php';
-    if (is_file($__f)) {
-        require_once $__f;
-        if (function_exists('acc_auto_settlement'))
-            acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0));
+        $d = $pdo->prepare(
+            "SELECT
+                (SELECT COALESCE(SUM(o.final_amount),0) FROM orders o
+                 WHERE o.company_id=? AND o.store_id=? AND o.delivery_status='delivered')
+              - (SELECT COALESCE(SUM(CASE WHEN st.method='credit_note' THEN ABS(st.amount) ELSE st.amount END),0)
+                 FROM settlements st
+                 JOIN orders paid_order ON paid_order.id=st.order_id AND paid_order.company_id=st.company_id
+                 WHERE st.company_id=? AND st.store_id=? AND paid_order.delivery_status='delivered'
+                   AND NOT (st.method='check' AND st.check_status='bounced')) AS debt"
+        );
+        $d->execute([$cid, $sid, $cid, $sid]);
+        $debt = (int)$d->fetchColumn();
+
+        $pdo->commit();
+        json_success(['id' => $nid, 'debt' => $debt], 'وصولی ثبت شد');
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('SETTLEMENT[create] cid=' . $cid . ' store=' . $sid . ' order=' . $oid . ' ' . get_class($e));
+        json_error('ثبت وصولی ناموفق بود', 500);
     }
-
-    json_success(['id' => $nid, 'debt' => $debt], 'وصولی ثبت شد');
 }
 
 
