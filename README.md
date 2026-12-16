@@ -28,3 +28,6 @@ The actual DB schema and migration process must be sourced from the verified San
 ## Current project status
 
 Roadmap items 1–3 are formally complete on `assistant/row-3-accounting-integrity`. Row 4 is active on `assistant/row-4-secure-secrets`; its dedicated CI run is pending and no completion is claimed. The consolidated project plan is in `docs/payping/PAYPING-CRM-MASTER-EXECUTION-HANDBOOK.md`. Current review and blockers: `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md`. Install/recovery draft: `docs/payping/ROW-9-INSTALL-RECOVERY-RUNBOOK.md`. Row 3 evidence: [CI run 49916451455](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49916451455). Row 4 CI: [run 49919358038](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49919358038).
+
+
+PayPing acceptance matrix: `docs/payping/ACCEPTANCE-MATRIX-PP-AT-001-020.md`. Current technical status: `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md`.
