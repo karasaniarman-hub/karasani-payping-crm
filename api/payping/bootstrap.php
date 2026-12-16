@@ -4,6 +4,10 @@ declare(strict_types=1);
 // Explicit dependency order for the Development Starter. The host CRM may
 // replace this with its approved autoloader after integration review.
 $files = [
+    __DIR__ . '/Security/WrappedDataKey.php',
+    __DIR__ . '/Security/KmsKeyEncryptionService.php',
+    __DIR__ . '/Security/TenantSecretCipher.php',
+    __DIR__ . '/Security/KmsRuntime.php',
     __DIR__ . '/PayPingTransport.php',
     __DIR__ . '/PayPingClient.php',
     __DIR__ . '/PayPingCallbackParser.php',
@@ -31,6 +35,9 @@ $files = [
     __DIR__ . '/Persistence/PdoPaymentCallbackRepository.php',
     __DIR__ . '/Persistence/PdoPaymentFinalizationRepository.php',
     __DIR__ . '/Persistence/PdoVerifyWorkerRepository.php',
+    __DIR__ . '/Persistence/PdoTenantPayPingSecretRepository.php',
+    __DIR__ . '/Service/PdoTenantPayPingSecretProvider.php',
+    __DIR__ . '/Service/TenantPayPingCredentialManager.php',
 ];
 foreach ($files as $file) {
     if (!is_file($file)) {
