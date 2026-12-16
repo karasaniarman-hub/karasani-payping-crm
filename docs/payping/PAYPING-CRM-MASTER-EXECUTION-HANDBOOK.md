@@ -130,14 +130,14 @@ CRM balance / accounting / reports / driver status
 | 1 | تثبیت مخزن، Bootstrap، تست retry و آماده‌سازی | **نهایی** | تست‌های retry چهار سناریو PASS |
 | 2 | تست تراکنش MySQL و جداسازی Tenant | **نهایی** | commit/replay/rollback/partial/overpayment/tenant isolation PASS |
 | 3 | صحت حسابداری و هم‌زمانی تسویه دستی و PayPing | **نهایی** | تست واقعی route + finalizer، دو ترتیب interleaving، rollback و audit attribution PASS |
-| 4 | Secret Provider، رمزنگاری کلید Tenant و تنظیمات امن | **در حال اجرا** | Provider واقعی مبتنی بر KMS، مخزن رمز‌شده، ACL Tenant Superadmin و آزمون عدم افشا |
-| 5 | Create، callback عمومی و Verify | **زیرساخت اولیه موجود؛ تکمیل و اثبات Provider باز** | Create واقعی، callback HTTPS، Verify واقعی و retry امن |
+| 4 | Secret Provider، رمزنگاری کلید Tenant و تنظیمات امن | **در حال اجرا؛ CI Vault سبز** | AES-GCM Vault، API تنظیمات و آزمون MySQL موفق؛ KMS واقعی، ACL HTTP و recovery باز |
+| 5 | Create، callback عمومی و Verify | **Create route اضافه شد؛ E2E باز** | `POST /api/payping/create`، callback عمومی و Verify Worker موجود؛ fake transport E2E و Sandbox واقعی باز |
 | 6 | اپ راننده و پنل حسابداری | **باز** | جلوگیری از دریافت مجدد، کارتخوان/لینک، شماره مقصد، تاریخچه و ACL |
 | 7 | پیامک و یادآوری‌ها | **باز** | پیامک سفارش ویزیتور، یادآوری اعتباری/امانی و گزارش وضعیت |
 | 8 | پذیرش PP-AT-001 تا PP-AT-020 | **باز** | اجرای هر ۲۰ سناریو با evidence |
 | 9 | نصب، مهاجرت، rollback و تحویل | **باز** | بسته نصب، preflight، backup/restore، runbook و مجوز انتشار |
 
-### 4.1 شواهد ردیف‌های نهایی
+### 4.1 شواهد ردیف‌های نهایی و پیشرفت جاری
 
 - ردیف ۱: تست‌های worker retry چهار حالت شکست را پوشش دادند؛ marker برابر `VERIFY_WORKER_RETRY_TESTS=PASS`.
 - ردیف ۲: MySQL واقعی در CI برای settlement موفق، replay، rollback تزریقی، partial payment، overpayment review و tenant isolation استفاده شد.
@@ -146,6 +146,8 @@ CRM balance / accounting / reports / driver status
 - commit مستند نهایی ردیف ۳: `90edaa67ebb9c9c8493d0b5135edbd2b1e59fd61`.
 - لینک اجرای موفق: https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49916451455
 - لینک شاخه: https://github.com/karasaniarman-hub/karasani-payping-crm/tree/assistant/row-3-accounting-integrity
+- ردیف ۴: [CI run 49919926150](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49919926150) با PHP lint و MySQL Vault integration موفق؛ PASS برای ذخیره رمز‌شده، metadata-only، جداسازی Tenant، rotation، tamper rejection و KMS fail-closed.
+- ماتریس پذیرش ۲۰ سناریو: `docs/payping/ACCEPTANCE-MATRIX-PP-AT-001-020.md`.
 
 **مرز شواهد:** تست‌های CI روی MySQL ایزوله و fixture مصنوعی انجام شدند. Migration روی دیتابیس زنده Sandbox اجرا نشده، پرداخت زنده PayPing انجام نشده و Production تغییر نکرده است. قبولی CI معادل اثبات عملیات Provider واقعی یا انتشار نیست.
 
@@ -162,7 +164,7 @@ CRM balance / accounting / reports / driver status
 - `api/payping/Service/PayPingPaymentFinalizer.php`: نهایی‌سازی مالی اتمیک.
 - `api/payping/Persistence/PdoPaymentInitiationRepository.php`, `PdoPaymentCallbackRepository.php`, `PdoPaymentFinalizationRepository.php`, `PdoVerifyWorkerRepository.php`.
 - `api/payping/Service/TenantPayPingSecretProvider.php`: interface به‌همراه پیاده‌سازی PDO/KMS در `PdoTenantPayPingSecretProvider.php`؛ adapter واقعی KMS هنوز provision نشده است.
-- `api/routes/payping.php`: endpoint callback عمومی، بدون session، فقط پذیرش callback محدود و صف‌کردن آن؛ finalization باید توسط Verify Worker باشد. endpoint احراز هویت‌شده Create هنوز تکمیل نشده است.
+- `api/routes/payping.php`: endpointهای تنظیم امن Tenant، `POST /api/payping/create` احراز‌شده و callback عمومی؛ callback فقط صف Verify را می‌سازد و finalization باید توسط Verify Worker باشد.
 - `api/routes/settlements.php`: مسیر وصولی دستی با lock و strict accounting در شاخه کاری.
 - `api/acc_auto.php` و `api/acc_core.php`: منطق حسابداری موجود CRM؛ strict mode اختیاری برای جلوگیری از commit ناقص.
 
@@ -177,9 +179,9 @@ CRM balance / accounting / reports / driver status
 ## 6. ردیف ۴ — طراحی و دستورالعمل اجرایی امنیت Secret
 
 ### 6.1 وضعیت واقعی
-قرارداد `TenantPayPingSecretProvider`، رمزنگاری AES-256-GCM، مخزن PDO برای Vault، Credential Manager، مرز KMS/HSM و Fake KMS تستی ایجاد شده‌اند. migration شماره 004 جدول Vault را می‌سازد و Bootstrap ماژول نیز این کلاس‌ها را بارگذاری می‌کند. تخصیص نسخه با قفل ردیف Tenant در جدول companies سریال شده است.
+قرارداد `TenantPayPingSecretProvider`، رمزنگاری AES-256-GCM، مخزن PDO برای Vault، Credential Manager، مرز KMS/HSM و Fake KMS تستی ایجاد شده‌اند. migration شماره 004 جدول Vault را می‌سازد و Bootstrap ماژول نیز این کلاس‌ها را بارگذاری می‌کند. تخصیص نسخه با قفل ردیف Tenant در جدول companies سریال شده است. API تنظیمات امن فقط برای نقش `manager` (مدیر همان Tenant در مدل فعلی CRM) است؛ `superadmin` نقش پلتفرمی است. API Create نیز از order/store tenant-scoped داده payer را استخراج می‌کند.
 
-این اجزا هنوز **نهایی یا عملیاتی نیستند**: KMS سازمانی provision نشده، endpointهای مدیریتی Tenant Superadmin و UI متصل نشده‌اند، آزمون MySQL در این نشست اجرا نشده و workflow جدید هنوز نتیجه قابل مشاهده‌ای نداده است. جزئیات و commitهای واقعی در `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` ثبت شده‌اند.
+CI run `49919926150` با PHP lint و MySQL Vault integration موفق شد. موارد باز: KMS سازمانی provision نشده، تست HTTP/ACL و concurrency تکمیل نشده، UI مدیریت کلید متصل نشده و Create/Callback/Verify هنوز با fake transport به‌صورت E2E اثبات نشده‌اند. جزئیات و commitهای واقعی در `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` و ماتریس پذیرش ثبت شده‌اند.
 
 ### 6.2 معماری لازم
 - استفاده از **Envelope Encryption** با AEAD؛ ترجیح AES-256-GCM با nonce تصادفی ۹۶ بیتی، tag کامل و AAD متصل به `company_id`, `provider`, `secret_version` و شناسه رکورد.
