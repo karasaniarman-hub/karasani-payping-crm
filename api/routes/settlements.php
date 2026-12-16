@@ -361,6 +361,8 @@ if ($method === 'POST' && !$id) {
         json_error('روش پرداخت نامعتبر است');
     if ($amount < 0 && $mth !== 'credit_note')
         json_error('مبلغ منفی فقط برای مرجوعی مجاز است');
+    if ($mth === 'credit_note' && ($amount >= 0 || !$oid))
+        json_error('مرجوعی باید با مبلغ منفی و به فاکتور مشخص متصل باشد');
     if ($paidAt === '') $paidAt = date('Y-m-d');
     if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $paidAt)) json_error('تاریخ نامعتبر است');
 
@@ -383,7 +385,7 @@ if ($method === 'POST' && !$id) {
         // This serializes manual receipts against active PayPing reservations.
         if ($oid) {
             $o = $pdo->prepare(
-                "SELECT id, final_amount FROM orders
+                "SELECT id, final_amount, delivery_status FROM orders
                  WHERE id = ? AND company_id = ? AND store_id = ?
                  FOR UPDATE"
             );
@@ -435,6 +437,43 @@ if ($method === 'POST' && !$id) {
             if ($amount > $available) {
                 $pdo->rollBack();
                 json_error('مبلغ وصولی از مانده قابل دریافت فاکتور بیشتر است', 409);
+            }
+        }
+
+        // A credit note reduces only the balance of its explicitly linked, delivered invoice.
+        if ($oid && $mth === 'credit_note') {
+            if (($order['delivery_status'] ?? '') !== 'delivered') {
+                $pdo->rollBack();
+                json_error('مرجوعی فقط برای فاکتور تحویل‌شده ثبت می‌شود', 409);
+            }
+            $paid = $pdo->prepare(
+                "SELECT COALESCE(SUM(CASE WHEN method = 'credit_note' THEN ABS(amount) ELSE amount END), 0)
+                 FROM settlements
+                 WHERE company_id = ? AND order_id = ?
+                   AND NOT (method = 'check' AND check_status = 'bounced')"
+            );
+            $paid->execute([$cid, $oid]);
+            $collected = (int)$paid->fetchColumn();
+            $reserved = 0;
+            $hasPaymentTransactions = $pdo->query(
+                "SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'order_payment_transactions'"
+            )->fetchColumn();
+            if ((int)$hasPaymentTransactions > 0) {
+                $r = $pdo->prepare(
+                    "SELECT COALESCE(SUM(amount), 0)
+                     FROM order_payment_transactions
+                     WHERE company_id = ? AND order_id = ?
+                       AND reservation_state = 'active'"
+                );
+                $r->execute([$cid, $oid]);
+                $reserved = (int)$r->fetchColumn();
+            }
+            $availableForCredit = max(0, (int)$order['final_amount'] - $collected - $reserved);
+            if (abs($amount) > $availableForCredit) {
+                $pdo->rollBack();
+                json_error('مبلغ مرجوعی از مانده فاکتور بیشتر است', 409);
             }
         }
 
