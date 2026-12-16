@@ -59,6 +59,11 @@ $wooRoute = file_get_contents(__DIR__ . '/../../api/woo_routes.php');
 $migration = file_get_contents(__DIR__ . '/../../database/003-accounting-integrity.sql');
 $settlementsRoute = file_get_contents(__DIR__ . '/../../api/routes/settlements.php');
 $accountingCore = file_get_contents(__DIR__ . '/../../api/acc_auto.php');
+
+$accountingRoute = file_get_contents(__DIR__ . '/../../api/routes/accounting.php');
+$journalPanel = file_get_contents(__DIR__ . '/../../panel/journal.html');
+$settlementsPanel = file_get_contents(__DIR__ . '/../../panel/settlements.html');
+
 check(is_string($ordersRoute) && str_contains($ordersRoute,
     "\$allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment'];"),
     'order API must allow only CRM settlement types');
@@ -133,5 +138,16 @@ check(is_string($accountingCore) && str_contains($accountingCore,
 check(is_string($accountingCore) && str_contains($accountingCore,
     '$ref, $sid, \'posted\', $throwOnError'),
     'check journal writer must propagate strict mode');
+
+
+check(is_string($accountingRoute) && str_contains($accountingRoute, 'e.created_actor_type'),
+    'journal list API must expose automated actor attribution');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, 'st.created_actor_type')
+      && str_contains($settlementsRoute, 'st.source_ref'),
+    'settlement APIs must expose actor and source identity');
+check(is_string($journalPanel) && str_contains($journalPanel, "created_actor_type==='system'"),
+    'journal list and detail must visibly distinguish system-created entries');
+check(is_string($settlementsPanel) && str_contains($settlementsPanel, "r.source==='payping'"),
+    'settlement list must visibly identify PayPing-created receipts');
 
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
