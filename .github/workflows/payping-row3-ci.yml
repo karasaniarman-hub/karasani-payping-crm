@@ -53,3 +53,5 @@ jobs:
         run: php tests/payping/verify-accounting-integrity-test.php
       - name: MySQL 8 accounting migration tests
         run: bash tests/payping/verify-accounting-migration-mysql.sh
+      - name: MySQL 8 settlement concurrency interleavings
+        run: bash tests/payping/verify-settlement-concurrency-mysql.sh
