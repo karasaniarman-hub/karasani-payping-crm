@@ -10,6 +10,9 @@ header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
+// Load PayPing services before either the authenticated secret API or public callback.
+require_once __DIR__ . '/../payping/bootstrap.php';
+
 // Tenant credential management: the tenant manager is derived from the verified JWT.
 // company_id is never accepted from request body or query parameters.
 if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
@@ -89,8 +92,6 @@ if (strlen($rawBody) > 65536) {
 }
 
 try {
-    require_once __DIR__ . '/../payping/bootstrap.php';
-
     $receiver = new PayPingCallbackReceiver(
         new PdoPaymentCallbackRepository(db()),
         new PayPingCallbackParser()
