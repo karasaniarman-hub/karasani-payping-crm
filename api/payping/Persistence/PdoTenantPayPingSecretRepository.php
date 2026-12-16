@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Karasani\\PayPing\\Persistence;
+namespace Karasani\PayPing\Persistence;
 
 use PDO;
 use RuntimeException;
@@ -25,7 +25,7 @@ final class PdoTenantPayPingSecretRepository
             $result = $work();
             $this->pdo->commit();
             return $result;
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             throw $e;
         }
