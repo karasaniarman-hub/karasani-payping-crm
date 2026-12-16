@@ -22,6 +22,8 @@ assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM accounts WHERE company_id=1
 assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM accounts WHERE company_id=1 AND system_key IN ('ar','customer_advances','payping_clearing') GROUP BY company_id")" "3" "all three PayPing system mappings exist exactly once"
 assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='payping_ci' AND table_name='accounts' AND index_name='uq_accounts_company_system_key' AND non_unique=0")" "2" "unique tenant/system-key index has both columns"
 assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM accounts WHERE company_id=2")" "0" "empty tenant chart remains untouched"
+assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM accounts WHERE company_id=3 AND code='1107' AND system_key='payping_clearing'")" "1" "existing Sandbox-style PayPing clearing account is preserved"
+assert_eq "$(sql payping_ci -e "SELECT COUNT(*) FROM accounts WHERE company_id=3")" "7" "migration does not duplicate accounts in a tenant already mapped"
 sql -e 'DROP DATABASE IF EXISTS payping_ci_bad; CREATE DATABASE payping_ci_bad CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
 sql payping_ci_bad < "$FIXTURE"
 sql payping_ci_bad -e "UPDATE accounts SET type='liability' WHERE company_id=1 AND code='1103'"
