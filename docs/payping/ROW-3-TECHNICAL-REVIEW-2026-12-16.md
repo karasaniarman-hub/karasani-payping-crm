@@ -1,6 +1,6 @@
 # PayPing — Roadmap Row 3 Technical Review
 **Review snapshot:** Sandbox source backup dated 2026-12-16  
-**Status:** Open — no financial-route patch has been applied
+**Status:** Open — financial-route changes are on the isolated working branch; Sandbox verification and remaining exit checks are pending
 
 ## Verified source and test evidence
 - Source root: `app-v05-core-integrated-20261210`.
@@ -66,3 +66,33 @@
 5. Resolve `payment_type=online` scope discrepancy without breaking WooCommerce or historical records.
 6. Confirm actor/audit semantics against actual DDL and accounting conventions.
 7. Re-run PayPing idempotency, partial-payment, overpayment, tenant-isolation, and rollback tests.
+
+
+## Implementation update — 2026-12-16
+
+The following changes have since been applied on `assistant/row-3-accounting-integrity` only:
+
+- Manual order-linked receipts now lock the order and store, calculate the remaining invoice amount after valid settlements and active PayPing reservations, and reject over-collection.
+- Manual receipt insertion and its accounting journal share one transaction. Strict accounting mode propagates journal failures so the route can roll back instead of silently committing a receipt without its journal.
+- Check-status changes lock the order, store, and settlement in a consistent order. A cleared or bounced check is terminal unless an explicit reversal journal is introduced. Check status and its journal share one transaction.
+- Credit notes must be negative, linked to a delivered invoice, and no greater than the remaining amount after existing receipts, credit notes, and active reservations.
+- Manual receipt deduplication no longer uses a two-minute amount/method heuristic. It uses an explicit receipt reference, or check number/date/bank when no reference is supplied. Retry recognition runs before the balance guard so a retry of an already accepted full-payment receipt is not misreported as an overpayment.
+- The accounting writer and automatic settlement/check writers have opt-in strict error propagation; legacy callers retain their existing non-strict behavior.
+- The Sandbox DDL confirms manual settlements default to user actor attribution and PayPing automated settlements use `created_by=NULL`, `created_actor_type='system'`, `source='payping'`, and a unique tenant/source/source_ref identity.
+
+## Current verification boundary
+
+- PHP syntax, PayPing retry tests, accounting policy/route checks, and MySQL 8 migration tests have passed on the working branch after the receipt-deduplication changes.
+- A MySQL 8 concurrency regression script has been added for both manual-first and PayPing-first lock interleavings. Its CI run is pending; do not mark it passed until the run completes successfully.
+- The concurrency script uses an isolated synthetic schema to prove InnoDB row-lock serialization and the no-overcollection decision in both interleavings. It is not a full HTTP/API integration test.
+- The migration has been tested against a sanitized fixture modeled on the Sandbox DDL; it has not been applied to the user's Sandbox database.
+- No production deployment, merge, worker activation, or live payment was performed.
+
+## Remaining row 3 exit work
+
+1. Confirm the new MySQL concurrency test passes.
+2. Run an end-to-end isolated Sandbox test of manual-first and PayPing-first settlement interleavings using the actual application routes/repositories.
+3. Force an actual accounting journal insert failure through the application path and verify settlement/check rollback.
+4. Reconfirm online payment-type separation and WooCommerce behavior against the Sandbox source.
+5. Confirm the actor/audit convention with all relevant accounting screens and journal reports, not only table DDL.
+6. Re-run the row 2 payment-finalization regression set against the current branch and record evidence.
