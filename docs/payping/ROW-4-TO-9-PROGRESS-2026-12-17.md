@@ -61,7 +61,7 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 
 ## آخرین CI
 - `49919926150` — Success: PHP lint + MySQL Vault integration.
-- `49933671112` — اجرای جدید برای route Create و ماتریس؛ هنگام ثبت این گزارش هنوز in_progress در مرحله Initialize containers بود.
+- `49933671112` — PHP lint به خطای escape namespace در route Create رسید؛ خطا در `2ca955e` اصلاح شد. اجرای مجدد روی commit اصلاح‌شده هنوز در حال انتظار برای ایجاد/نمایش run جدید است.
 
 ## Commits این دور
 - `f0c6019` — قفل تخصیص نسخه برای هر Tenant
