@@ -57,6 +57,7 @@ rejects(fn() => PaymentJournalPolicy::resolve(['sales_journal_posted' => 0], $mi
 $ordersRoute = file_get_contents(__DIR__ . '/../../api/routes/orders.php');
 $wooRoute = file_get_contents(__DIR__ . '/../../api/woo_routes.php');
 $migration = file_get_contents(__DIR__ . '/../../database/003-accounting-integrity.sql');
+$settlementsRoute = file_get_contents(__DIR__ . '/../../api/routes/settlements.php');
 check(is_string($ordersRoute) && str_contains($ordersRoute,
     "\$allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment'];"),
     'order API must allow only CRM settlement types');
@@ -70,5 +71,13 @@ check(is_string($migration) && str_contains($migration, 'uq_accounts_company_sys
     'database migration must enforce unique system account mapping per tenant');
 check(is_string($migration) && str_contains($migration, "'payping_clearing'"),
     'database migration must map PayPing clearing account');
+check(is_string($settlementsRoute) && preg_match('/SELECT id, final_amount FROM orders[\\s\\S]*?FOR UPDATE/', $settlementsRoute) === 1,
+    'manual invoice receipt must lock the same order row as PayPing finalization');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, 'reservation_state = \'active\''),
+    'manual invoice receipt must account for active PayPing reservations');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$amount > $available'),
+    'manual invoice receipt must reject overpayment beyond the invoice balance');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$pdo->beginTransaction()'),
+    'manual receipt insert and CRM accounting journal must share a transaction');
 
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
