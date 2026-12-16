@@ -102,9 +102,10 @@ assert_true((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company
 assert_true((int)$pdo->query("SELECT total_debit=total_credit FROM journal_entries WHERE company_id=1 AND ref_id=100")->fetchColumn() === 1,
     'manual receipt journal is balanced');
 
-// Forced writer failure: remove cash mapping. Strict mode must throw so the caller
-// can roll back the settlement insert rather than commit an unjournaled receipt.
-$pdo->exec("DELETE FROM accounts WHERE company_id=1 AND system_key='cash'");
+// Inject a failure after the journal header is inserted but while its first line
+// is written. Strict mode must propagate it so the caller rolls back both rows.
+$pdo->exec("CREATE TRIGGER fail_journal_line BEFORE INSERT ON journal_lines
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected journal line failure'");
 $pdo->beginTransaction();
 $pdo->exec("INSERT INTO settlements (id,company_id,store_id,order_id,amount,method,paid_at)
             VALUES (101,1,20,10,50,'cash','2026-12-16')");
@@ -115,13 +116,13 @@ try {
     $thrown = true;
     if ($pdo->inTransaction()) $pdo->rollBack();
 }
-assert_true($thrown, 'strict manual receipt propagates a missing-account journal failure');
+assert_true($thrown, 'strict manual receipt propagates an injected journal-line write failure');
 assert_true((int)$pdo->query("SELECT COUNT(*) FROM settlements WHERE id=101")->fetchColumn() === 0,
-    'forced manual journal failure rolls back the settlement row');
+    'injected journal-line failure rolls back the settlement row');
 assert_true((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE ref_type='settlement' AND ref_id=101")->fetchColumn() === 0,
-    'forced manual journal failure leaves no journal');
+    'injected journal-line failure rolls back the already-inserted journal header');
 
-// Check status and journal must roll back together when the cash account is missing.
+// Check status and journal must also roll back together on the same injected writer failure.
 $pdo->exec("INSERT INTO settlements (id,company_id,store_id,order_id,amount,method,paid_at,check_number,check_status)
             VALUES (102,1,20,10,75,'check','2026-12-16','CHK-102','pending')");
 $pdo->beginTransaction();
@@ -133,7 +134,7 @@ try {
     $thrown = true;
     if ($pdo->inTransaction()) $pdo->rollBack();
 }
-assert_true($thrown, 'strict cleared-check accounting propagates a missing cash-account failure');
+assert_true($thrown, 'strict cleared-check accounting propagates an injected journal-line write failure');
 assert_true((string)$pdo->query("SELECT check_status FROM settlements WHERE id=102")->fetchColumn() === 'pending',
     'failed cleared-check journal restores the check to pending');
 assert_true((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE ref_type='check_cleared' AND ref_id=102")->fetchColumn() === 0,
