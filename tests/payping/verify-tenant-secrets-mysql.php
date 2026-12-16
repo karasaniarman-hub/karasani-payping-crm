@@ -65,8 +65,8 @@ $ref=(string)$pdo->query("SELECT secret_ref FROM tenant_payment_provider_setting
 $version=(string)$pdo->query("SELECT secret_version FROM tenant_payment_provider_settings WHERE company_id=1")->fetchColumn();
 $resolved=$provider->resolveAccessToken(1,$ref,$version);
 row4_check(hash_equals($tokenA,$resolved),'same tenant resolves its own secret');
-$rawDb=(string)$pdo->query("SELECT HEX(ciphertext) FROM tenant_payping_secret_vault WHERE company_id=1")->fetchColumn();
-row4_check(!str_contains($rawDb,bin2hex($tokenA)) && !str_contains($rawDb,$tokenA),'database stores ciphertext, not plaintext token');
+$ciphertext=(string)$pdo->query("SELECT ciphertext FROM tenant_payping_secret_vault WHERE company_id=1")->fetchColumn();
+row4_check(!str_contains($ciphertext,$tokenA),'database stores ciphertext, not plaintext token');
 try{$provider->resolveAccessToken(2,$ref,$version);row4_check(false,'cross-tenant secret reference is denied');}
 catch(Throwable $e){row4_check(true,'cross-tenant secret reference is denied');}
 $tokenB='rotated-token-company-A-'.bin2hex(random_bytes(8));
@@ -79,6 +79,7 @@ row4_check((int)$pdo->query("SELECT COUNT(*) FROM tenant_payping_secret_vault WH
 $pdo->exec("UPDATE tenant_payping_secret_vault SET auth_tag=REPEAT(CHAR(0),16) WHERE secret_ref=".$pdo->quote($newRef));
 try{$provider->resolveAccessToken(1,$newRef,$newVersion);row4_check(false,'tampered ciphertext authentication is rejected');}
 catch(Throwable $e){row4_check(true,'tampered ciphertext authentication is rejected');}
-row4_check(!function_exists('karasani_payping_kms_key_service') || true,'test KMS is injected explicitly; no production fallback is used');
+try { KmsRuntime::service(); row4_check(false,'production KMS fails closed when no host adapter is registered'); }
+catch (RuntimeException $e) { row4_check(str_contains($e->getMessage(),'not provisioned'),'production KMS fails closed when no host adapter is registered'); }
 $admin->exec("DROP DATABASE `{$dbName}`");
 echo "VERIFY_TENANT_PAYPING_SECRETS_MYSQL=PASS\n";
