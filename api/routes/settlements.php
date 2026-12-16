@@ -475,7 +475,7 @@ if ($method === 'POST' && !$id) {
         if (is_file($__f)) {
             require_once $__f;
             if (function_exists('acc_auto_settlement'))
-                acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0));
+                acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0), true);
         }
 
         $d = $pdo->prepare(
