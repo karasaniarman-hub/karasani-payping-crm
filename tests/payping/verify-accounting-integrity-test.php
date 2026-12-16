@@ -58,6 +58,7 @@ $ordersRoute = file_get_contents(__DIR__ . '/../../api/routes/orders.php');
 $wooRoute = file_get_contents(__DIR__ . '/../../api/woo_routes.php');
 $migration = file_get_contents(__DIR__ . '/../../database/003-accounting-integrity.sql');
 $settlementsRoute = file_get_contents(__DIR__ . '/../../api/routes/settlements.php');
+$accountingCore = file_get_contents(__DIR__ . '/../../api/acc_auto.php');
 check(is_string($ordersRoute) && str_contains($ordersRoute,
     "\$allowedPaymentTypes = ['cash', 'credit', 'check', 'consignment'];"),
     'order API must allow only CRM settlement types');
@@ -79,5 +80,15 @@ check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$amount >
     'manual invoice receipt must reject overpayment beyond the invoice balance');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute, '$pdo->beginTransaction()'),
     'manual receipt insert and CRM accounting journal must share a transaction');
+
+check(is_string($accountingCore) && str_contains($accountingCore,
+    'function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = false): void'),
+    'manual settlement accounting must expose opt-in strict journal failure mode');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    "acc_auto_settlement($cid, $nid, (int)($u['uid'] ?? 0), true)"),
+    'manual receipt route must require successful journal posting when accounting is enabled');
+check(is_string($accountingCore) && str_contains($accountingCore,
+    'if ($throwOnError) throw $e;'),
+    'strict manual receipt accounting must rethrow journal failures to trigger transaction rollback');
 
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
