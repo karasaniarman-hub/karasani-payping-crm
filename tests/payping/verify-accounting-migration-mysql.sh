@@ -29,4 +29,18 @@ sql payping_ci_bad < "$FIXTURE"
 sql payping_ci_bad -e "UPDATE accounts SET type='liability' WHERE company_id=1 AND code='1103'"
 if sql payping_ci_bad < "$MIGRATION" >/tmp/payping-row3-bad-migration.log 2>&1; then echo 'FAIL: migration accepted an incompatible populated chart' >&2; exit 1; fi
 assert_eq "$(sql payping_ci_bad -e "SELECT COUNT(*) FROM accounts WHERE company_id=1 AND code='1107'")" "0" "incompatible chart is rejected without creating a clearing account"
+# Existing but incompatible 1107 must stop the migration without being overwritten.
+sql -e 'DROP DATABASE IF EXISTS payping_ci_bad_1107; CREATE DATABASE payping_ci_bad_1107 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+sql payping_ci_bad_1107 < "$FIXTURE"
+sql payping_ci_bad_1107 -e "UPDATE accounts SET type='liability' WHERE company_id=3 AND code='1107'"
+if sql payping_ci_bad_1107 < "$MIGRATION" >/tmp/payping-row3-bad-1107.log 2>&1; then echo 'FAIL: migration accepted an incompatible existing 1107 account' >&2; exit 1; fi
+assert_eq "$(sql payping_ci_bad_1107 -e "SELECT COUNT(*) FROM accounts WHERE company_id=3 AND code='1107' AND type='liability'")" "1" "incompatible existing 1107 is rejected and left untouched"
+
+# A system key assigned to the wrong account code must be rejected.
+sql -e 'DROP DATABASE IF EXISTS payping_ci_bad_key; CREATE DATABASE payping_ci_bad_key CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+sql payping_ci_bad_key < "$FIXTURE"
+sql payping_ci_bad_key -e "UPDATE accounts SET system_key='customer_advances' WHERE company_id=1 AND code='1103'"
+if sql payping_ci_bad_key < "$MIGRATION" >/tmp/payping-row3-bad-key.log 2>&1; then echo 'FAIL: migration accepted a system key assigned to the wrong account code' >&2; exit 1; fi
+assert_eq "$(sql payping_ci_bad_key -e "SELECT COUNT(*) FROM accounts WHERE company_id=1 AND code='1107'")" "0" "wrong system-key assignment is rejected before creating 1107"
+
 echo 'VERIFY_ACCOUNTING_MIGRATION_MYSQL=PASS'
