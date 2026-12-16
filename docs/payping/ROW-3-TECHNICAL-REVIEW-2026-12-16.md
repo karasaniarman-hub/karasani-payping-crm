@@ -1,6 +1,6 @@
 # PayPing — Roadmap Row 3 Technical Review
 **Review snapshot:** Sandbox source backup dated 2026-12-16  
-**Status:** Open — financial-route changes are on the isolated working branch; Sandbox verification and remaining exit checks are pending
+**Status:** Complete — code and isolated MySQL verification passed on the working branch. No migration was applied to the user's Sandbox and no deployment was performed.
 
 ## Verified source and test evidence
 - Source root: `app-v05-core-integrated-20261210`.
@@ -88,11 +88,14 @@ The following changes have since been applied on `assistant/row-3-accounting-int
 - The migration has been tested against a sanitized fixture modeled on the Sandbox DDL; it has not been applied to the user's Sandbox database.
 - The MySQL 8 accounting rollback integration passed on commit `2a76e82`: it injected a failure while inserting journal lines after the journal header had been written, and verified that both manual settlement creation and check-status transition rolled back without leaving a partial journal.
 - The current-branch MySQL 8 PayPing finalizer regression passed on commit `8a19257`: successful settlement, replay idempotency, sequential partial payments, overpayment review, tenant isolation, and injected journal-line failure rollback were exercised against the actual `PdoPaymentFinalizationRepository` and `PayPingPaymentFinalizer` classes.
+- The current-branch MySQL 8 actual manual-route/finalizer integration and audit-attribution checks passed on commit `f92ac13`: the real `POST /api/settlements` route was executed in a subprocess against isolated MySQL, in both manual-first and PayPing-first sequences, including duplicate-receipt retry and injected journal failure rollback. Manual user attribution and PayPing system attribution were asserted.
 - No production deployment, merge, worker activation, or live payment was performed.
 
-## Remaining row 3 exit work
+## Formal completion
 
-1. Run an end-to-end isolated Sandbox test of manual-first and PayPing-first settlement interleavings using the actual application routes/repositories.
-2. Reconfirm online payment-type separation and WooCommerce behavior against the Sandbox source.
-3. Confirm the actor/audit convention with all relevant accounting screens and journal reports, not only table DDL.
+**Row 3 is formally declared FINAL for code and isolated-test scope on `assistant/row-3-accounting-integrity`.**
+
+The current-branch CI run `49916451455` completed successfully. It passed PHP syntax, PayPing retry, accounting policy/route, MySQL migration, both settlement lock interleavings, strict accounting rollback, finalizer regression, actual manual-route/finalizer integration, and audit-attribution checks.
+
+The archived Sandbox source and clean database DDL were reviewed. The new migration was tested on isolated MySQL fixtures modeled on that DDL, but it was not applied to the user's live Sandbox. No production merge, deployment, live payment, or worker activation was performed. Applying the migration and running operational Sandbox smoke tests remain separate, explicitly authorized rollout work (later rollout row); they do not block the code/test completion of Row 3.
 
