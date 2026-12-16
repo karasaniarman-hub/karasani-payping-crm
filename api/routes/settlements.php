@@ -554,6 +554,32 @@ if ($method === 'PUT' && $id && ($parts[2] ?? '') === 'check') {
     $pdo = db();
     $pdo->beginTransaction();
     try {
+        // Preserve the payment lock order: invoice first, then store, then settlement.
+        $ownerQ = $pdo->prepare("SELECT order_id, store_id FROM settlements
+                                WHERE id = ? AND company_id = ? LIMIT 1");
+        $ownerQ->execute([$sid, $cid]);
+        $owner = $ownerQ->fetch();
+        if (!$owner) {
+            $pdo->rollBack();
+            json_error('وصولی یافت نشد', 404);
+        }
+        if (!empty($owner['order_id'])) {
+            $orderLock = $pdo->prepare("SELECT id FROM orders
+                                        WHERE id = ? AND company_id = ? FOR UPDATE");
+            $orderLock->execute([(int)$owner['order_id'], $cid]);
+            if (!$orderLock->fetch()) {
+                $pdo->rollBack();
+                json_error('فاکتور مربوط به وصولی یافت نشد', 409);
+            }
+        }
+        $storeLock = $pdo->prepare("SELECT id FROM stores
+                                    WHERE id = ? AND company_id = ? FOR UPDATE");
+        $storeLock->execute([(int)$owner['store_id'], $cid]);
+        if (!$storeLock->fetch()) {
+            $pdo->rollBack();
+            json_error('فروشگاه مربوط به وصولی یافت نشد', 409);
+        }
+
         // Serialize status transitions and their journal on the same settlement row.
         $q = $pdo->prepare("SELECT id, method, amount, check_status FROM settlements
                             WHERE id = ? AND company_id = ? FOR UPDATE");
