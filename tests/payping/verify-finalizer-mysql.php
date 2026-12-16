@@ -190,7 +190,7 @@ try {
 check_result($failed,'injected PayPing journal write failure escapes finalizer');
 check_result((int)$pdo->query("SELECT COUNT(*) FROM settlements WHERE company_id=1 AND order_id=40")->fetchColumn()===0
  && (int)$pdo->query("SELECT COUNT(*) FROM order_payment_allocations WHERE company_id=1 AND transaction_id=500")->fetchColumn()===0
- && (int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company_id=1 AND ref_type='settlement' AND ref_id IN (SELECT id FROM settlements WHERE order_id=40)")->fetchColumn()===0,
+ && (int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company_id=1 AND description='PayPing collection for order INV-40'")->fetchColumn()===0,
  'finalizer journal failure rolls back settlement and allocation atomically');
 $state=$pdo->query("SELECT status,reservation_state FROM order_payment_transactions WHERE id=500 AND company_id=1")->fetch();
 check_result($state['status']==='verification_pending' && $state['reservation_state']==='active',
