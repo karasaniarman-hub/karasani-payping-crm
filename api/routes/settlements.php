@@ -512,31 +512,53 @@ if ($method === 'PUT' && $id && ($parts[2] ?? '') === 'check') {
     if (!in_array($st, ['pending', 'cleared', 'bounced'], true))
         json_error('وضعیت چک نامعتبر است');
 
-    $q = db()->prepare("SELECT id, method FROM settlements
-                        WHERE id = ? AND company_id = ? LIMIT 1");
-    $q->execute([$sid, $cid]);
-    $row = $q->fetch();
-    if (!$row) json_error('وصولی یافت نشد', 404);
-    if ($row['method'] !== 'check') json_error('این وصولی چک نیست');
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        // Serialize status transitions and their journal on the same settlement row.
+        $q = $pdo->prepare("SELECT id, method, amount, check_status FROM settlements
+                            WHERE id = ? AND company_id = ? FOR UPDATE");
+        $q->execute([$sid, $cid]);
+        $row = $q->fetch();
+        if (!$row) {
+            $pdo->rollBack();
+            json_error('وصولی یافت نشد', 404);
+        }
+        if ($row['method'] !== 'check') {
+            $pdo->rollBack();
+            json_error('این وصولی چک نیست');
+        }
 
-    db()->prepare("UPDATE settlements SET check_status = ?, note = COALESCE(NULLIF(?, ''), note)
-                   WHERE id = ? AND company_id = ?")
-        ->execute([$st, trim((string)($b['note'] ?? '')), $sid, $cid]);
+        $current = (string)($row['check_status'] ?? 'pending');
+        // Terminal states cannot be reversed without an explicit reversal journal.
+        if ($current !== 'pending' && $current !== $st) {
+            $pdo->rollBack();
+            json_error('وضعیت نهایی چک قابل تغییر نیست؛ برای اصلاح باید سند معکوس ثبت شود', 409);
+        }
 
-    // ═══ accounting-auto-v1 ═══
-    // وصول: صندوق بدهکار / اسناد دریافتنی بستانکار
-    // برگشت: دریافتنی بدهکار / اسناد دریافتنی بستانکار (بدهی برمی‌گردد)
-    $__f = __DIR__ . '/../acc_auto.php';
-    if (is_file($__f)) {
-        require_once $__f;
-        if (function_exists('acc_auto_check_status'))
-            acc_auto_check_status($cid, $sid, (int)($u['uid'] ?? 0), $st);
+        $pdo->prepare("UPDATE settlements
+                       SET check_status = ?, note = COALESCE(NULLIF(?, ''), note)
+                       WHERE id = ? AND company_id = ?")
+            ->execute([$st, trim((string)($b['note'] ?? '')), $sid, $cid]);
+
+        // Status update and its accounting journal must commit or roll back together.
+        $__f = __DIR__ . '/../acc_auto.php';
+        if (is_file($__f)) {
+            require_once $__f;
+            if (function_exists('acc_auto_check_status') && in_array($st, ['cleared', 'bounced'], true))
+                acc_auto_check_status($cid, $sid, (int)($u['uid'] ?? 0), $st, true);
+        }
+
+        $pdo->commit();
+        $msg = ['pending' => 'چک در جریان شد',
+                'cleared' => 'چک وصول شد',
+                'bounced' => 'چک برگشتی ثبت شد — از وصولی کسر می‌شود'][$st];
+        json_success(['id' => $sid, 'check_status' => $st], $msg);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('SETTLEMENT[check_status] cid=' . $cid . ' sid=' . $sid . ' ' . get_class($e));
+        json_error('تغییر وضعیت چک ناموفق بود', 500);
     }
-
-    $msg = ['pending' => 'چک در جریان شد',
-            'cleared' => 'چک وصول شد',
-            'bounced' => 'چک برگشتی ثبت شد — از وصولی کسر می‌شود'][$st];
-    json_success(['id' => $sid, 'check_status' => $st], $msg);
 }
 
 
