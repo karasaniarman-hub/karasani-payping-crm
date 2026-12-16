@@ -34,7 +34,8 @@ CREATE TABLE `accounts` (
 -- Synthetic tenant 2 has no chart and must remain untouched.
 INSERT INTO companies (id, name, slug) VALUES
   (1, 'Synthetic CI Tenant One', 'ci-tenant-one'),
-  (2, 'Synthetic CI Tenant Two', 'ci-tenant-two');
+  (2, 'Synthetic CI Tenant Two', 'ci-tenant-two'),
+  (3, 'Synthetic CI Tenant Three', 'ci-tenant-three');
 
 INSERT INTO accounts (id, company_id, code, name, parent_id, level, type, nature, system_key) VALUES
   (1, 1, '1', 'دارایی', NULL, 1, 'asset', 'debit', NULL),
@@ -43,3 +44,13 @@ INSERT INTO accounts (id, company_id, code, name, parent_id, level, type, nature
   (4, 1, '2', 'بدهی', NULL, 1, 'liability', 'credit', NULL),
   (5, 1, '21', 'بدهی جاری', 4, 2, 'liability', 'credit', NULL),
   (6, 1, '2106', 'پیش‌دریافت از مشتریان', 5, 3, 'liability', 'credit', 'customer_advances');
+
+-- Tenant 3 already has the PayPing clearing account, matching the clean Sandbox DDL.
+INSERT INTO accounts (company_id, code, name, parent_id, level, type, nature, system_key) VALUES
+  (3, '1', 'دارایی', NULL, 1, 'asset', 'debit', NULL),
+  (3, '11', 'دارایی جاری', 7, 2, 'asset', 'debit', NULL),
+  (3, '1103', 'حساب‌های دریافتنی تجاری', 8, 3, 'asset', 'debit', 'ar'),
+  (3, '2', 'بدهی', NULL, 1, 'liability', 'credit', NULL),
+  (3, '21', 'بدهی جاری', 10, 2, 'liability', 'credit', NULL),
+  (3, '2106', 'پیش‌دریافت از مشتریان', 11, 3, 'liability', 'credit', 'customer_advances'),
+  (3, '1107', 'وجوه نزد درگاه پی‌پینگ', 8, 3, 'asset', 'debit', 'payping_clearing');
