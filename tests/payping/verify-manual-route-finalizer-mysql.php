@@ -173,11 +173,15 @@ $manual=call_manual_settlement_route($manualBody);
 route_check(($manual['success']??false)===true,'actual manual settlement route accepts amount within the remaining unreserved balance');
 route_check((int)$pdo->query("SELECT SUM(amount) FROM settlements WHERE company_id=1 AND order_id=101")->fetchColumn()===40,
  'manual-first route commits the manual receipt');
+route_check((int)$pdo->query("SELECT COUNT(*) FROM settlements WHERE company_id=1 AND order_id=101 AND created_by=7 AND created_actor_type='user' AND source='manual'")->fetchColumn()===1,
+ 'manual route preserves user actor attribution and manual source');
 $duplicate=call_manual_settlement_route($manualBody);
 route_check(($duplicate['success']??false)===true && ($duplicate['data']['duplicate']??false)===true,
  'actual manual route recognizes the same receipt retry before the overpayment guard');
 $payping=$finalizer->finalize(1,1001,route_proof(1001,50));
 route_check($payping['status']==='succeeded','PayPing finalizer accepts the remaining amount after the actual manual route');
+route_check((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE company_id=1 AND ref_type='settlement' AND ref_id=".$payping['settlement_id']." AND created_by IS NULL AND created_actor_type='system'")->fetchColumn()===1,
+ 'PayPing journal preserves system actor attribution');
 route_check((int)$pdo->query("SELECT SUM(amount) FROM settlements WHERE company_id=1 AND order_id=101")->fetchColumn()===90,
  'manual-first actual route and finalizer stay within invoice amount');
 
