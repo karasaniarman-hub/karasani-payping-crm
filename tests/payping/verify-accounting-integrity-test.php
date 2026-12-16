@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Karasani\\PayPing\\Accounting\\PaymentJournalPolicy;
+use Karasani\PayPing\Accounting\PaymentJournalPolicy;
 
 require_once __DIR__ . '/../../api/payping/Accounting/PaymentJournalPolicy.php';
 
