@@ -86,6 +86,11 @@ check(is_string($settlementsRoute) && str_contains($settlementsRoute, 'AND refer
     'manual receipts with a supplied external reference must deduplicate by that reference');
 check(is_string($settlementsRoute) && str_contains($settlementsRoute, "AND check_number = ? AND check_date = ?"),
     'manual checks without an external reference must deduplicate by check identity');
+$duplicateCheckPosition = strpos($settlementsRoute, '// Deduplicate only by a real receipt identity.');
+$balanceCheckPosition = strpos($settlementsRoute, '$amount > $available');
+check($duplicateCheckPosition !== false && $balanceCheckPosition !== false
+      && $duplicateCheckPosition < $balanceCheckPosition,
+    'manual receipt retries must be recognized before the overpayment guard');
 
 check(is_string($accountingCore) && str_contains($accountingCore,
     'function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = false): void'),
