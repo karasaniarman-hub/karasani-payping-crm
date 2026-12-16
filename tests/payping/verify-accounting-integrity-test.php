@@ -91,4 +91,16 @@ check(is_string($accountingCore) && str_contains($accountingCore,
     'if ($throwOnError) throw $e;'),
     'strict manual receipt accounting must rethrow journal failures to trigger transaction rollback');
 
+check(is_string($accountingCore) && str_contains($accountingCore,
+    'function acc_auto_check_status(int $cid, int $sid, int $uid, string $status, bool $throwOnError = false): void'),
+    'check accounting must expose opt-in strict journal failure mode');
+check(is_string($settlementsRoute) && preg_match('/SELECT id, method, amount, check_status FROM settlements[\\s\\S]*?FOR UPDATE/', $settlementsRoute) === 1,
+    'check status updates must lock the settlement row');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    'acc_auto_check_status($cid, $sid, (int)($u[\\'uid\\'] ?? 0), $st, true)'),
+    'check status route must require successful journal posting when accounting is enabled');
+check(is_string($settlementsRoute) && str_contains($settlementsRoute,
+    'Status transitions and their journal on the same settlement row') === false,
+    'placeholder');
+
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
