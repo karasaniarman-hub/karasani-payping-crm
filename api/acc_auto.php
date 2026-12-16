@@ -180,7 +180,7 @@ function acc_auto_order_delivered(int $cid, int $oid, int $uid): void {
  * مرجوعی (credit_note) جهت معکوس دارد: بدهی فروشگاه کم می‌شود
  * ولی پولی دریافت نشده، پس به «برگشت از فروش» می‌رود.
  */
-function acc_auto_settlement(int $cid, int $sid, int $uid): void {
+function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = false): void {
     try {
         if (!acc_auto_enabled($cid)) return;
         if (acc_has_ref($cid, 'settlement', $sid)) return;
@@ -191,19 +191,31 @@ function acc_auto_settlement(int $cid, int $sid, int $uid): void {
                             WHERE st.id = ? AND st.company_id = ? LIMIT 1");
         $s->execute([$sid, $cid]);
         $set = $s->fetch();
-        if (!$set) return;
+        if (!$set) {
+            if ($throwOnError) throw new RuntimeException('Settlement not found for accounting entry.');
+            return;
+        }
 
         $amount = (int)$set['amount'];
-        if ($amount === 0) return;
+        if ($amount === 0) {
+            if ($throwOnError) throw new RuntimeException('Settlement amount cannot be zero for accounting entry.');
+            return;
+        }
 
         $method = (string)$set['method'];
         $ar = acc_by_key($cid, 'ar');
-        if (!$ar) return;
+        if (!$ar) {
+            if ($throwOnError) throw new RuntimeException('Accounts receivable mapping is missing.');
+            return;
+        }
 
         // مرجوعی: برگشت از فروش بدهکار / دریافتنی بستانکار
         if ($method === 'credit_note') {
             $ret = acc_by_key($cid, 'sales_return');
-            if (!$ret) return;
+            if (!$ret) {
+                if ($throwOnError) throw new RuntimeException('Sales return account mapping is missing.');
+                return;
+            }
             $abs = abs($amount);
             $lines = [
                 ['account_id' => $ret, 'debit' => $abs, 'credit' => 0,
@@ -217,7 +229,10 @@ function acc_auto_settlement(int $cid, int $sid, int $uid): void {
             $target = $method === 'check'
                     ? acc_by_key($cid, 'notes_receivable')
                     : ($method === 'transfer' ? acc_by_key($cid, 'bank') : acc_by_key($cid, 'cash'));
-            if (!$target) return;
+            if (!$target) {
+                if ($throwOnError) throw new RuntimeException('Settlement target account mapping is missing.');
+                return;
+            }
 
             $label = ['cash' => 'دریافت نقدی', 'card' => 'دریافت با کارتخوان',
                       'transfer' => 'دریافت حواله', 'check' => 'دریافت چک'][$method] ?? 'وصولی';
@@ -235,8 +250,9 @@ function acc_auto_settlement(int $cid, int $sid, int $uid): void {
 
         acc_post_entry($cid, $uid, (string)$set['paid_at'], $lines, 'auto',
                        'وصولی فروشگاه', 'settlement', $sid);
-    } catch (Exception $e) {
-        error_log('ACC[auto_settlement] cid=' . $cid . ' sid=' . $sid . ' ' . $e->getMessage());
+    } catch (Throwable $e) {
+        error_log('ACC[auto_settlement] cid=' . $cid . ' sid=' . $sid . ' ' . get_class($e));
+        if ($throwOnError) throw $e;
     }
 }
 
