@@ -10,6 +10,51 @@ header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
+// Tenant credential management: the tenant manager is derived from the verified JWT.
+// company_id is never accepted from request body or query parameters.
+if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
+    $user = require_role('manager');
+    $companyId = (int)($user['cid'] ?? 0);
+    $actorId = (int)($user['uid'] ?? 0);
+    if ($companyId < 1 || $actorId < 1) {
+        json_error('شرکت یا کاربر معتبر نیست', 403);
+    }
+
+    try {
+        $repository = new \\Karasani\\PayPing\\Persistence\\PdoTenantPayPingSecretRepository(db());
+
+        if (($method ?? '') === 'GET') {
+            json_success($repository->getSettingsStatus($companyId), 'وضعیت تنظیمات درگاه');
+        }
+
+        if (($method ?? '') === 'PUT') {
+            $body = get_body();
+            $accessToken = $body['access_token'] ?? null;
+            if (!is_string($accessToken) || $accessToken === '') {
+                json_error('کلید دسترسی معتبر ارسال نشده است', 400);
+            }
+            $manager = new \\Karasani\\PayPing\\Service\\TenantPayPingCredentialManager(
+                $repository,
+                \\Karasani\\PayPing\\Security\\KmsRuntime::service()
+            );
+            $result = $manager->replace($companyId, $actorId, $accessToken);
+            unset($accessToken, $body);
+            json_success($result, 'کلید به‌صورت رمز‌شده ذخیره شد؛ تا اعتبارسنجی جداگانه غیرفعال است');
+        }
+
+        if (($method ?? '') === 'DELETE') {
+            $repository->disable($companyId, $actorId);
+            json_success(['enabled' => false], 'درگاه غیرفعال شد');
+        }
+
+        json_error('روش درخواست پشتیبانی نمی‌شود', 405);
+    } catch (\\Throwable $e) {
+        // Never expose or log credential, KMS metadata, or exception details.
+        error_log('PayPing tenant secret operation failed.');
+        json_error('عملیات امن تنظیم درگاه در دسترس نیست', 503);
+    }
+}
+
 // Public provider callback: no JWT or user session is required.
 if (($method ?? '') !== 'POST' || ($id ?? '') !== 'callback' || count($parts ?? []) !== 3) {
     json_error('مسیر یافت نشد', 404);
