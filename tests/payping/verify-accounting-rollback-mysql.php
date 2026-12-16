@@ -29,19 +29,19 @@ function assert_true(bool $condition, string $message): void {
     echo "PASS: {$message}\n";
 }
 
-$pdo->exec("
-CREATE TABLE accounts (
+$schemas = [
+"CREATE TABLE accounts (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   system_key VARCHAR(40) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB;
-CREATE TABLE orders (
+) ENGINE=InnoDB",
+"CREATE TABLE orders (
   id BIGINT PRIMARY KEY,
   company_id BIGINT NOT NULL,
   order_no VARCHAR(40) NOT NULL
-) ENGINE=InnoDB;
-CREATE TABLE settlements (
+) ENGINE=InnoDB",
+"CREATE TABLE settlements (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   store_id BIGINT NOT NULL,
@@ -51,8 +51,8 @@ CREATE TABLE settlements (
   paid_at DATE NOT NULL,
   check_number VARCHAR(50) NULL,
   check_status VARCHAR(16) NULL
-) ENGINE=InnoDB;
-CREATE TABLE journal_entries (
+) ENGINE=InnoDB",
+"CREATE TABLE journal_entries (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   entry_no VARCHAR(30) NOT NULL,
@@ -68,8 +68,8 @@ CREATE TABLE journal_entries (
   posted_at DATETIME NULL,
   UNIQUE KEY uq_je_ref (company_id, ref_type, ref_id),
   UNIQUE KEY uq_je_no (company_id, entry_no)
-) ENGINE=InnoDB;
-CREATE TABLE journal_lines (
+) ENGINE=InnoDB",
+"CREATE TABLE journal_lines (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   entry_id BIGINT NOT NULL,
@@ -81,8 +81,11 @@ CREATE TABLE journal_lines (
   user_id BIGINT NULL,
   order_id BIGINT NULL,
   sort_order INT NOT NULL
-) ENGINE=InnoDB;
-");
+) ENGINE=InnoDB"
+];
+foreach ($schemas as $schema) {
+    $pdo->exec($schema);
+}
 $pdo->exec("INSERT INTO accounts (id,company_id,system_key) VALUES
  (1,1,'ar'),(2,1,'cash'),(3,1,'sales_return'),(4,1,'notes_receivable')");
 $pdo->exec("INSERT INTO orders (id,company_id,order_no) VALUES (10,1,'INV-10')");
