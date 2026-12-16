@@ -112,4 +112,15 @@ check(is_string($settlementsRoute) && str_contains($settlementsRoute,
     'SELECT order_id, store_id FROM settlements'),
     'check status changes must identify invoice/store before acquiring payment locks');
 
+$accountingWriter = file_get_contents(__DIR__ . '/../../api/acc_core.php');
+check(is_string($accountingWriter) && str_contains($accountingWriter,
+    "string $status = 'posted', bool $throwOnError = false"),
+    'accounting writer must support strict failure propagation');
+check(is_string($accountingCore) && str_contains($accountingCore,
+    "'settlement', $sid, 'posted', $throwOnError"),
+    'manual settlement journal writer must propagate strict mode');
+check(is_string($accountingCore) && str_contains($accountingCore,
+    "$ref, $sid, 'posted', $throwOnError"),
+    'check journal writer must propagate strict mode');
+
 echo 'VERIFY_ACCOUNTING_INTEGRITY_TESTS=PASS (' . $checks . " checks)\\n";
