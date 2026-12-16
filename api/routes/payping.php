@@ -98,12 +98,12 @@ if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') ===
             json_error('نام و شماره تماس خریدار باید در پرونده فروشگاه ثبت شده باشد', 422);
         }
 
-        $initiator = new \\Karasani\\PayPing\\Service\\PayPingPaymentInitiator(
-            new \\Karasani\\PayPing\\Persistence\\PdoPaymentInitiationRepository(db()),
-            new \\Karasani\\PayPing\\PayPingClient(new \\Karasani\\PayPing\\CurlPayPingTransport()),
-            new \\Karasani\\PayPing\\Service\\PdoTenantPayPingSecretProvider(
-                new \\Karasani\\PayPing\\Persistence\\PdoTenantPayPingSecretRepository(db()),
-                \\Karasani\\PayPing\\Security\\KmsRuntime::service()
+        $initiator = new \Karasani\PayPing\Service\PayPingPaymentInitiator(
+            new \Karasani\PayPing\Persistence\PdoPaymentInitiationRepository(db()),
+            new \Karasani\PayPing\PayPingClient(new \Karasani\PayPing\CurlPayPingTransport()),
+            new \Karasani\PayPing\Service\PdoTenantPayPingSecretProvider(
+                new \Karasani\PayPing\Persistence\PdoTenantPayPingSecretRepository(db()),
+                \Karasani\PayPing\Security\KmsRuntime::service()
             ),
             rtrim(APP_URL, '/') . '/api/payping/callback'
         );
@@ -115,10 +115,10 @@ if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') ===
         if ($status === 'manual_review') json_success($result, 'نتیجه درخواست نیازمند بررسی است؛ درخواست جدید ایجاد نکنید');
         if ($status !== 'payment_pending') json_error('وضعیت درخواست پرداخت نامشخص است', 503);
         json_success($result, 'لینک پرداخت آماده شد');
-    } catch (\\Karasani\\PayPing\\Service\\PaymentInitiationException $e) {
+    } catch (\Karasani\PayPing\Service\PaymentInitiationException $e) {
         $status = $e->reasonCode === 'order_not_found_in_tenant' ? 404 : 409;
         json_error('درخواست پرداخت قابل انجام نیست: ' . $e->reasonCode, $status);
-    } catch (\\Throwable $e) {
+    } catch (\Throwable $e) {
         error_log('PayPing payment initiation failed.');
         json_error('درخواست پرداخت موقتاً در دسترس نیست', 503);
     }
