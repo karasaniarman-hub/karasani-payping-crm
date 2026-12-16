@@ -354,6 +354,7 @@ if ($method === 'POST' && !$id) {
     $amount = (int)round((float)($b['amount'] ?? 0));
     $mth    = trim((string)($b['method'] ?? 'cash'));
     $paidAt = trim((string)($b['paid_at'] ?? ''));
+    $reference = trim((string)($b['reference'] ?? ''));
 
     if (!$sid) json_error('فروشگاه انتخاب نشده است');
     if ($amount === 0) json_error('مبلغ نمی‌تواند صفر باشد');
@@ -477,20 +478,31 @@ if ($method === 'POST' && !$id) {
             }
         }
 
-        // Idempotency check runs inside the same lock/transaction as the insert.
-        $dup = $pdo->prepare(
-            "SELECT id FROM settlements
-             WHERE company_id = ? AND store_id = ? AND amount = ?
-               AND method = ? AND paid_at = ?
-               AND (order_id <=> ?)
-               AND created_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE)
-             LIMIT 1"
-        );
-        $dup->execute([$cid, $sid, $amount, $mth, $paidAt, $oid ?: null]);
-        if ($prev = $dup->fetch()) {
+        // Deduplicate only by a real receipt identity. A time/amount heuristic
+        // can suppress two legitimate same-value receipts made close together.
+        $dup = null;
+        if ($reference !== '') {
+            $dup = $pdo->prepare(
+                "SELECT id FROM settlements
+                 WHERE company_id = ? AND store_id = ? AND method = ?
+                   AND reference = ? AND (order_id <=> ?)
+                 LIMIT 1"
+            );
+            $dup->execute([$cid, $sid, $mth, $reference, $oid ?: null]);
+        } elseif ($mth === 'check' && $cNum !== '') {
+            $dup = $pdo->prepare(
+                "SELECT id FROM settlements
+                 WHERE company_id = ? AND store_id = ? AND method = 'check'
+                   AND check_number = ? AND check_date = ? AND (check_bank <=> ?)
+                   AND (order_id <=> ?)
+                 LIMIT 1"
+            );
+            $dup->execute([$cid, $sid, $cNum, $cDate, $cBank, $oid ?: null]);
+        }
+        if ($dup && ($prev = $dup->fetch())) {
             $pdo->commit();
             json_success(['id' => (int)$prev['id'], 'duplicate' => true],
-                         'این وصولی چند لحظه پیش ثبت شده بود');
+                         'این رسید قبلاً ثبت شده بود');
         }
 
         $pdo->prepare(
@@ -502,7 +514,7 @@ if ($method === 'POST' && !$id) {
         )->execute([
             $cid, $sid, $oid ?: null, $amount, $mth, $paidAt,
             $cNum ?: null, $cDate ?: null, $cBank, $cStat,
-            trim((string)($b['reference'] ?? '')) ?: null,
+            $reference !== '' ? $reference : null,
             trim((string)($b['note'] ?? '')) ?: null,
             (int)($u['uid'] ?? 0),
         ]);
