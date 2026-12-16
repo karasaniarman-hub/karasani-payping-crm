@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Karasani\PayPing\Persistence\PdoTenantPayPingSecretRepository;
 use Karasani\PayPing\Security\KmsKeyEncryptionService;
+use Karasani\PayPing\Security\KmsRuntime;
 use Karasani\PayPing\Security\WrappedDataKey;
 use Karasani\PayPing\Security\TenantSecretCipher;
 use Karasani\PayPing\Service\PdoTenantPayPingSecretProvider;
