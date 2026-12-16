@@ -404,6 +404,32 @@ if ($method === 'POST' && !$id) {
             $pdo->rollBack();
             json_error('فروشگاه یافت نشد', 404);
         }
+        // Deduplicate only by a real receipt identity. A time/amount heuristic
+        // can suppress two legitimate same-value receipts made close together.
+        $dup = null;
+        if ($reference !== '') {
+            $dup = $pdo->prepare(
+                "SELECT id FROM settlements
+                 WHERE company_id = ? AND store_id = ? AND method = ?
+                   AND reference = ? AND amount = ? AND paid_at = ? AND (order_id <=> ?)
+                 LIMIT 1"
+            );
+            $dup->execute([$cid, $sid, $mth, $reference, $amount, $paidAt, $oid ?: null]);
+        } elseif ($mth === 'check' && $cNum !== '') {
+            $dup = $pdo->prepare(
+                "SELECT id FROM settlements
+                 WHERE company_id = ? AND store_id = ? AND method = 'check'
+                   AND check_number = ? AND check_date = ? AND (check_bank <=> ?) AND amount = ? AND paid_at = ?
+                   AND (order_id <=> ?)
+                 LIMIT 1"
+            );
+            $dup->execute([$cid, $sid, $cNum, $cDate, $cBank, $amount, $paidAt, $oid ?: null]);
+        }
+        if ($dup && ($prev = $dup->fetch())) {
+            $pdo->commit();
+            json_success(['id' => (int)$prev['id'], 'duplicate' => true],
+                         'این رسید قبلاً ثبت شده بود');
+        }
 
         // A receipt tied to an invoice may not exceed its remaining balance,
         // including PayPing attempts that have already reserved part of it.
@@ -478,32 +504,7 @@ if ($method === 'POST' && !$id) {
             }
         }
 
-        // Deduplicate only by a real receipt identity. A time/amount heuristic
-        // can suppress two legitimate same-value receipts made close together.
-        $dup = null;
-        if ($reference !== '') {
-            $dup = $pdo->prepare(
-                "SELECT id FROM settlements
-                 WHERE company_id = ? AND store_id = ? AND method = ?
-                   AND reference = ? AND (order_id <=> ?)
-                 LIMIT 1"
-            );
-            $dup->execute([$cid, $sid, $mth, $reference, $oid ?: null]);
-        } elseif ($mth === 'check' && $cNum !== '') {
-            $dup = $pdo->prepare(
-                "SELECT id FROM settlements
-                 WHERE company_id = ? AND store_id = ? AND method = 'check'
-                   AND check_number = ? AND check_date = ? AND (check_bank <=> ?)
-                   AND (order_id <=> ?)
-                 LIMIT 1"
-            );
-            $dup->execute([$cid, $sid, $cNum, $cDate, $cBank, $oid ?: null]);
-        }
-        if ($dup && ($prev = $dup->fetch())) {
-            $pdo->commit();
-            json_success(['id' => (int)$prev['id'], 'duplicate' => true],
-                         'این رسید قبلاً ثبت شده بود');
-        }
+
 
         $pdo->prepare(
             "INSERT INTO settlements
