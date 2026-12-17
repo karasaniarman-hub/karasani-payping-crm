@@ -26,6 +26,7 @@ $checks = [
     'confirmation route labels hook as database-only outbox enqueue' => str_contains($orders, 'DB-only outbox enqueue; worker is not enabled.'),
     'tenant/order unique key prevents duplicate queue rows' => str_contains($migration, 'UNIQUE KEY uq_order_payping_sms_tenant_order (company_id, order_id)'),
     'outbox migration adds lease and retry scheduling fields' => str_contains($outboxMigration, 'lease_token') && str_contains($outboxMigration, 'lease_until') && str_contains($outboxMigration, 'available_at'),
+    'outbox enqueue timestamps use UTC consistently with worker claims' => str_contains($helper, 'UTC_TIMESTAMP()'),
     'worker claims one queued row with MySQL skip-locked semantics' => str_contains($worker, 'FOR UPDATE SKIP LOCKED') && str_contains($worker, "status='processing'"),
     'expired processing leases are manual-review only' => str_contains($worker, "status='manual_review'") && str_contains($worker, 'worker_lease_expired_result_requires_manual_review'),
     'worker does not automatically retry ambiguous Create or SMS results' => str_contains($worker, 'result_unknown') && str_contains($worker, 'Do not retry'),
