@@ -109,3 +109,15 @@
 - پیش از ارسال ثبت تحویل، وضعیت پرداخت دوباره خوانده می‌شود تا پنجرهٔ زمانی وصول مجدد کوچک‌تر شود؛ در وضعیت نامطمئن، مبلغ وصولی به صفر برگردانده می‌شود.
 - این کنترل در UI راننده است و به‌تنهایی تضمین race-free سمت سرور نیست؛ آزمون HTTP مرورگر/DB و کنترل تراکنشی server-side هنوز لازم است. شماره مقصد مستقل، ایجاد لینک توسط راننده و اتصال پنل حسابداری نیز باز هستند.
 - این تغییر تا اجرای CI جدید هنوز تأییدشده محسوب نمی‌شود.
+
+
+## اصلاحیه وضعیت Routeهای Tenant Secret — 2026-12-17
+
+- HEAD تست‌شده: `1c7593d1bc3c5f577805a93bf6305af63085ea26`.
+- Push CI [49999240553](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49999240553) completed/success؛ تست جدید route با MySQL ایزوله نیز موفق شد.
+- `verify-tenant-secret-route-mysql.php` پنج assertion اجرایی را PASS کرد: GET واقعی route و metadata برای Tenant JWT، بی‌اثر بودن company_id جعلی در ورودی، عدم نمایش secret/vault material در پاسخ GET، رد نقش supervisor، و DELETE فقط برای Tenant احراز‌شده بدون تغییر تنظیمات Tenant دیگر.
+- PP-AT-008 از «PASS محدود (auth helper)» به «PASS محدود (JWT role helper + route execution)» ارتقا یافت؛ هنوز تست HTTP واقعی از طریق web server و integration با auth middleware کامل اجرا نشده است.
+- PP-AT-009 از NOT RUN به «PASS محدود (route-level tenant scope)» ارتقا یافت؛ آزمون از subprocess با claimهای احراز‌شده استفاده می‌کند و ثابت نمی‌کند حمله HTTP end-to-end با JWT واقعی در وب‌سرور مسدود می‌شود.
+- PP-AT-010 از NOT RUN به «PASS محدود (GET response metadata only)» ارتقا یافت؛ پاسخ GET از token، ciphertext، wrapped DEK، auth tag و secretRef خالی است. بررسی جامع log/error/trace و تمام مسیرهای PUT/DELETE همچنان باز است.
+- شمارش به‌روز: PASS کامل ۷؛ PASS محدود ۱۲ (PP-AT-008..010 و PP-AT-011..018)؛ NOT RUN ۰ در میان این ماتریس؛ BLOCKED ۱ (PP-AT-020). PP-AT-019 همچنان NOT RUN؛ بنابراین جمع‌بندی دقیق ماتریس: PASS کامل ۷، PASS محدود ۱۲، NOT RUN ۱ (PP-AT-019)، BLOCKED ۱ (PP-AT-020).
+- Push run موفق به‌تنهایی نتیجه PR workflow را ثابت نمی‌کند؛ PR-triggered run `49999248501` در زمان ثبت این اصلاحیه هنوز در حال اجرا بود.
