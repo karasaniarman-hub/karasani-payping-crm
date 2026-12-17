@@ -274,3 +274,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - **مرز Homa:** فایل `api/homa_sms.php`، تنظیمات `homa_enabled`، `homa_token`، `homa_sender_id` و `homa_server_type` را از جدول سراسری `system_settings` می‌خواند. بنابراین در وضعیت فعلی، opt-in هر Tenant مستقل است اما اعتبارنامه و تنظیمات سرویس Homa سراسری‌اند. این یک تصمیم معماری باز برای محیط چندشرکتی است؛ تا تعیین مالکیت/اشتراک این سرویس، opt-in و Worker باید خاموش بمانند.
 - این CI فقط تست خودکار در GitHub است؛ هیچ PayPing Sandbox، Homa واقعی، KMS/HSM واقعی، APP Host، دیتابیس زنده یا Production تغییر نکرده است.
 - ماتریس PP-AT-001..020 به‌روزرسانی شد: PP-AT-007 با تست دو process/دو PDO در PASS کامل قرار دارد؛ PP-AT-008 همچنان PASS محدود (auth helper) است؛ PP-AT-009/010/019 اجرا نشده‌اند و PP-AT-020 وابسته به KMS/recovery واقعی و BLOCKED است.
+
+
+## اصلاحیه شانزدهم — راستی‌آزمایی HEAD مستندات و CI، 2026-12-17
+
+- HEAD فعلی PR #2: `780b486baf1f86dcdac5cdacd4846849c574e709`؛ این HEAD شامل به‌روزرسانی‌های مستندات و ماتریس پذیرش است و مبنای وضعیت فعلی PR محسوب می‌شود.
+- اجرای Push برای همین HEAD: [49998168161](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49998168161) — completed/success.
+- اجرای Pull Request برای همین HEAD: [49998172992](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49998172992) — completed/success.
+- این دو اجرا موفقیت workflow را روی HEAD مستندات تأیید می‌کنند؛ شواهد تست‌های MySQL و outbox روی HEAD کد `c3b598b259c192dace1ad8e3f263356c77dba480` همچنان در run `49996439927` ثبت شده‌اند. هیچ‌یک معادل Sandbox E2E یا Production acceptance نیستند.
+- بازبینی سطح سرویس Initiator نشان می‌دهد این سرویس وضعیت‌های `confirmed` و `delivered` را می‌پذیرد و در خود Initiator شرط صریح `payment_type=cash` ندارد؛ Worker پیامک پیش از فراخوانی، cash بودن را بررسی می‌کند. باید تمام call siteهای Initiator و قرارداد هر جریان مشخص شود تا روشن شود این تفاوت عمدی و امن است یا لازم است محدودیت cash در لایه مناسب enforce شود. فعلاً بدون تغییر رفتار سرویس، این مورد به‌عنوان بررسی باز ثبت می‌شود.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED است. هیچ Merge، deploy، Migration زنده، Worker/Cron activation یا تماس واقعی PayPing/Homa انجام نشده است.
