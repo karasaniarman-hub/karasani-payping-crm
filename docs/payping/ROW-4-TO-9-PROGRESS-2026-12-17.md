@@ -370,3 +370,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - تست انتظار دارد عملیات جایگزینی credential با پاسخ عمومی 503 fail-closed متوقف شود و token ارسالی نه در پاسخ HTTP و نه در stderr/error log وب‌سرور ظاهر شود.
 - برای این بررسی، stderr وب‌سرور در فایل موقت سیستم ثبت و پس از تست حذف می‌شود؛ فایل `.env` و دیتابیس موقت نیز مانند قبل در cleanup حذف می‌شوند.
 - Commit تست: `dfaf0cd73efc55cb17e338cbcf13e23a5c94fe8a`. CI این گسترش هنوز اجرا/تأیید نشده است؛ نتیجه ۱۰ assertion تا پایان CI اعلام نمی‌شود.
+
+
+## اصلاحیه بیست‌وهفتم — موفقیت CI برای تست ۱۰ assertion امنیت HTTP، 2026-12-17
+
+- Push CI run `50000719876` و PR CI run `50000725622` روی Commit تست `dfaf0cd73efc55cb17e338cbcf13e23a5c94fe8a` هر دو SUCCESS شدند.
+- Push CI run `50000742759` و PR CI run `50000748005` روی HEAD شامل مستندات `aaa89f6aa3b56f6b29181318f4f2038b42c30613` نیز هر دو SUCCESS شدند.
+- در هر چهار اجرا، تمام job steps موفق بودند؛ تست HTTP/JWT ده assertion را شامل می‌شود: no-token 401، bad-signature 401، manager 200، tenant scope، metadata-only، supervisor 403، KMS-unavailable PUT 503، عدم انعکاس credential در پاسخ، عدم درج credential در error log و DELETE tenant-scoped.
+- شواهد فقط CI با MySQL موقت و KMS عمداً provision‌نشده است. KMS/HSM واقعی، بازیابی کلید، PayPing Sandbox و میزبان Production هنوز آزموده نشده‌اند.
