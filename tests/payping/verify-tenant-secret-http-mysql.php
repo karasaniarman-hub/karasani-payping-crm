@@ -67,7 +67,7 @@ try {
     if (!$socket) throw new RuntimeException("Cannot allocate HTTP port: {$errstr}");
     $address = stream_socket_get_name($socket,false); fclose($socket);
     $httpPort = (int)substr(strrchr($address,':'),1);
-    $baseUrl = "http://127.0.0.1:{$httpPort}/api/payping/secrets/settings";
+    $baseUrl = "http://127.0.0.1:{$httpPort}/api/payping/secrets";
     $server = proc_open([PHP_BINARY,'-S',"127.0.0.1:{$httpPort}",'api/index.php'],
         [0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$pipes,$root);
     if (!is_resource($server)) throw new RuntimeException('Cannot start PHP HTTP server');
