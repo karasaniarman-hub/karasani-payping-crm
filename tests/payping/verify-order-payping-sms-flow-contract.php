@@ -12,7 +12,7 @@ if (!is_string($helper) || !is_string($orders) || !is_string($migration) || !is_
 }
 
 $confirmPos = strpos($orders, 'if ($action === \'confirm\') {');
-$hookPos = strpos($orders, 'payping_send_order_confirmation_link_sms(');
+$hookPos = strpos($orders, 'payping_enqueue_order_confirmation_link_sms(');
 $deliverPos = strpos($orders, 'if ($action === \'deliver\') {');
 $checks = [
     'hook is inside confirmation action' => $confirmPos !== false && $hookPos !== false && $deliverPos !== false && $confirmPos < $hookPos && $hookPos < $deliverPos,
