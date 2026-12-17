@@ -345,3 +345,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - هفت assertion هدف‌گذاری شده‌اند: درخواست بدون توکن 401، امضای نامعتبر 401، مدیر معتبر 200، نادیده‌گرفتن company_id جعلی، پاسخ metadata-only، رد supervisor با 403 و DELETE محدود به Tenant توکن.
 - Commit تست و Workflow: `2a4616f2fc4f1286408bfddd0b1ec9c672bc3756`. اجرای Push CI مربوط به این HEAD هنوز در حال انتظار/بررسی است؛ تا دریافت نتیجه، هیچ PASS جدیدی ثبت نمی‌شود.
 - این تست، شواهد HTTP/JWT middleware در محیط CI است؛ جایگزین تست روی میزبان Sandbox/Production یا بررسی جامع log/error/trace نیست.
+
+
+## اصلاحیه بیست‌وچهارم — اصلاح URL تست HTTP بر اساس dispatch واقعی API، 2026-12-17
+
+- نخستین اجرای تست HTTP در Run `50000361184` شکست خورد؛ لاگ نشان داد درخواست بدون توکن به‌جای 401 پاسخ مورد انتظار را نگرفت.
+- علت مشخص شد: تست مسیر `/api/payping/secrets/settings` را هدف گرفته بود، درحالی‌که dispatcher واقعی `api/index.php` با دو segment پس از حذف prefix، مسیر `/api/payping/secrets` را به route می‌سپارد.
+- URL تست به مسیر واقعی `/api/payping/secrets` اصلاح شد. هیچ تغییر production code یا ACL لازم نبود.
+- اصلاح در Commit `0943b573fc9b58bb911cd4812d752ffb5f8b0aac` ثبت شد؛ Push CI و PR CI برای این HEAD هنوز در حال اجرا هستند. نتیجه PASS تا پایان هر دو اجرا ثبت نخواهد شد.
