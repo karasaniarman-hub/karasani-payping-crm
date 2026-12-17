@@ -84,6 +84,8 @@ catch(Throwable $e){row4_check(true,'tampered ciphertext authentication is rejec
 if (!function_exists('pcntl_fork')) {
     throw new RuntimeException('pcntl is required for the concurrent version-allocation acceptance test.');
 }
+// Do not fork with live PDO sockets: child shutdown would send COM_QUIT on inherited sessions.
+$manager = null; $provider = null; $repo = null; $pdo = null; $admin = null;
 $barrier = sys_get_temp_dir() . '/payping-row4-' . bin2hex(random_bytes(6));
 if (!mkdir($barrier, 0700)) throw new RuntimeException('Unable to create concurrency test barrier.');
 $children = [];
@@ -139,6 +141,8 @@ for ($worker = 0; $worker < 2; $worker++) {
 foreach (glob($barrier . '/*') ?: [] as $file) @unlink($file);
 @rmdir($barrier);
 sort($versions);
+$admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 row4_check($exitCodes === [0, 0] && $versions === [3, 4], 'two concurrent tenant rotations allocate distinct serialized versions');
 row4_check(
     (int)$pdo->query("SELECT COUNT(*) FROM tenant_payping_secret_vault WHERE company_id=1")->fetchColumn() === 4,
