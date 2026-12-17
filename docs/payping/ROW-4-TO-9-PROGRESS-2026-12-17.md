@@ -147,3 +147,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - ردیف ۵ هنوز نهایی نیست: HTTP route/auth و PDO integration برای Create/Callback/Verify و E2E واقعی PayPing Sandbox باز هستند.
 - ردیف ۴ همچنان به KMS واقعی، ACL/role mapping، concurrency و leak tests وابسته است.
 - هیچ Sandbox زنده، Production، Worker یا پرداخت واقعی فعال/تغییر داده نشده است.
+
+
+## اصلاحیه سوم — بررسی commit و CI ردیف ۴، 2026-12-17
+
+- HEAD فعلی PR #2 هنگام این بررسی: `c53e6829aac90ad4ff182ef5083a31d16501f997`؛ PR باز و Draft است.
+- CI همین HEAD: Push run [49987347597](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49987347597) و PR run [49987354844](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49987354844)، هر دو Success.
+- آزمون جدید `verify-tenant-secret-route-contract.php` یک guard ایستا روی متن route و repository است. این آزمون وجود `require_role('manager')`، استخراج cid از JWT، عدم دریافت company_id از ورودی، metadata-only بودن GET و پیام خطای ثابت را بررسی می‌کند.
+- این آزمون **آزمون HTTP/ACL واقعی نیست**؛ چون `require_role()` را با JWTهای واقعی و نقش‌های مثبت/منفی اجرا نمی‌کند و رفتار endpoint را از طریق HTTP/PDO نمی‌سنجد. بنابراین PP-AT-007 تا 010 و شرط ACL ردیف ۴ همچنان باز هستند.
+- کد `require_role(...)` در `api/helpers.php` فقط تطبیق دقیق مقدار role در JWT با آرگومان‌های route را انجام می‌دهد. از این مشاهده به‌تنهایی نمی‌توان ثابت کرد مقدار `manager` در تمام مسیرهای ایجاد/مدیریت کاربر همان عنوان کسب‌وکاری «مدیرکل» است؛ باید محل صدور JWT و CRUD نقش کاربران نیز بررسی شود.
+- هیچ KMS واقعی، APP Host، دیتابیس Sandbox زنده، Worker یا PayPing Sandbox در این دور لمس نشده است. هیچ ادعای تکمیل ردیف ۴ یا ۵ اضافه نمی‌شود.
