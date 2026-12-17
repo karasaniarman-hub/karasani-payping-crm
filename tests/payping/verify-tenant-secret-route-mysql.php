@@ -49,6 +49,9 @@ $dbName='payping_row4_route_ci';
 $admin=new PDO("mysql:host={$host};port={$port};charset=utf8mb4",$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
 $admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+register_shutdown_function(static function () use ($admin, $dbName): void {
+    try { $admin->exec("DROP DATABASE IF EXISTS `{$dbName}`"); } catch (Throwable $ignored) {}
+});
 $pdo=new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4",$user,$pass,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $pdo->exec("CREATE TABLE tenant_payment_provider_settings(
  id INT AUTO_INCREMENT PRIMARY KEY,company_id INT NOT NULL,provider VARCHAR(24) NOT NULL,
@@ -93,4 +96,4 @@ $state=$pdo->query("SELECT company_id,enabled FROM tenant_payment_provider_setti
 route_mysql_check((int)$state[1]===0 && (int)$state[2]===1,
     'DELETE disables only the JWT tenant and leaves another tenant unchanged');
 $admin->exec("DROP DATABASE `{$dbName}`");
-echo "VERIFY_TENANT_SECRET_ROUTE_MYSQL=PASS (5 assertions)\n";
+echo "VERIFY_TENANT_SECRET_ROUTE_MYSQL=PASS (6 assertions)\n";
