@@ -951,7 +951,7 @@ if ($method === 'PUT' && $id) {
     // و بهای تمام‌شده از موجودی خارج می‌شود.
     // عمداً پس از پاسخ‌دهی منطق اصلی و خطاناپذیر: اگر سند صادر نشود
     // تحویل سفارش نباید برگردد.
-    // payping-order-confirmation-sms-v1: optional, non-blocking, one claim per cash order.
+    // payping-order-confirmation-sms-v2: DB-only outbox enqueue; worker is not enabled.
     if ($action === 'confirm') {
         require_once __DIR__ . '/../payping/order_confirmation_sms.php';
         payping_enqueue_order_confirmation_link_sms(
