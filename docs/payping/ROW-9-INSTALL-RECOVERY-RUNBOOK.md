@@ -32,6 +32,7 @@
 - migrationها به ترتیب نسخه و روی clone ایزوله اجرا شوند.
 - قبل از DDL backup سازگار گرفته شود؛ snapshot فایل به‌تنهایی backup عملیاتی محسوب نمی‌شود.
 - migration 004 فقط جدول Vault را می‌سازد و به جدول موجود tenant_payment_provider_settings متکی است.
+- migration 005 جدول claim یکتای پیامک لینک PayPing پس از تأیید سفارش را می‌سازد؛ قبل از فعال‌کردن گزینه tenant باید این migration روی DB همان محیط اعمال و schema بررسی شود.
 - بعد از migration، کنترل FK به companies، unique keyهای Tenant/provider/version، طول ciphertext و نبود plaintext انجام شود.
 - هیچ dump یا backup حاوی داده واقعی به GitHub یا CI منتقل نشود.
 - migration روی Sandbox/Production تا تأیید و برنامه مجزا اجرا نمی‌شود.
@@ -78,7 +79,15 @@
 - فهرست موارد باز و مالک هر مانع.
 - تأییدیه‌های جداگانه محیطی و انتشار.
 
-## 10. مواردی که هنوز آزموده نشده‌اند
+## 10. پیامک لینک پرداخت پس از تأیید سفارش
+- گزینه tenant به‌صورت پیش‌فرض خاموش است؛ فعال‌سازی آن نیازمند نصب migration 005 است.
+- فقط سفارش نقدی با وضعیت confirmed وارد جریان می‌شود؛ سفارش‌های چکی، اعتباری و امانی از این جریان خارج‌اند.
+- claim یکتا بر اساس company_id/order_id قبل از PayPing Create و ارسال Homa درج می‌شود. تکرار تأیید، Create یا SMS را تکرار نمی‌کند.
+- وضعیت‌های processing/payment_pending/sent/failed/unknown/manual_review/skipped نگهداری می‌شوند؛ نتیجه مبهم به‌صورت خودکار replay نمی‌شود و بررسی دستی لازم دارد.
+- ارسال در همان درخواست تأیید ولی بعد از ثبت وضعیت سفارش و حواله انبار اجرا می‌شود؛ خطا وضعیت سفارش را rollback نمی‌کند، اما ممکن است پاسخ HTTP را تا timeout سرویس‌های خارجی به تأخیر بیندازد.
+- اجرای واقعی PayPing/Homa، KMS و نصب migration 005 در Sandbox هنوز انجام نشده است. گزینه را تا نصب migration و تست محیطی خاموش نگه دارید.
+
+## 11. مواردی که هنوز آزموده نشده‌اند
 - Provision و recovery واقعی KMS/HSM.
 - Migration روی Sandbox واقعی.
 - Restore Vault به‌همراه KMS در محیط بازیابی.
