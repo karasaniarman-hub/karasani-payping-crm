@@ -311,3 +311,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - سه assertion اول route واقعی GET موفق شدند: دریافت metadata، بی‌اثر بودن company_id دست‌کاری‌شده و عدم افشای secret/vault data. تست منع نقش supervisor نیز موفق شد.
 - DELETE به‌علت ناقص‌بودن fixture دیتابیس تست (نبود ستون‌های audit یعنی created_by/updated_by/created_at) پاسخ موفق نگرفت؛ کد repository برای disable از updated_by استفاده می‌کند. fixture اصلاح شد تا audit columns را مطابق schema داشته باشد. این یک نقص تست بود، نه شواهدی از نقص در endpoint.
 - اصلاح fixture در Commit بعدی ثبت شد؛ نتیجه نهایی فقط پس از CI جدید اعلام می‌شود.
+
+
+## اصلاحیه بیستم — route-level Tenant ACL در MySQL CI، 2026-12-17
+
+- تست اجرایی `tests/payping/verify-tenant-secret-route-mysql.php` روی HEAD `1c7593d1bc3c5f577805a93bf6305af63085ea26` با Push CI run `49999240553` موفق شد؛ هر ۲۰ مرحله اصلی workflow موفق شدند.
+- پنج assertion route-level موفق: GET metadata، نادیده‌گرفتن company_id جعلی، عدم افشای secret/vault material در GET، رد supervisor و DELETE محدود به Tenant احراز‌شده.
+- ماتریس PP-AT به‌روز شد: PP-AT-008 و PP-AT-009 اکنون PASS محدود route-level دارند؛ PP-AT-010 نیز فقط برای پاسخ GET به PASS محدود ارتقا یافت. تست HTTP واقعی از طریق وب‌سرور، log/error/trace جامع و E2E با JWT middleware همچنان انجام نشده‌اند.
+- PR-triggered CI run `49999248501` در زمان ثبت هنوز در حال اجرا بود؛ نتیجه آن جداگانه بررسی می‌شود.
