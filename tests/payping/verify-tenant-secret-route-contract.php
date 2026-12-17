@@ -68,4 +68,21 @@ route_contract(
     'settings status response is metadata-only and excludes secret material'
 );
 
-echo "VERIFY_TENANT_SECRET_ROUTE_CONTRACT=PASS (7 assertions)\n";
+
+$statusStart = strpos($route, "=== 'order'");
+$statusEnd = strpos($route, '// Authenticated CRM payment initiation.');
+route_contract($statusStart !== false && $statusEnd !== false && $statusStart < $statusEnd,
+    'read-only order payment status route exists');
+$statusBlock = substr($route, $statusStart, $statusEnd - $statusStart);
+route_contract(str_contains($statusBlock, "require_role('manager', 'supervisor', 'accountant', 'driver', 'visitor')"),
+    'payment status route is limited to CRM operational roles');
+route_contract(str_contains($statusBlock, 'dr.driver_id=?') && str_contains($statusBlock, "o.user_id=?"),
+    'driver assignment and visitor order ownership are enforced');
+route_contract(str_contains($statusBlock, 'WHERE o.company_id=? AND o.id=?')
+    && !preg_match('/\\$_(GET|POST|REQUEST).*company_id|\\$body\\[[\\'"]company_id[\\'"]\\]/', $statusBlock),
+    'payment status is tenant-scoped and ignores client company identifiers');
+route_contract(!str_contains($statusBlock, 'redirect_url') && !str_contains($statusBlock, 'secret_ref')
+    && !str_contains($statusBlock, 'access_token'),
+    'read-only status response does not query payment URLs or secret material');
+
+echo "VERIFY_TENANT_SECRET_ROUTE_CONTRACT=PASS (12 assertions)\\n";
