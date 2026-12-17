@@ -81,3 +81,12 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - در مسیرهای بررسی‌شده، اتصال PayPing برای نمایش وضعیت قبلاً پرداخت‌شده، ساخت لینک پرداخت یا کنترل عدم وصول مجدد به راننده اثبات نشد.
 - پنل وصولی/حسابداری فعلی تاریخچه و وصولی‌ها را نشان می‌دهد، اما نمایش اختصاصی تراکنش‌های PayPing و مانده پرداخت در پنل به‌صورت یکپارچه تأیید نشده است.
 - بنابراین ردیف ۶ همچنان باز است؛ این بازبینی فقط وضعیت سورس موجود را ثبت می‌کند و تغییری در رفتار راننده/حسابداری اعمال نکرده است.
+
+
+## آخرین تأیید CI — 2026-12-17
+- PR head: `f75c134a48c4b7cf1dafef77a96a7974d3548233`.
+- Push run `49978315546`: Success.
+- Pull Request run `49978320884`: Success.
+- Job واحد `php-and-mysql`: PHP syntax validation، Payment initiation offline integration test و Tenant secret vault integration test همگی Success.
+- شواهد لاگ PR run: `VERIFY_PAYMENT_INITIATION_TESTS=PASS (5 scenarios)` و `VERIFY_TENANT_PAYPING_SECRETS_MYSQL=PASS` با ده assertion PASS.
+- این تأیید فقط روی GitHub Actions و MySQL container مستقل است؛ نه روی Sandbox CRM و نه PayPing Sandbox.
