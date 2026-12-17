@@ -14,8 +14,10 @@ sql "$DB" < "$ROOT/database/006-order-payping-sms-outbox.sql"
 legacy_state="$(sql "$DB" -e "SELECT status FROM order_payping_sms WHERE company_id=9 AND order_id=99")"
 if [[ "$legacy_state" != "manual_review" ]]; then echo "FAIL: legacy processing claim must be preserved for manual review" >&2; exit 1; fi
 sql "$DB" -e "INSERT INTO order_payping_sms(company_id,order_id,status) VALUES (10,100,'queued'),(11,100,'queued')"
-count="$(sql "$DB" -e "SELECT COUNT(*) FROM order_payping_sms")"
-if [[ "$count" != "2" ]]; then echo "FAIL: different tenants must be able to queue the same order ID" >&2; exit 1; fi
+tenant_rows="$(sql "$DB" -e "SELECT COUNT(*) FROM order_payping_sms WHERE order_id=100")"
+if [[ "$tenant_rows" != "2" ]]; then echo "FAIL: different tenants must be able to queue the same order ID" >&2; exit 1; fi
+total_rows="$(sql "$DB" -e "SELECT COUNT(*) FROM order_payping_sms")"
+if [[ "$total_rows" != "3" ]]; then echo "FAIL: migration must preserve the legacy manual-review row" >&2; exit 1; fi
 if sql "$DB" -e "INSERT INTO order_payping_sms(company_id,order_id,status) VALUES (10,100,'queued')" >/tmp/payping-sms-duplicate.log 2>&1; then
   echo "FAIL: duplicate tenant/order queue row was accepted" >&2
   exit 1
