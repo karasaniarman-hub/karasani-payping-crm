@@ -2,7 +2,7 @@
 **نسخه:** 1.0  
 **تاریخ وضعیت:** 2026-12-17  
 **مرجع اجرایی:** شاخه `assistant/row-4-secure-secrets`  
-**وضعیت کلی:** ردیف‌های ۱ تا ۳ نهایی؛ ردیف ۴ در حال اجرا؛ ردیف‌های ۵ تا ۹ باز  
+**وضعیت کلی:** ردیف‌های ۱ تا ۳ نهایی؛ ردیف ۴ نیمه‌تمام با CI سبز؛ ردیف ۵ دارای Create و تست آفلاین سرویس با CI سبز اما E2E باز؛ ردیف‌های ۶ تا ۹ باز  
 **محدوده انتشار:** توسعه و آزمون ایزوله؛ بدون ادغام در main، بدون استقرار و بدون فعال‌سازی Worker
 
 > این سند مرجع واحد ادامه پروژه است. اسناد تأییدشده Scope Lock، Business Rules و Role Permissions همچنان مرجع سیاست کسب‌وکار هستند؛ این سند وضعیت اجرا، روابط واحدها، شواهد، تصمیم‌ها و روش ادامه کار را یکجا جمع می‌کند. در صورت تعارض، Scope Lock مصوب مقدم است و تغییر دامنه نیازمند تأیید صریح کارفرماست.
@@ -130,8 +130,8 @@ CRM balance / accounting / reports / driver status
 | 1 | تثبیت مخزن، Bootstrap، تست retry و آماده‌سازی | **نهایی** | تست‌های retry چهار سناریو PASS |
 | 2 | تست تراکنش MySQL و جداسازی Tenant | **نهایی** | commit/replay/rollback/partial/overpayment/tenant isolation PASS |
 | 3 | صحت حسابداری و هم‌زمانی تسویه دستی و PayPing | **نهایی** | تست واقعی route + finalizer، دو ترتیب interleaving، rollback و audit attribution PASS |
-| 4 | Secret Provider، رمزنگاری کلید Tenant و تنظیمات امن | **در حال اجرا؛ CI Vault سبز** | AES-GCM Vault، API تنظیمات و آزمون MySQL موفق؛ KMS واقعی، ACL HTTP و recovery باز |
-| 5 | Create، callback عمومی و Verify | **Create route اضافه شد؛ E2E باز** | `POST /api/payping/create`، callback عمومی و Verify Worker موجود؛ fake transport E2E و Sandbox واقعی باز |
+| 4 | Secret Provider، رمزنگاری کلید Tenant و تنظیمات امن | **نیمه‌تمام؛ CI سبز** | AES-GCM Vault، API تنظیمات و ۱۰ assertion MySQL موفق؛ KMS واقعی، ACL HTTP، عدم نشت HTTP و concurrency/recovery باز |
+| 5 | Create، callback عمومی و Verify | **Create route و تست آفلاین سرویس؛ E2E باز** | CI head فعلی سبز؛ ۵ سناریوی Initiation با Fake Transport و repository حافظه‌ای PASS؛ route HTTP/PDO، callback/Verify و Sandbox واقعی باز |
 | 6 | اپ راننده و پنل حسابداری | **باز** | جلوگیری از دریافت مجدد، کارتخوان/لینک، شماره مقصد، تاریخچه و ACL |
 | 7 | پیامک و یادآوری‌ها | **باز** | پیامک سفارش ویزیتور، یادآوری اعتباری/امانی و گزارش وضعیت |
 | 8 | پذیرش PP-AT-001 تا PP-AT-020 | **باز** | اجرای هر ۲۰ سناریو با evidence |
@@ -305,3 +305,12 @@ CI run `49919926150` با PHP lint و MySQL Vault integration موفق شد. م�
 
 ---
 **قاعده تحویل:** این سند باید پس از هر ردیف با وضعیت واقعی، commit hash، CI run و مرزهای تست به‌روزرسانی شود. سند، جایگزین شواهد اجرایی نیست.
+
+
+## به‌روزرسانی شواهد — 2026-12-17
+
+- PR شماره ۲ روی head `f75c134a48c4b7cf1dafef77a96a7974d3548233` در GitHub Actions موفق شد: [Push run 49978315546](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49978315546) و [PR run 49978320884](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49978320884).
+- Job شامل PHP lint، تست Initiation و تست MySQL Vault بود. Initiation پنج سناریو را PASS کرد؛ Vault ده assertion را PASS کرد.
+- PP-AT-011، PP-AT-012 و PP-AT-013 در ماتریس با برچسب «PASS محدود (آفلاین سرویس)» ثبت شده‌اند. این‌ها به معنی PASS آزمون کامل HTTP/DB یا PayPing Sandbox نیستند.
+- ردیف ۴ به دلیل نبود KMS/HSM واقعی و آزمون‌های HTTP ACL/عدم نشت و concurrency بسته نیست.
+- ردیف ۵ به دلیل نبود تست HTTP route، PDO integration، Callback/Verify و PayPing Sandbox بسته نیست.
