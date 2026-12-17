@@ -54,7 +54,8 @@ $pdo->exec("CREATE TABLE tenant_payment_provider_settings(
  id INT AUTO_INCREMENT PRIMARY KEY,company_id INT NOT NULL,provider VARCHAR(24) NOT NULL,
  enabled TINYINT(1) NOT NULL,secret_ref VARCHAR(64) NULL,secret_version VARCHAR(16) NULL,
  credential_fingerprint VARCHAR(32) NULL,last_validated_at DATETIME NULL,
- updated_at DATETIME NULL,UNIQUE KEY uq_company_provider(company_id,provider)
+ created_by INT NULL,updated_by INT NULL,created_at DATETIME NULL,updated_at DATETIME NULL,
+ UNIQUE KEY uq_company_provider(company_id,provider)
 ) ENGINE=InnoDB");
 $pdo->exec("INSERT INTO tenant_payment_provider_settings
  (company_id,provider,enabled,secret_ref,secret_version,credential_fingerprint,last_validated_at,updated_at)
