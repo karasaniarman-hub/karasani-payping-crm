@@ -11,13 +11,13 @@ if (!is_string($helper) || !is_string($orders) || !is_string($migration) || !is_
     exit(1);
 }
 
-$confirmPos = strpos($orders, "if ($action === 'confirm') {");
-$hookPos = strpos($orders, "payping_send_order_confirmation_link_sms(");
-$deliverPos = strpos($orders, "if ($action === 'deliver') {");
+$confirmPos = strpos($orders, 'if ($action === \'confirm\') {');
+$hookPos = strpos($orders, 'payping_send_order_confirmation_link_sms(');
+$deliverPos = strpos($orders, 'if ($action === \'deliver\') {');
 $checks = [
     'hook is inside confirmation action' => $confirmPos !== false && $hookPos !== false && $deliverPos !== false && $confirmPos < $hookPos && $hookPos < $deliverPos,
-    'hook uses tenant from verified order lookup' => str_contains($orders, '$ordCid') && str_contains($orders, "(int)($user['uid'] ?? 0)"),
-    'tenant opt-in must be explicitly enabled' => str_contains($helper, "visitor_order_payping_link_sms_enabled") && str_contains($helper, "!== '1'"),
+    'hook uses tenant from verified order lookup' => str_contains($orders, '$ordCid') && str_contains($orders, '(int)($user[\'uid\'] ?? 0)'),
+    'tenant opt-in must be explicitly enabled' => str_contains($helper, 'visitor_order_payping_link_sms_enabled') && str_contains($helper, "!== '1'"),
     'only confirmed cash orders are eligible' => str_contains($helper, "\$order['status'] !== 'confirmed'") && str_contains($helper, "\$order['payment_type'] !== 'cash'"),
     'outbox row is inserted with queued state' => str_contains($helper, "'queued'") && str_contains($helper, 'INSERT INTO order_payping_sms'),
     'enqueue performs no provider or SMS network call' => !str_contains($helper, 'PayPingPaymentInitiator') && !str_contains($helper, 'homa_send_sms(') && !str_contains($helper, 'CurlPayPingTransport'),
