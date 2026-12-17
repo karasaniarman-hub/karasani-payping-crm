@@ -184,3 +184,12 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - آزمون قراردادی route به ۱۲ assertion گسترش یافت؛ پنج assertion جدید نقش‌های مجاز، کنترل مالکیت driver/visitor، tenant scope و عدم query کردن secret/redirect URL را بررسی می‌کنند.
 - [Push run 49989796784](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989796784) و [PR run 49989804448](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989804448) هر دو Success؛ PHP lint و تمام تست‌های workflow نیز موفق شدند.
 - این تغییر بخش API خواندن وضعیت را آماده می‌کند، اما ردیف ۶ بسته نیست: UI راننده/حسابداری، انتخاب terminal/link، ساخت لینک با نقش driver، شماره مقصد مستقل و جلوگیری end-to-end از وصول دوباره در UI باقی است.
+
+
+## اصلاحیه هفتم — اتصال اولیه شیت تحویل راننده به وضعیت PayPing، 2026-12-17
+- در `public/driver/app.js`، هنگام بازشدن شیت تحویل، endpoint `GET /api/payping/order/{order_id}/status` فراخوانی می‌شود. مانده قابل پرداخت نمایش داده می‌شود.
+- اگر سفارش قبلاً تسویه شده، رزرو فعال PayPing داشته باشد یا endpoint در دسترس نباشد، کنترل وصول دستی در UI قفل می‌شود؛ تحویل کالا همچنان قابل ثبت است.
+- پیش از ارسال فرم تحویل، وضعیت دوباره بررسی می‌شود و در حالت نامطمئن یا تسویه/رزرو فعال، مقدار وصول دستی صفر می‌شود. این یک محافظ UI است، نه جایگزین کنترل اتمیک server-side؛ race condition و ثبت وصولی هم‌زمان هنوز باید در API/DB بسته شود.
+- `public/driver/index.html` یک ناحیه وضعیت پرداخت به شیت اضافه کرد.
+- Workflow اکنون `node --check public/driver/app.js` را هم اجرا می‌کند تا syntax پنل راننده قبل از تست‌های PHP اعتبارسنجی شود.
+- این تغییر روی branch و PR Draft قرار گرفت؛ نتیجه CI اختصاصی این HEAD باید پس از اتمام run بررسی شود. هیچ Sandbox/Production/Worker فعال نشده است.
