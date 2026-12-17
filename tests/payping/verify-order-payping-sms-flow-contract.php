@@ -10,9 +10,9 @@ if (!is_string($helper) || !is_string($orders) || !is_string($migration)) {
     exit(1);
 }
 
-$confirmPos = strpos($orders, "if ($action === 'confirm') {");
+$confirmPos = strpos($orders, 'if ($action === \'confirm\') {');
 $hookPos = strpos($orders, "payping_send_order_confirmation_link_sms(");
-$deliverPos = strpos($orders, "if ($action === 'deliver') {");
+$deliverPos = strpos($orders, 'if ($action === \'deliver\') {');
 $checks = [
     'hook is inside confirmation action' => $confirmPos !== false && $hookPos !== false && $deliverPos !== false && $confirmPos < $hookPos && $hookPos < $deliverPos,
     'hook uses tenant from verified order lookup' => str_contains($orders, '$ordCid') && str_contains($orders, '(int)($user[\'uid\'] ?? 0)'),
