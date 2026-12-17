@@ -20,7 +20,7 @@ $checks = [
     'only cash orders are eligible' => str_contains($helper, '$order[\'payment_type\'] !== \'cash\''),
     'order must already be confirmed' => str_contains($helper, '$order[\'status\'] !== \'confirmed\''),
     'unique tenant/order claim is inserted before provider calls' => strpos($helper, 'INSERT INTO order_payping_sms') < strpos($helper, '$initiator->start(') && strpos($helper, 'INSERT INTO order_payping_sms') < strpos($helper, 'homa_send_sms('),
-    'stable per-order idempotency key' => str_contains($helper, "'order-confirm-' . $orderId"),
+    'stable per-order idempotency key' => str_contains($helper, '\'order-confirm-\' . $orderId'),
     'ambiguous outcomes are not auto-retried' => str_contains($helper, "'manual_review'") && str_contains($helper, "'unknown'") && str_contains($helper, 'ارسال مجدد خودکار ممنوع است'),
     'SMS sent only after payment link exists' => strpos($helper, '$payment[\'redirect_url\']') < strpos($helper, 'homa_send_sms('),
     'migration enforces one claim per tenant order' => str_contains($migration, 'UNIQUE KEY uq_order_payping_sms_tenant_order (company_id, order_id)'),
