@@ -106,9 +106,21 @@ function payping_send_order_confirmation_link_sms(int $companyId, int $orderId, 
             "UPDATE order_payping_sms SET status='payment_pending',payment_transaction_id=? WHERE id=?"
         )->execute([(int)$payment['transaction_id'], $claimId]);
 
+        $amountQuery = $pdo->prepare(
+            "SELECT amount FROM order_payment_transactions
+             WHERE id=? AND company_id=? AND order_id=? AND provider='payping' LIMIT 1"
+        );
+        $amountQuery->execute([(int)$payment['transaction_id'], $companyId, $orderId]);
+        $paymentAmount = (int)$amountQuery->fetchColumn();
+        if ($paymentAmount < 1) {
+            $pdo->prepare("UPDATE order_payping_sms SET status='manual_review',error=? WHERE id=?")
+                ->execute(['مبلغ تلاش پرداخت برای متن پیامک پیدا نشد', $claimId]);
+            return;
+        }
+
         $message = 'مسئول خرید ' . trim((string)$order['store_name']) .
             " گرامی،\nلینک پرداخت سفارش " . (string)$order['order_no'] .
-            ' به مبلغ ' . number_format((int)$payment['amount'] ?? (int)$order['final_amount']) .
+            ' به مبلغ ' . number_format($paymentAmount) .
             " تومان:\n" . (string)$payment['redirect_url'] .
             "\n" . (string)$order['company_name'];
         $sms = homa_send_sms($phone, $message);
