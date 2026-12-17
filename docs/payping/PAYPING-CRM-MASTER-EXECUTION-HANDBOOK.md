@@ -320,7 +320,7 @@ CI run `49919926150` با PHP lint و MySQL Vault integration موفق شد. م�
 
 این اصلاحیه بر وضعیت‌های قدیمی‌تر در همین سند مقدم است:
 - Branch: `assistant/row-4-secure-secrets`؛ PR #2 همچنان Draft و merge نشده است.
-- CI روی commit `e83a4df66fd986f7e8246f9fce83166dd811f303`: Push `49980726951` و PR `49980735135` هر دو Success. این اجرا PHP lint، CORS، Initiation پنج سناریو، Callback/Verify flow، Verify retry و MySQL Vault ده assertion را پوشش داد.
+- CI روی commit `c4540d8f5187e85b58734e65a22cf2f80067efb9`: Push `49980832397` و PR `49980840094` هر دو Success. این اجرا PHP lint، CORS، Initiation پنج سناریو، Callback/Verify flow، Verify retry و MySQL Vault ده assertion را پوشش داد.
 - تست جدید `tests/payping/verify-callback-worker-flow-test.php` رفتارهای callback معتبر/تکراری/نامعتبر، Verify موفق، mismatch و 409/code 110 با و بدون callback معتبر را پوشش می‌دهد؛ Fake Transport/Repository است و آزمون PDO/HTTP route نیست.
 - Workflow اکنون `tests/payping/verify-worker-retry-test.php` را نیز اجرا می‌کند؛ transport error، HTTP 502، exception و secret failure در لاگ PASS شدند.
 - **ردیف ۴ نهایی نیست:** KMS/HSM واقعی و adapter، HTTP/ACL و cross-tenant API، concurrency چند connection، عدم نشت secret و recovery واقعی باز هستند. علاوه بر آن، Role Permissions مصوب «مدیرکل» را مجاز می‌داند، ولی route فعلی `require_role('manager')` دارد؛ این نگاشت باید با ACL واقعی و آزمون تأیید شود.

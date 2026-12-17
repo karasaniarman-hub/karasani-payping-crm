@@ -102,7 +102,7 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Branch: `assistant/row-4-secure-secrets`
 - آخرین HEAD هنگام این اصلاحیه: `c4540d8f5187e85b58734e65a22cf2f80067efb9`
 - PR #2: [Draft review](https://github.com/karasaniarman-hub/karasani-payping-crm/pull/2)، باز و ادغام‌نشده.
-- CI تأییدشده روی commit `e83a4df66fd986f7e8246f9fce83166dd811f303`: [Push run 49980726951](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980726951) و [PR run 49980735135](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980735135)، هر دو Success. این دو run قبل از اصلاح صرفاً شمارنده assertion در خروجی تست، روی کد اجرایی یکسان بودند. اجرای مخصوص HEAD جدید `c4540d8` هنگام ثبت این اصلاحیه در حال اجرا بود؛ نتیجه آن را جداگانه باید بررسی کرد.
+- CI تأییدشده روی commit `c4540d8f5187e85b58734e65a22cf2f80067efb9`: [Push run 49980832397](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980832397) و [PR run 49980840094](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980840094)، هر دو Success. این دو run قبل از اصلاح صرفاً شمارنده assertion در خروجی تست، روی کد اجرایی یکسان بودند. اجرای مخصوص HEAD جدید `c4540d8` هنگام ثبت این اصلاحیه در حال اجرا بود؛ نتیجه آن را جداگانه باید بررسی کرد.
 
 ### ردیف ۴ — نتیجه فنی فعلی
 - AES-256-GCM envelope encryption، AAD وابسته به Tenant/Provider/secret/version، ذخیره ciphertext و wrapped DEK، rotation و fail-closed نبود KMS در کد موجود است.
@@ -120,7 +120,7 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 ### تغییرات جدید این دور
 - `tests/payping/verify-callback-worker-flow-test.php`: Callback معتبر/تکراری/نامعتبر، Verify HTTP 200، mismatch و مسیر 409/code 110 با و بدون callback معتبر.
 - Workflow `.github/workflows/row4-secure-secrets.yml` اکنون این تست و `verify-worker-retry-test.php` را اجرا می‌کند.
-- اجرای موفق `49980735135` در log هر دو تست جدید و retry را PASS نشان می‌دهد. در آن اجرای اولیه پیام پایانی شمارنده 9 بود؛ commit بعدی فقط شمارنده چاپی را به 10 اصلاح کرد و اجرای HEAD جدید در انتظار تأیید بود.
+- اجرای موفق `49980840094` در log هر دو تست جدید و retry را PASS نشان می‌دهد. در اجرای تأییدشده HEAD `c4540d8f5187e85b58734e65a22cf2f80067efb9`، پیام پایانی `VERIFY_CALLBACK_AND_WORKER_FLOW_TESTS=PASS (10 assertions)` ثبت شد.
 
 ### وضعیت ماتریس پذیرش پس از این دور
 - PASS کامل: PP-AT-001 تا 006 (۶ مورد؛ آزمون Vault/MySQL ایزوله).

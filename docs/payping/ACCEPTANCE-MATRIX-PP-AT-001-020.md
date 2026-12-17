@@ -17,9 +17,9 @@
 | PP-AT-011 | Create موفق | یک attempt رزرو و یک لینک معتبر برگردد | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ Fake Transport + repository حافظه‌ای؛ HTTP/DB/Provider واقعی نیست |
 | PP-AT-012 | Create idempotency | همان key همان attempt را برگرداند و Create دوم انجام نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ replay بدون تماس دوم Create |
 | PP-AT-013 | Create timeout مبهم | reservation فعال بماند؛ Create تکرار نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ timeout مبهم به manual_review و بدون retry |
-| PP-AT-014 | callback معتبر | callback فقط صف Verify را بسازد؛ سند مالی نسازد | PASS محدود (آفلاین سرویس) | CI run 49980735135؛ Fake Repository/Parser؛ route و PDO واقعی نیست |
-| PP-AT-015 | callback تکراری | duplicate بدون side-effect تکراری acknowledge شود | PASS محدود (آفلاین سرویس) | CI run 49980735135؛ duplicate بدون queue دوم؛ route و PDO واقعی نیست |
-| PP-AT-016 | Verify ناموفق/مبهم | پرداخت نهایی نشود و برای retry/review بماند | PASS محدود (آفلاین سرویس) | CI run 49980735135؛ retry transport/502/exception، secret failure، amount mismatch و 409 بدون callback معتبر |
+| PP-AT-014 | callback معتبر | callback فقط صف Verify را بسازد؛ سند مالی نسازد | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ Fake Repository/Parser؛ route و PDO واقعی نیست |
+| PP-AT-015 | callback تکراری | duplicate بدون side-effect تکراری acknowledge شود | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ duplicate بدون queue دوم؛ route و PDO واقعی نیست |
+| PP-AT-016 | Verify ناموفق/مبهم | پرداخت نهایی نشود و برای retry/review بماند | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ retry transport/502/exception، secret failure، amount mismatch و 409 بدون callback معتبر |
 | PP-AT-017 | Verify موفق | allocation، settlement و journal اتمیک و یک‌بار ثبت شوند | NOT RUN | تست یکپارچه با DB و fake provider لازم |
 | PP-AT-018 | سقف مانده/وصول مجدد | پرداخت بیش از مانده و دریافت دوباره مسدود شود | NOT RUN | تست مشترک manual settlement/Create لازم |
 | PP-AT-019 | کنترل Worker | پیش‌فرض خاموش؛ تنها مجوز صریح آن را فعال کند | NOT RUN | بررسی runtime/cron در محیط هدف لازم |
@@ -43,10 +43,10 @@
 6. Sandbox واقعی فقط پس از مجوز صریح و با credential اختصاصی Sandbox.
 
 
-## به‌روزرسانی شواهد — commit `e83a4df66fd986f7e8246f9fce83166dd811f303`
-- [Push run 49980726951](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980726951) و [PR run 49980735135](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980735135) هر دو Success.
+## به‌روزرسانی شواهد — commit `c4540d8f5187e85b58734e65a22cf2f80067efb9`
+- [Push run 49980832397](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980832397) و [PR run 49980840094](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980840094) هر دو Success.
 - Job شامل PHP lint، CORS preflight، Payment Initiation (۵ سناریو)، Callback/Verify flow (۱۰ assertion رفتاری)، Verify retry (۴ حالت) و Tenant Secret Vault (۱۰ assertion MySQL) بود.
-- اجرای commit `c4540d8f5187e85b58734e65a22cf2f80067efb9` برای اصلاح متن شمارنده تست، هنگام ثبت این نسخه در حال اجرا بود؛ نتیجه فقط پس از تکمیل run همان commit قابل تأیید است.
+- اجرای commit `c4540d8f5187e85b58734e65a22cf2f80067efb9` با Push و PR هر دو Success شد؛ لاگ، ۱۰ assertion رفتاری Callback/Verify را PASS ثبت کرد.
 - PASS محدود PP-AT-014 تا 016 فقط آزمون سرویس با Fake Transport/Repository است؛ به معنی تست HTTP route، PDO integration یا Sandbox نیست.
 
 ## دروازه‌های باز (همچنان الزامی)
