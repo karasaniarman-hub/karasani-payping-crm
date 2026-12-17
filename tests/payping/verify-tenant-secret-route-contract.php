@@ -54,4 +54,4 @@ route_contract(is_string($repository) && str_contains($repository, "'configured'
     && !str_contains($repository, "'wrapped_dek' =>"),
     'settings status response is metadata-only and excludes secret material');
 
-echo "VERIFY_TENANT_SECRET_ROUTE_CONTRACT=PASS (8 assertions)\n";
+route_contract(str_contains($secretBlock, '$companyId = (int)($user[\'cid\'] ?? 0);'),
