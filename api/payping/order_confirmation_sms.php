@@ -6,7 +6,7 @@ declare(strict_types=1);
  * This function performs database work only: no PayPing or SMS network calls.
  * A separate, explicitly disabled worker must process queued rows.
  */
-function payping_send_order_confirmation_link_sms(int $companyId, int $orderId, int $actorId): void
+function payping_enqueue_order_confirmation_link_sms(int $companyId, int $orderId, int $actorId): void
 {
     if ($companyId < 1 || $orderId < 1 || $actorId < 1) return;
 
