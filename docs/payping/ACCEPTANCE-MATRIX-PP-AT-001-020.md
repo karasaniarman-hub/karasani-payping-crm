@@ -12,8 +12,8 @@
 | PP-AT-006 | نبود KMS | fail-closed؛ هیچ fallback محلی/ENV | PASS | CI run 49919926150 |
 | PP-AT-007 | تخصیص نسخه هم‌زمان | دو اتصال هم‌زمان version تکراری نگیرند | PASS | CI run 49988915385؛ دو PHP process مستقل و دو PDO/MySQL connection، نسخه‌های ۳ و ۴ بدون تکرار؛ دو commit جداگانه Vault |
 | PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | PASS محدود (auth helper) | CI run 49989171777؛ signed JWT و production require_role؛ manager مجاز و superadmin/supervisor/accountant/visitor/driver رد؛ HTTP endpoint هنوز آزمون نشده |
-| PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | NOT RUN | route/API ACL test لازم |
-| PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | NOT RUN | بررسی HTTP و log لازم |
+| PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | PASS محدود (route-level tenant scope) | CI run 49999240553؛ route subprocess با claim احراز‌شده، company_id جعلی را نادیده گرفت و DELETE فقط Tenant 1 را تغییر داد؛ HTTP/JWT middleware end-to-end هنوز اجرا نشده |
+| PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | PASS محدود (GET response) | CI run 49999240553؛ پاسخ GET فاقد access_token، ciphertext، wrapped_dek، auth_tag، secret_ref و fingerprint کامل بود؛ log/error/trace و PUT/DELETE هنوز ممیزی جامع نشده‌اند |
 | PP-AT-011 | Create موفق | یک attempt رزرو و یک لینک معتبر برگردد | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ Fake Transport + repository حافظه‌ای؛ HTTP/DB/Provider واقعی نیست |
 | PP-AT-012 | Create idempotency | همان key همان attempt را برگرداند و Create دوم انجام نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ replay بدون تماس دوم Create |
 | PP-AT-013 | Create timeout مبهم | reservation فعال بماند؛ Create تکرار نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ timeout مبهم به manual_review و بدون retry |
@@ -67,9 +67,10 @@
 
 ## وضعیت شمارشی ماتریس
 - PASS کامل: ۷ مورد (PP-AT-001..007).
-- PASS محدود: ۹ مورد (PP-AT-008 و PP-AT-011..018).
-- NOT RUN: ۳ مورد (PP-AT-009، PP-AT-010 و PP-AT-019).
+- PASS محدود: ۱۱ مورد (PP-AT-008..018).
+- NOT RUN: ۱ مورد (PP-AT-019).
 - BLOCKED: ۱ مورد (PP-AT-020).
+- جمع: ۲۰ مورد؛ ۷ + ۱۱ + ۱ + ۱ = ۲۰.
 
 ## اصلاحیه شواهد صف پیامک — HEAD c3b598b
 - CI run [49996439927](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49996439927) با نتیجه SUCCESS؛ هر ۱۹ مرحله اصلی workflow موفق شدند.
@@ -121,3 +122,9 @@
 - PP-AT-010 از NOT RUN به «PASS محدود (GET response metadata only)» ارتقا یافت؛ پاسخ GET از token، ciphertext، wrapped DEK، auth tag و secretRef خالی است. بررسی جامع log/error/trace و تمام مسیرهای PUT/DELETE همچنان باز است.
 - شمارش به‌روز: PASS کامل ۷؛ PASS محدود ۱۲ (PP-AT-008..010 و PP-AT-011..018)؛ NOT RUN ۰ در میان این ماتریس؛ BLOCKED ۱ (PP-AT-020). PP-AT-019 همچنان NOT RUN؛ بنابراین جمع‌بندی دقیق ماتریس: PASS کامل ۷، PASS محدود ۱۲، NOT RUN ۱ (PP-AT-019)، BLOCKED ۱ (PP-AT-020).
 - Push run موفق به‌تنهایی نتیجه PR workflow را ثابت نمی‌کند؛ PR-triggered run `49999248501` در زمان ثبت این اصلاحیه هنوز در حال اجرا بود.
+
+
+## اصلاحیه شمارش و جدول PP-AT-009/010 — 2026-12-17
+- جدول اصلی PP-AT-009 به PASS محدود (route-level tenant scope) و PP-AT-010 به PASS محدود (GET response metadata only) اصلاح شد؛ هر دو بر اساس پنج assertion route-level موفق در CI run 49999240553.
+- شمارش نهایی ماتریس ۲۰ مورد است: ۷ PASS کامل، ۱۱ PASS محدود، ۱ NOT RUN (PP-AT-019)، ۱ BLOCKED (PP-AT-020). شمارش قبلی ۷+۱۲+۱+۱ اشتباه و جمع آن ۲۱ بود؛ اصلاح شد.
+- PASS محدود برای PP-AT-009 اثبات HTTP واقعی از طریق JWT middleware نیست. PASS محدود PP-AT-010 فقط پاسخ GET را پوشش می‌دهد، نه همه log/error/trace یا همه عملیات.
