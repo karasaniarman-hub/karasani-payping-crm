@@ -261,3 +261,16 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - زمان آماده‌سازی صف اکنون با `UTC_TIMESTAMP()` نوشته می‌شود تا با زمان claim و lease یکسان باشد.
 
 - Migration 006 additionally moves pre-outbox `processing` rows with no lease metadata to `manual_review`; the MySQL migration test now seeds and verifies this legacy-claim path so old ambiguous records cannot be mistaken for new queue work.
+
+
+## اصلاحیه پانزدهم — تکمیل صف پیامک و CI نهایی، 2026-12-17
+
+- HEAD تأییدشده: `c3b598b259c192dace1ad8e3f263356c77dba480`.
+- CI run [49996439927](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49996439927) با نتیجه SUCCESS پایان یافت؛ هر ۱۹ مرحله اصلی workflow موفق شدند.
+- صف پیامک پس از تأیید سفارش فقط DB enqueue انجام می‌دهد؛ ارسال PayPing/Homa در درخواست confirm اجرا نمی‌شود.
+- Worker یک رکورد را در هر اجرا با `FOR UPDATE SKIP LOCKED` claim می‌کند؛ تست MySQL دو اتصال مستقل، claim هم‌زمان دو ردیف متفاوت را تأیید کرد.
+- Migration 006 رکوردهای قدیمی processing فاقد Lease را به `manual_review` منتقل می‌کند؛ تست MySQL این مسیر را نیز بررسی می‌کند.
+- تنظیم opt-in پیامک برای Tenant پیش‌فرض OFF است. Runner همچنان فقط با `PAYPING_ORDER_SMS_WORKER_ENABLED=1` فعال می‌شود؛ هیچ Cron نصب یا فعال نشده است.
+- **مرز Homa:** فایل `api/homa_sms.php`، تنظیمات `homa_enabled`، `homa_token`، `homa_sender_id` و `homa_server_type` را از جدول سراسری `system_settings` می‌خواند. بنابراین در وضعیت فعلی، opt-in هر Tenant مستقل است اما اعتبارنامه و تنظیمات سرویس Homa سراسری‌اند. این یک تصمیم معماری باز برای محیط چندشرکتی است؛ تا تعیین مالکیت/اشتراک این سرویس، opt-in و Worker باید خاموش بمانند.
+- این CI فقط تست خودکار در GitHub است؛ هیچ PayPing Sandbox، Homa واقعی، KMS/HSM واقعی، APP Host، دیتابیس زنده یا Production تغییر نکرده است.
+- ماتریس PP-AT-001..020 به‌روزرسانی شد: PP-AT-007 با تست دو process/دو PDO در PASS کامل قرار دارد؛ PP-AT-008 همچنان PASS محدود (auth helper) است؛ PP-AT-009/010/019 اجرا نشده‌اند و PP-AT-020 وابسته به KMS/recovery واقعی و BLOCKED است.
