@@ -28,7 +28,8 @@ route_contract(
     'secret, create and callback route sections exist'
 );
 
-$secretBlock = substr($route, $secretStart, $createStart - $secretStart);
+$secretEnd = strpos($route, "=== 'order'");
+$secretBlock = substr($route, $secretStart, $secretEnd - $secretStart);
 route_contract(
     str_contains($secretBlock, "require_role('manager')"),
     'tenant secret settings require the CRM manager role'
