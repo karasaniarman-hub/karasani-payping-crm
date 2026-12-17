@@ -378,3 +378,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Push CI run `50000742759` و PR CI run `50000748005` روی HEAD شامل مستندات `aaa89f6aa3b56f6b29181318f4f2038b42c30613` نیز هر دو SUCCESS شدند.
 - در هر چهار اجرا، تمام job steps موفق بودند؛ تست HTTP/JWT ده assertion را شامل می‌شود: no-token 401، bad-signature 401، manager 200، tenant scope، metadata-only، supervisor 403، KMS-unavailable PUT 503، عدم انعکاس credential در پاسخ، عدم درج credential در error log و DELETE tenant-scoped.
 - شواهد فقط CI با MySQL موقت و KMS عمداً provision‌نشده است. KMS/HSM واقعی، بازیابی کلید، PayPing Sandbox و میزبان Production هنوز آزموده نشده‌اند.
+
+
+## اصلاحیه #28 — تأیید CI آخرین HEAD و همگام‌سازی ماتریس HTTP/JWT
+- HEAD پیش از این اصلاحیه: `44cf432e33ed2a54ca8b132022a2d9d906416358`.
+- Push run [50001129416](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/50001129416) و PR run [50001135338](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/50001135338) هر دو با نتیجه SUCCESS تمام شدند.
+- تست `verify-tenant-secret-http-mysql.php` با ۱۰ assertion از HTTP واقعی `api/index.php)، JWT امضاشده و MySQL ایزوله موفق شد.
+- ماتریس PP-AT-008/009/010 اصلاح شد: هر سه PASS محدود هستند؛ آزمون HTTP/JWT و tenant scope و عدم بازتاب token در پاسخ PUT و server error log ثبت شد.
+- محدودیت‌ها پابرجاست: این تست جایگزین ممیزی کامل log/trace، نقش‌های متعدد از مسیر HTTP، KMS/HSM واقعی، بازیابی، PayPing Sandbox یا Production نیست.
