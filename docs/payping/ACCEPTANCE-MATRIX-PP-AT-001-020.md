@@ -11,7 +11,7 @@
 | PP-AT-005 | دستکاری ciphertext | GCM authentication شکست بخورد | PASS | CI run 49919926150 |
 | PP-AT-006 | نبود KMS | fail-closed؛ هیچ fallback محلی/ENV | PASS | CI run 49919926150 |
 | PP-AT-007 | تخصیص نسخه هم‌زمان | دو اتصال هم‌زمان version تکراری نگیرند | PASS | CI run 49988915385؛ دو PHP process مستقل و دو PDO/MySQL connection، نسخه‌های ۳ و ۴ بدون تکرار؛ دو commit جداگانه Vault |
-| PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | NOT RUN | route/API ACL test لازم |
+| PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | PASS محدود (auth helper) | CI run 49989171777؛ signed JWT و production require_role؛ manager مجاز و superadmin/supervisor/accountant/visitor/driver رد؛ HTTP endpoint هنوز آزمون نشده |
 | PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | NOT RUN | route/API ACL test لازم |
 | PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | NOT RUN | بررسی HTTP و log لازم |
 | PP-AT-011 | Create موفق | یک attempt رزرو و یک لینک معتبر برگردد | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ Fake Transport + repository حافظه‌ای؛ HTTP/DB/Provider واقعی نیست |
@@ -77,3 +77,10 @@
 - [Push run 49988903704](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988903704) و [PR run 49988915385](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988915385)، هر دو Success.
 - تست MySQL دو process مستقل PHP را با دو اتصال PDO هم‌زمان اجرا کرد؛ هر دو rotation commit شدند و versionهای ۳ و ۴ بدون تکرار تخصیص یافتند. دو assertion جدید PASS شدند.
 - این شواهد PP-AT-007 را می‌بندد؛ به HTTP/ACL، KMS واقعی یا recovery تعمیم داده نمی‌شود.
+
+
+## شواهد جدید — آزمون ACL نقش PP-AT-008
+- HEAD: `aeb3cb1d44b7d754bf4ce1b870d99dedf70a9f4a`.
+- [Push run 49989164835](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989164835) و [PR run 49989171777](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989171777) هر دو Success.
+- تست جدید `verify-tenant-secret-auth-helper.php` تابع واقعی `require_role()` را با JWT امضاشده در processهای مستقل اجرا می‌کند: manager پذیرفته شد و پنج نقش دیگر رد شدند.
+- این نتیجه فقط ACL helper را ثابت می‌کند؛ تست route HTTP، tenant cid و دسترسی cross-tenant همچنان باز است.
