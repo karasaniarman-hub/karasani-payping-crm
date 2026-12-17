@@ -954,7 +954,7 @@ if ($method === 'PUT' && $id) {
     // payping-order-confirmation-sms-v1: optional, non-blocking, one claim per cash order.
     if ($action === 'confirm') {
         require_once __DIR__ . '/../payping/order_confirmation_sms.php';
-        payping_send_order_confirmation_link_sms(
+        payping_enqueue_order_confirmation_link_sms(
             $ordCid,
             (int)$id,
             (int)($user['uid'] ?? 0)
