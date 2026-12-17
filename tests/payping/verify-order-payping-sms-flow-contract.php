@@ -21,6 +21,7 @@ $checks = [
     'only confirmed cash orders are eligible' => str_contains($helper, "\$order['status'] !== 'confirmed'") && str_contains($helper, "\$order['payment_type'] !== 'cash'"),
     'outbox row is inserted with queued state' => str_contains($helper, "'queued'") && str_contains($helper, 'INSERT INTO order_payping_sms'),
     'enqueue performs no provider or SMS network call' => !str_contains($helper, 'PayPingPaymentInitiator') && !str_contains($helper, 'homa_send_sms(') && !str_contains($helper, 'CurlPayPingTransport'),
+    'confirmation route labels hook as database-only outbox enqueue' => str_contains($orders, 'DB-only outbox enqueue; worker is not enabled.'),
     'tenant/order unique key prevents duplicate queue rows' => str_contains($migration, 'UNIQUE KEY uq_order_payping_sms_tenant_order (company_id, order_id)'),
     'outbox migration adds lease and retry scheduling fields' => str_contains($outboxMigration, 'lease_token') && str_contains($outboxMigration, 'lease_until') && str_contains($outboxMigration, 'available_at'),
 ];
