@@ -212,3 +212,14 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - تست آفلاین `tests/payping/verify-payment-initiation-test.php` توسعه یافت تا سفارش draft را صریحاً آزمایش کند و assert کند نه attempt رزرو شود و نه تماس Create به provider انجام شود.
 - این regression test روی commit `f090de65f9f52092ff6c366d22470ab6606571ec` ثبت شد؛ اجرای CI این HEAD باید پیش از اعلام PASS بررسی شود.
 - ارسال پیامک لینک پس از تأیید هنوز پیاده نشده است. برای جلوگیری از ارسال تکراری، باید قبل از اتصال Homa یک claim یکتای مستقل برای هر order و سیاست وضعیت‌های sent/failed/unknown/manual_review تعریف و تست شود. نباید از replay idempotency در PayPing به‌تنهایی نتیجه گرفت که ارسال SMS نیز idempotent است.
+
+
+## اصلاحیه دهم — اتصال پیامک لینک به تأیید سفارش نقدی، 2026-12-17
+
+- helper مستقل `api/payping/order_confirmation_sms.php` اضافه شد و پس از تغییر وضعیت سفارش به `confirmed` و پس از ایجاد/بررسی حواله انبار فراخوانی می‌شود. پیامک عادی ثبت سفارش تغییر نکرده است.
+- فقط وقتی تنظیم tenant برابر ۱ باشد و نوع پرداخت سفارش `cash` باشد، جریان اجرا می‌شود؛ چک، اعتباری و امانی کنار گذاشته می‌شوند.
+- migration جدید `database/005-order-payping-sms.sql` جدول `order_payping_sms` را با unique key روی `(company_id, order_id)` می‌سازد. claim قبل از PayPing Create و Homa درج می‌شود؛ درخواست confirm تکراری به دلیل unique claim side effect را تکرار نمی‌کند.
+- PayPing idempotency key پایدار `order-confirm-{orderId}` است. در صورت Create مبهم/manual_review، پیامک ارسال نمی‌شود. نتیجه مبهم Homa نیز به unknown می‌رود و replay خودکار ندارد.
+- مبلغ پیامک از رکورد واقعی تلاش PayPing خوانده می‌شود تا در صورت مانده بدهی، مبلغ لینک با مبلغ فاکتور اشتباه نشود.
+- تست قراردادی `tests/payping/verify-order-payping-sms-flow-contract.php` به CI افزوده شد. این تست ساختار و ترتیب حفاظتی را بررسی می‌کند؛ آزمون HTTP/DB end-to-end و اجرای provider واقعی نیست.
+- **مهم:** migration 005 باید جداگانه در هر محیط نصب شود. تا پیش از نصب و تست Sandbox، گزینه tenant خاموش بماند. ارسال در همان درخواست confirm بعد از side effectهای اصلی انجام می‌شود و خطا را rollback نمی‌کند، ولی می‌تواند پاسخ را تا timeout سرویس خارجی به تأخیر بیندازد.
