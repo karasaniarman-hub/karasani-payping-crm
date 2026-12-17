@@ -24,10 +24,10 @@ final class InitiationTestRepository implements PaymentInitiationRepository {
     public array $attempts = [];
     public array $outcomes = [];
     public int $createCalls = 0;
-    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true) {}
+    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true, public string $orderStatus='confirmed') {}
     public function transaction(callable $work): mixed { return $work(); }
     public function lockOrder(int $companyId,int $orderId): ?array {
-        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>'confirmed'];
+        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>$this->orderStatus];
     }
     public function lockStoreForPaymentGate(int $companyId,int $storeId): bool { return true; }
     public function findByIdempotencyKey(int $companyId,string $key): ?array {
@@ -86,6 +86,18 @@ final class InitiationTestTransport implements PayPingTransport {
     }
 }
 function check(bool $ok,string $message): void { if (!$ok) throw new RuntimeException('FAIL: '.$message); }
+
+$draftRepo=new InitiationTestRepository(orderStatus: 'draft');
+$draftTransport=new InitiationTestTransport();
+$draftSvc=new PayPingPaymentInitiator($draftRepo,new PayPingClient($draftTransport),new InitiationTestSecrets(),'https://crm.example/api/payping/callback');
+try {
+    $draftSvc->start(7,100,12,'idem-key-draft1','09120000000','Test Buyer');
+    throw new RuntimeException('expected draft order rejection');
+} catch (Karasani\\PayPing\\Service\\PaymentInitiationException $e) {
+    check($e->reasonCode==='order_not_invoice_eligible','draft order rejection reason');
+}
+check($draftTransport->calls===0 && $draftRepo->createCalls===0,'draft order cannot create PayPing attempt');
+echo "PASS: draft order cannot initiate PayPing\\n";
 
 $repo=new InitiationTestRepository();
 $transport=new InitiationTestTransport();
