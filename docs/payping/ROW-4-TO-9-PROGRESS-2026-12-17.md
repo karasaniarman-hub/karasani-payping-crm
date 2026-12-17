@@ -203,3 +203,12 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - تست قراردادی `tests/payping/verify-order-payping-sms-setting-contract.php` با ۸ assertion به workflow افزوده شد؛ اجرای CI مربوط به HEAD جدید هنوز باید بررسی شود.
 - این تغییر فقط تنظیم tenant و UI آن را آماده می‌کند؛ هنوز ارسال لینک در رویداد تأیید سفارش متصل نشده است. ارسال پیامک عادی هنگام ثبت سفارش دست‌نخورده باقی مانده و هیچ PayPing Create، پیامک اضافی، Worker یا Sandbox زنده اجرا نشده است.
 - نقطه اتصال بعدی، پس از UPDATE موفق وضعیت سفارش به `confirmed` و فقط برای سفارش نقدی/نقدی‌کارتخوان، با claim یکتای مستقل و رفتار fail-safe است. قبل از آن باید روش‌های پرداخت نقدی واقعی در schema و قرارداد Create بررسی و تست شوند.
+
+
+## اصلاحیه نهم — آزمون رگرسیون ممنوعیت Create برای سفارش draft، 2026-12-17
+
+- مسیر واقعی تأیید سفارش در `api/routes/orders.php` با action برابر `confirm` وضعیت سفارش را به `confirmed` تغییر می‌دهد؛ ثبت اولیه سفارش همچنان `draft` است.
+- سرویس `PayPingPaymentInitiator` فقط `confirmed` و `delivered` را برای ایجاد تلاش پرداخت می‌پذیرد و `draft` را با `order_not_invoice_eligible` رد می‌کند.
+- تست آفلاین `tests/payping/verify-payment-initiation-test.php` توسعه یافت تا سفارش draft را صریحاً آزمایش کند و assert کند نه attempt رزرو شود و نه تماس Create به provider انجام شود.
+- این regression test روی commit `f090de65f9f52092ff6c366d22470ab6606571ec` ثبت شد؛ اجرای CI این HEAD باید پیش از اعلام PASS بررسی شود.
+- ارسال پیامک لینک پس از تأیید هنوز پیاده نشده است. برای جلوگیری از ارسال تکراری، باید قبل از اتصال Homa یک claim یکتای مستقل برای هر order و سیاست وضعیت‌های sent/failed/unknown/manual_review تعریف و تست شود. نباید از replay idempotency در PayPing به‌تنهایی نتیجه گرفت که ارسال SMS نیز idempotent است.
