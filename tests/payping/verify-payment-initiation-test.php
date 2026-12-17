@@ -138,4 +138,4 @@ $mismatch=$svc5->start(7,105,12,'idem-key-0005','09120000000','Test Buyer');
 check($mismatch['status']==='manual_review' && $repo5->outcomes===['unknown'],'amount mismatch requires review');
 check($transport5->calls===1,'mismatched Create called once');
 echo "PASS: mismatched provider amount requires manual review\n";
-echo "VERIFY_PAYMENT_INITIATION_TESTS=PASS (5 scenarios)\n";
+echo "VERIFY_PAYMENT_INITIATION_TESTS=PASS (6 scenarios)\n";
