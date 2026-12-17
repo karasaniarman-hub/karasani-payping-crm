@@ -175,3 +175,12 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - [Push run 49989164835](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989164835) و [PR run 49989171777](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989171777)، هر دو Success. لاگ: `VERIFY_TENANT_SECRET_AUTH_HELPER=PASS (6 roles)`.
 - نگاشت واقعی کد نیز بررسی شد: helperهای CRM، نقش `manager` را در دامنه شرکت، مدیرکل می‌شناسند؛ `superadmin` مدیر پلتفرم است. آزمون helper به معنی آزمون کامل endpoint HTTP نیست.
 - PP-AT-008 اکنون PASS محدود در سطح auth helper است؛ آزمون endpoint HTTP، tenant scope و cross-tenant هنوز باز هستند.
+
+
+## اصلاحیه ششم — API فقط‌خواندنی وضعیت پرداخت برای ردیف ۶، 2026-12-17
+
+- مسیر `GET /api/payping/order/{order_id}/status` در `api/routes/payping.php` اضافه شد. دسترسی با نقش‌های CRM عملیاتی، company_id از JWT و مالکیت سفارش محدود شده است؛ driver باید سفارش را در delivery route خودش داشته باشد و visitor باید مالک سفارش باشد.
+- پاسخ، final_amount، paid_amount، remaining_amount، reserved_amount، already_paid و ۱۰ attempt اخیر PayPing را برمی‌گرداند. redirect URL و secret material عمداً در این endpoint خوانده/برگردانده نمی‌شود.
+- آزمون قراردادی route به ۱۲ assertion گسترش یافت؛ پنج assertion جدید نقش‌های مجاز، کنترل مالکیت driver/visitor، tenant scope و عدم query کردن secret/redirect URL را بررسی می‌کنند.
+- [Push run 49989796784](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989796784) و [PR run 49989804448](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989804448) هر دو Success؛ PHP lint و تمام تست‌های workflow نیز موفق شدند.
+- این تغییر بخش API خواندن وضعیت را آماده می‌کند، اما ردیف ۶ بسته نیست: UI راننده/حسابداری، انتخاب terminal/link، ساخت لینک با نقش driver، شماره مقصد مستقل و جلوگیری end-to-end از وصول دوباره در UI باقی است.
