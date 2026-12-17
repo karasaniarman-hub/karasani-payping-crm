@@ -11,7 +11,7 @@ $user = getenv('MYSQL_USER') ?: 'root';
 $pass = getenv('MYSQL_PASSWORD') ?: 'root';
 $dbName = 'payping_row4_http_ci';
 $jwtSecret = bin2hex(random_bytes(32));
-$server = null; $envCreated = false; $admin = null; $failed = false;
+$server = null; $envCreated = false; $admin = null; $failed = false; $serverLog = sys_get_temp_dir() . '/payping-row4-http-' . bin2hex(random_bytes(6)) . '.log';
 
 function http_check(bool $ok, string $label): void {
     if (!$ok) { throw new RuntimeException("FAIL: {$label}"); }
@@ -24,11 +24,13 @@ function make_test_jwt(string $secret, string $role, int $cid, int $uid): string
         'iat'=>time(),'exp'=>time()+300], JSON_THROW_ON_ERROR));
     return $header.'.'.$payload.'.'.$b64(hash_hmac('sha256',$header.'.'.$payload,$secret,true));
 }
-function request_api(string $url, string $method, ?string $token = null): array {
+function request_api(string $url, string $method, ?string $token = null, ?string $body = null): array {
     $headers = ["Accept: application/json"];
     if ($token !== null) $headers[] = "Authorization: Bearer ".$token;
-    $ctx = stream_context_create(['http'=>['method'=>$method,'header'=>implode("\r\n",$headers),
-        'ignore_errors'=>true,'timeout'=>5]]);
+    if ($body !== null) $headers[] = "Content-Type: application/json";
+    $options = ['method'=>$method,'header'=>implode("\r\n",$headers),'ignore_errors'=>true,'timeout'=>5];
+    if ($body !== null) $options['content'] = $body;
+    $ctx = stream_context_create(['http'=>$options]);
     $body = file_get_contents($url,false,$ctx); $status = 0;
     foreach (($http_response_header ?? []) as $h) if (preg_match('/^HTTP\/\S+\s+(\d+)/',$h,$m)) $status=(int)$m[1];
     $json = json_decode((string)$body,true);
@@ -69,7 +71,7 @@ try {
     $httpPort = (int)substr(strrchr($address,':'),1);
     $baseUrl = "http://127.0.0.1:{$httpPort}/api/payping/secrets";
     $server = proc_open([PHP_BINARY,'-S',"127.0.0.1:{$httpPort}",'api/index.php'],
-        [0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$pipes,$root);
+        [0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file',$serverLog,'a']],$pipes,$root);
     if (!is_resource($server)) throw new RuntimeException('Cannot start PHP HTTP server');
     $ready = false;
     for($i=0;$i<50;$i++){if(@file_get_contents("http://127.0.0.1:{$httpPort}/api/ping")!==false){$ready=true;break;}usleep(100000);}
@@ -89,17 +91,25 @@ try {
     $supervisorJwt=make_test_jwt($jwtSecret,'supervisor',1,8);
     [$supervisorStatus]=request_api($baseUrl,'GET',$supervisorJwt);
     http_check($supervisorStatus===403,'real HTTP endpoint denies signed non-manager JWT');
+    $probeSecret = 'never-log-this-payping-token-' . bin2hex(random_bytes(8));
+    [$putStatus,$putJson,$putBody]=request_api($baseUrl,'PUT',$managerJwt,json_encode(['access_token'=>$probeSecret],JSON_THROW_ON_ERROR));
+    http_check($putStatus===503 && ($putJson['success']??true)===false,
+        'credential replacement fails closed with generic HTTP 503 when KMS is not provisioned');
+    http_check(!str_contains($putBody,$probeSecret), 'HTTP error response does not echo the submitted credential');
+    $errorLog = is_file($serverLog) ? (string)file_get_contents($serverLog) : '';
+    http_check(!str_contains($errorLog,$probeSecret), 'server error log does not contain the submitted credential');
     [$deleteStatus,$deleteJson]=request_api($baseUrl,'DELETE',$managerJwt);
     http_check($deleteStatus===200 && ($deleteJson['success']??false)===true,'real HTTP endpoint permits tenant manager DELETE');
     $state=$pdo->query("SELECT company_id,enabled FROM tenant_payment_provider_settings ORDER BY company_id")->fetchAll(PDO::FETCH_KEY_PAIR);
     http_check((int)$state[1]===0 && (int)$state[2]===1,'HTTP DELETE mutates only JWT tenant');
-    echo "VERIFY_TENANT_SECRET_HTTP_MYSQL=PASS (7 assertions)\n";
+    echo "VERIFY_TENANT_SECRET_HTTP_MYSQL=PASS (10 assertions)\n";
 } catch(Throwable $e) {
     $failed = true;
     fwrite(STDERR,"HTTP integration test error: ".$e->getMessage()."\n");
 } finally {
     if(is_resource($server)){proc_terminate($server);proc_close($server);}
     if($envCreated && is_file($envPath)) @unlink($envPath);
+    if(is_file($serverLog)) @unlink($serverLog);
     if($admin instanceof PDO){try{$admin->exec("DROP DATABASE IF EXISTS {$dbName}");}catch(Throwable $ignored){}}
 }
 if ($failed) exit(1);
