@@ -29,6 +29,11 @@
 - [CI run 49919926150](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49919926150) — PHP lint و MySQL Vault tests موفق.
 - این CI از Fake KMS و MySQL container استفاده می‌کند؛ هیچ اتصال زنده PayPing، Sandbox یا Production در آن وجود ندارد.
 
+## تست‌های آفلاین افزوده‌شده پس از نسخه اولیه ماتریس
+- تست `tests/payping/verify-payment-initiation-test.php` برای مسیر Initiation با Fake Transport و repository حافظه‌ای افزوده شده است.
+- این تست پنج سناریو را اجرا می‌کند: Create موفق و replay، timeout مبهم بدون retry، شکست Secret پیش از تماس شبکه، جلوگیری از Create برای سفارش تسویه‌شده، و پاسخ با مبلغ مغایر.
+- در زمان ثبت این یادداشت، CI run `49978226562` هنوز در حال اجرا بود؛ تا دریافت نتیجه، هیچ‌یک از این سناریوها به‌عنوان PASS در شمارش ۲۰ آزمون رسمی منظور نشده‌اند.
+
 ## دروازه‌های باز
 1. تست HTTP/ACL و عدم نشت.
 2. تست concurrency با چند PDO connection و دو process.
