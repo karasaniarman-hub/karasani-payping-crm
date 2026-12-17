@@ -19,3 +19,9 @@ ALTER TABLE order_payping_sms
     ADD COLUMN processed_at DATETIME NULL AFTER lease_until,
     ADD KEY idx_order_payping_sms_queue (status, available_at, id),
     ADD KEY idx_order_payping_sms_lease (status, lease_until);
+
+-- Claims created by the pre-outbox synchronous implementation have no lease metadata.
+-- Preserve them for human review; never reinterpret them as fresh queued work.
+UPDATE order_payping_sms
+SET status='manual_review', error='legacy_processing_claim_requires_manual_review'
+WHERE status='processing' AND lease_until IS NULL;
