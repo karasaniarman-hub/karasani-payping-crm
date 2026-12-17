@@ -951,6 +951,16 @@ if ($method === 'PUT' && $id) {
     // و بهای تمام‌شده از موجودی خارج می‌شود.
     // عمداً پس از پاسخ‌دهی منطق اصلی و خطاناپذیر: اگر سند صادر نشود
     // تحویل سفارش نباید برگردد.
+    // payping-order-confirmation-sms-v1: optional, non-blocking, one claim per cash order.
+    if ($action === 'confirm') {
+        require_once __DIR__ . '/../payping/order_confirmation_sms.php';
+        payping_send_order_confirmation_link_sms(
+            $ordCid,
+            (int)$id,
+            (int)($user['uid'] ?? 0)
+        );
+    }
+
     if ($action === 'deliver') {
         $__f = __DIR__ . '/../acc_auto.php';
         if (is_file($__f)) {
