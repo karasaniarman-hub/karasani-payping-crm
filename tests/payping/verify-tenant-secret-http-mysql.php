@@ -83,7 +83,7 @@ try {
     [$managerStatus,$managerJson]=request_api($baseUrl.'?company_id=2','GET',$managerJwt);
     http_check($managerStatus===200 && ($managerJson['success']??false)===true,'real HTTP endpoint accepts signed manager JWT');
     $serialized=json_encode($managerJson,JSON_UNESCAPED_UNICODE);
-    http_check(($managerJson['data']['fingerprint_suffix']??'')==='111111'
+    http_check(($managerJson['fingerprint_suffix']??'')==='111111'
         && !preg_match('/access_token|ciphertext|wrapped_dek|auth_tag|secret_ref|11111111111111111111111111111111/',$serialized),
         'JWT tenant scope overrides client company_id and response exposes metadata only');
     $supervisorJwt=make_test_jwt($jwtSecret,'supervisor',1,8);
