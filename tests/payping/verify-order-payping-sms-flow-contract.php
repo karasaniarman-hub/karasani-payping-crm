@@ -6,7 +6,9 @@ $helper = file_get_contents($root . '/api/payping/order_confirmation_sms.php');
 $orders = file_get_contents($root . '/api/routes/orders.php');
 $migration = file_get_contents($root . '/database/005-order-payping-sms.sql');
 $outboxMigration = file_get_contents($root . '/database/006-order-payping-sms-outbox.sql');
-if (!is_string($helper) || !is_string($orders) || !is_string($migration) || !is_string($outboxMigration)) {
+$worker = file_get_contents($root . '/api/payping/Service/OrderPayPingSmsOutboxWorker.php');
+$runner = file_get_contents($root . '/cron/payping-order-sms-worker.php');
+if (!is_string($helper) || !is_string($orders) || !is_string($migration) || !is_string($outboxMigration) || !is_string($worker) || !is_string($runner)) {
     fwrite(STDERR, "Unable to read post-confirmation SMS sources\n");
     exit(1);
 }
@@ -24,6 +26,10 @@ $checks = [
     'confirmation route labels hook as database-only outbox enqueue' => str_contains($orders, 'DB-only outbox enqueue; worker is not enabled.'),
     'tenant/order unique key prevents duplicate queue rows' => str_contains($migration, 'UNIQUE KEY uq_order_payping_sms_tenant_order (company_id, order_id)'),
     'outbox migration adds lease and retry scheduling fields' => str_contains($outboxMigration, 'lease_token') && str_contains($outboxMigration, 'lease_until') && str_contains($outboxMigration, 'available_at'),
+    'worker claims one queued row with MySQL skip-locked semantics' => str_contains($worker, 'FOR UPDATE SKIP LOCKED') && str_contains($worker, "status='processing'"),
+    'expired processing leases are manual-review only' => str_contains($worker, "status='manual_review'") && str_contains($worker, 'worker_lease_expired_result_requires_manual_review'),
+    'worker does not automatically retry ambiguous Create or SMS results' => str_contains($worker, 'result_unknown') && str_contains($worker, 'never retry'),
+    'CLI worker is disabled unless explicit environment opt-in is set' => str_contains($runner, "getenv('PAYPING_ORDER_SMS_WORKER_ENABLED')") && str_contains($runner, "!== '1'"),
 ];
 $failed = [];
 foreach ($checks as $name => $ok) {
