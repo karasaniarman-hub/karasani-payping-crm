@@ -2,7 +2,7 @@
 **نسخه:** 1.0  
 **تاریخ وضعیت:** 2026-12-17  
 **مرجع اجرایی:** شاخه `assistant/row-4-secure-secrets`  
-**وضعیت کلی:** ردیف‌های ۱ تا ۳ نهایی؛ ردیف ۴ نیمه‌تمام با CI سبز؛ ردیف ۵ دارای Create و تست آفلاین سرویس با CI سبز اما E2E باز؛ ردیف‌های ۶ تا ۹ باز  
+**وضعیت کلی:** ردیف‌های ۱ تا ۳ نهایی؛ ردیف ۴ پیاده‌سازی رمزنگاری/Vault دارد اما به‌علت KMS واقعی، ACL، concurrency و leak tests باز است؛ ردیف ۵ شامل Create/Callback/Verify و آزمون‌های آفلاین سبز است اما HTTP/PDO/Sandbox E2E باز است؛ ردیف‌های ۶ تا ۹ باز  
 **محدوده انتشار:** توسعه و آزمون ایزوله؛ بدون ادغام در main، بدون استقرار و بدون فعال‌سازی Worker
 
 > این سند مرجع واحد ادامه پروژه است. اسناد تأییدشده Scope Lock، Business Rules و Role Permissions همچنان مرجع سیاست کسب‌وکار هستند؛ این سند وضعیت اجرا، روابط واحدها، شواهد، تصمیم‌ها و روش ادامه کار را یکجا جمع می‌کند. در صورت تعارض، Scope Lock مصوب مقدم است و تغییر دامنه نیازمند تأیید صریح کارفرماست.
@@ -314,3 +314,17 @@ CI run `49919926150` با PHP lint و MySQL Vault integration موفق شد. م�
 - PP-AT-011، PP-AT-012 و PP-AT-013 در ماتریس با برچسب «PASS محدود (آفلاین سرویس)» ثبت شده‌اند. این‌ها به معنی PASS آزمون کامل HTTP/DB یا PayPing Sandbox نیستند.
 - ردیف ۴ به دلیل نبود KMS/HSM واقعی و آزمون‌های HTTP ACL/عدم نشت و concurrency بسته نیست.
 - ردیف ۵ به دلیل نبود تست HTTP route، PDO integration، Callback/Verify و PayPing Sandbox بسته نیست.
+
+
+## اصلاحیه وضعیت اجرا — 2026-12-17، HEAD ثبت‌شده `c4540d8f5187e85b58734e65a22cf2f80067efb9`
+
+این اصلاحیه بر وضعیت‌های قدیمی‌تر در همین سند مقدم است:
+- Branch: `assistant/row-4-secure-secrets`؛ PR #2 همچنان Draft و merge نشده است.
+- CI روی commit `e83a4df66fd986f7e8246f9fce83166dd811f303`: Push `49980726951` و PR `49980735135` هر دو Success. این اجرا PHP lint، CORS، Initiation پنج سناریو، Callback/Verify flow، Verify retry و MySQL Vault ده assertion را پوشش داد.
+- تست جدید `tests/payping/verify-callback-worker-flow-test.php` رفتارهای callback معتبر/تکراری/نامعتبر، Verify موفق، mismatch و 409/code 110 با و بدون callback معتبر را پوشش می‌دهد؛ Fake Transport/Repository است و آزمون PDO/HTTP route نیست.
+- Workflow اکنون `tests/payping/verify-worker-retry-test.php` را نیز اجرا می‌کند؛ transport error، HTTP 502، exception و secret failure در لاگ PASS شدند.
+- **ردیف ۴ نهایی نیست:** KMS/HSM واقعی و adapter، HTTP/ACL و cross-tenant API، concurrency چند connection، عدم نشت secret و recovery واقعی باز هستند. علاوه بر آن، Role Permissions مصوب «مدیرکل» را مجاز می‌داند، ولی route فعلی `require_role('manager')` دارد؛ این نگاشت باید با ACL واقعی و آزمون تأیید شود.
+- **ردیف ۵ نهایی نیست:** Create/Callback/Verify در سطح کد و تست آفلاین وجود دارد، اما HTTP route/auth، PDO/MySQL integration برای Create/Callback/Verify، atomic Finalizer با DB و PayPing Sandbox E2E هنوز اجرا نشده‌اند.
+- ماتریس پذیرش به‌روز شده: PP-AT-001..006 PASS کامل در CI ایزوله؛ PP-AT-011..016 PASS محدود آفلاین؛ PP-AT-007..010 و PP-AT-017..019 NOT RUN؛ PP-AT-020 BLOCKED.
+- هیچ Sandbox زنده، Production، KMS واقعی، Worker یا پرداخت زنده تغییر/فعال نشده است. main دست‌نخورده و انتشار ممنوع باقی است.
+- جزئیات و لینک‌های شواهد در `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` و `docs/payping/ACCEPTANCE-MATRIX-PP-AT-001-020.md` نگهداری می‌شوند.
