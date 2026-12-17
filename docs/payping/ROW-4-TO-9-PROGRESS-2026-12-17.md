@@ -284,3 +284,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - این دو اجرا موفقیت workflow را روی HEAD مستندات تأیید می‌کنند؛ شواهد تست‌های MySQL و outbox روی HEAD کد `c3b598b259c192dace1ad8e3f263356c77dba480` همچنان در run `49996439927` ثبت شده‌اند. هیچ‌یک معادل Sandbox E2E یا Production acceptance نیستند.
 - بازبینی سطح سرویس Initiator نشان می‌دهد این سرویس وضعیت‌های `confirmed` و `delivered` را می‌پذیرد و در خود Initiator شرط صریح `payment_type=cash` ندارد؛ Worker پیامک پیش از فراخوانی، cash بودن را بررسی می‌کند. باید تمام call siteهای Initiator و قرارداد هر جریان مشخص شود تا روشن شود این تفاوت عمدی و امن است یا لازم است محدودیت cash در لایه مناسب enforce شود. فعلاً بدون تغییر رفتار سرویس، این مورد به‌عنوان بررسی باز ثبت می‌شود.
 - PR #2 همچنان OPEN / DRAFT / NOT MERGED است. هیچ Merge، deploy، Migration زنده، Worker/Cron activation یا تماس واقعی PayPing/Homa انجام نشده است.
+
+
+## اصلاحیه هفدهم — بازبینی call siteهای Initiator و شکاف گردش راننده، 2026-12-17
+
+- تمام call siteهای قابل مشاهده در شاخه فعلی بررسی شدند: `api/routes/payping.php` و `OrderPayPingSmsOutboxWorker`.
+- مسیر API ساخت لینک در حال حاضر نقش‌های `manager`، `supervisor` و `visitor` را می‌پذیرد؛ نقش `driver` در ACL این مسیر وجود ندارد. Visitor به سفارش خودش و همه درخواست‌ها به company_id توکن محدود شده‌اند.
+- Worker قبل از فراخوانی Initiator، سفارش را با شرط `status=confirmed` و `payment_type=cash` می‌خواند. Initiator عمومی‌تر است و `confirmed` یا `delivered` را می‌پذیرد؛ این عمومیت به‌تنهایی defect نیست، چون Scope Lock برای یادآوری‌های اعتباری/امانی نیز لینک پرداخت می‌خواهد. محدودیت هر جریان باید در caller مناسب enforce شود.
+- شکاف مشخص Row 6: طبق Scope Lock، راننده باید برای سفارش نقدی پرداخت‌نشده امکان انتخاب کارت‌خوان یا لینک را داشته باشد؛ اما مسیر فعلی Create نقش driver را مجاز نمی‌کند و در پنل راننده نیز هنوز جریان ساخت/نمایش لینک و مقصد شماره مستقل اثبات نشده است. این مورد به‌عنوان کار باقی‌مانده Row 6 ثبت می‌شود؛ پیش از تغییر ACL باید قرارداد انتساب delivery route، actor و مقصد شماره در API بررسی و با تست tenant/assignment محافظت شود.
+- API Create در حال حاضر payment_type را در query اولیه نمی‌خواند؛ بنابراین eligibility باید بر اساس نوع جریان (نقدی راننده، یادآوری اعتباری/امانی، یا درخواست دیگر) به‌صورت صریح در controller/service boundary تعریف و آزموده شود، نه با افزودن یک شرط cash سراسری به Initiator که می‌تواند یادآوری‌های مجاز را بشکند.
+- هیچ کد اجرایی یا ACL در این اصلاحیه تغییر نکرده است؛ این تغییر صرفاً مستندات و PR description را دقیق‌تر می‌کند.
