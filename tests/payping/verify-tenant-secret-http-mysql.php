@@ -14,7 +14,7 @@ $jwtSecret = bin2hex(random_bytes(32));
 $server = null; $envCreated = false; $admin = null; $failed = false;
 
 function http_check(bool $ok, string $label): void {
-    if (!$ok) { fwrite(STDERR, "FAIL: {$label}\n"); exit(1); }
+    if (!$ok) { throw new RuntimeException("FAIL: {$label}"); }
     echo "PASS: {$label}\n";
 }
 function make_test_jwt(string $secret, string $role, int $cid, int $uid): string {
@@ -95,7 +95,8 @@ try {
     http_check((int)$state[1]===0 && (int)$state[2]===1,'HTTP DELETE mutates only JWT tenant');
     echo "VERIFY_TENANT_SECRET_HTTP_MYSQL=PASS (7 assertions)\n";
 } catch(Throwable $e) {
-    fwrite(STDERR,"HTTP integration test error: ".$e->getMessage()."\n"); exit(1);
+    $failed = true;
+    fwrite(STDERR,"HTTP integration test error: ".$e->getMessage()."\n");
 } finally {
     if(is_resource($server)){proc_terminate($server);proc_close($server);}
     if($envCreated && is_file($envPath)) @unlink($envPath);
