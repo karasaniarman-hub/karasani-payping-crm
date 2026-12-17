@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
-MYSQL_HOST="\${MYSQL_HOST:-127.0.0.1}"
-MYSQL_PORT="\${MYSQL_PORT:-3306}"
-MYSQL_USER="\${MYSQL_USER:-root}"
-MYSQL_PASSWORD="\${MYSQL_PASSWORD:-root}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
+MYSQL_PORT="${MYSQL_PORT:-3306}"
+MYSQL_USER="${MYSQL_USER:-root}"
+MYSQL_PASSWORD="${MYSQL_PASSWORD:-root}"
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --default-character-set=utf8mb4 --batch --skip-column-names)
 DB="payping_sms_ci"
-sql() { "\${MYSQL[@]}" "$@"; }
+sql() { "${MYSQL[@]}" "$@"; }
 sql -e "DROP DATABASE IF EXISTS \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 sql "$DB" < "$ROOT/database/005-order-payping-sms.sql"
 sql "$DB" -e "INSERT INTO order_payping_sms(company_id,order_id,status) VALUES (10,100,'processing'),(11,100,'processing')"
