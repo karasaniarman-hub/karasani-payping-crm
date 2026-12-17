@@ -21,6 +21,7 @@ $files = [
     __DIR__ . '/Service/PaymentInitiationRepository.php',
     __DIR__ . '/Service/TenantPayPingSecretProvider.php',
     __DIR__ . '/Service/PayPingPaymentInitiator.php',
+    __DIR__ . '/Service/OrderPayPingSmsOutboxWorker.php',
     __DIR__ . '/Service/PaymentCallbackRepository.php',
     __DIR__ . '/Service/PayPingCallbackReceiver.php',
     __DIR__ . '/Service/VerifiedPaymentProof.php',
