@@ -18,7 +18,7 @@ function http_check(bool $ok, string $label): void {
     echo "PASS: {$label}\n";
 }
 function make_test_jwt(string $secret, string $role, int $cid, int $uid): string {
-    $b64 = static fn(string $v): string => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+    $b64 = static fn(string $v): string => base64_encode($v);
     $header = $b64(json_encode(['alg'=>'HS256','typ'=>'JWT'], JSON_THROW_ON_ERROR));
     $payload = $b64(json_encode(['uid'=>$uid,'role'=>$role,'cid'=>$cid,'jti'=>bin2hex(random_bytes(8)),
         'iat'=>time(),'exp'=>time()+300], JSON_THROW_ON_ERROR));
