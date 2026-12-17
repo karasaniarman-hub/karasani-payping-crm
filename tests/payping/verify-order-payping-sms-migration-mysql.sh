@@ -7,7 +7,7 @@ MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-root}"
 DB="payping_sms_ci"
 sql() { mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --default-character-set=utf8mb4 --batch --skip-column-names "$@"; }
-sql -e "DROP DATABASE IF EXISTS `$DB`; CREATE DATABASE `$DB` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+sql -e "DROP DATABASE IF EXISTS \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 sql "$DB" < "$ROOT/database/005-order-payping-sms.sql"
 sql "$DB" < "$ROOT/database/006-order-payping-sms-outbox.sql"
 sql "$DB" -e "INSERT INTO order_payping_sms(company_id,order_id,status) VALUES (10,100,'queued'),(11,100,'queued')"
