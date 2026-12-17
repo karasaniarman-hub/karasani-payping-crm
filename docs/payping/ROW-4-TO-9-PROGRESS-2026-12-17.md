@@ -327,3 +327,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - جدول اصلی و جمع‌بندی ماتریس اصلاح شد: ۷ PASS کامل، ۱۱ PASS محدود، ۱ NOT RUN (PP-AT-019)، ۱ BLOCKED (PP-AT-020)؛ جمع دقیق ۲۰.
 - PP-AT-009 و PP-AT-010 در جدول اصلی نیز مطابق شواهد run 49999240553 به PASS محدود ارتقا یافتند. محدودیت‌های scope هر تست در خود ردیف توضیح داده شده است.
 - روی HEAD پیش از این اصلاح سند، Push run 49999415959 و PR run 49999419112 در حال اجرا بودند؛ commit اصلاح ماتریس اجرای جدید CI را آغاز می‌کند.
+
+
+## Amendment #22 — tenant-secret route test cleanup and CI result (2026-12-17)
+- The isolated MySQL tenant-secret route test now registers shutdown cleanup for its temporary schema; this covers early assertion failures as well as normal completion.
+- The test performs six route assertions, and the terminal marker/docs/PR wording now consistently report six.
+- Commit: `f971fc73a9dd4a175afda29c2a5e997ca32e2c2b`.
+- Push workflow run `49999743189` completed successfully. PR workflow run `49999751144` was still in progress at the time of this note.
+- Scope limitation remains: the route test stubs `require_role()` and supplies already-verified claims. Signed-token ACL helper tests run separately. No end-to-end HTTP request through `api/index.php` with production JWT middleware has yet been demonstrated; this remains a Row 4 follow-up and must not be described as completed.
