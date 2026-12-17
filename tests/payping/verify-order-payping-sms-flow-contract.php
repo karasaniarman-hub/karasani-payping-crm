@@ -15,10 +15,10 @@ $hookPos = strpos($orders, "payping_send_order_confirmation_link_sms(");
 $deliverPos = strpos($orders, "if ($action === 'deliver') {");
 $checks = [
     'hook is inside confirmation action' => $confirmPos !== false && $hookPos !== false && $deliverPos !== false && $confirmPos < $hookPos && $hookPos < $deliverPos,
-    'hook uses tenant from verified order lookup' => str_contains($orders, '$ordCid') && str_contains($orders, "(int)($user['uid'] ?? 0)"),
+    'hook uses tenant from verified order lookup' => str_contains($orders, '$ordCid') && str_contains($orders, '(int)($user[\'uid\'] ?? 0)'),
     'tenant opt-in must be explicitly enabled' => str_contains($helper, "visitor_order_payping_link_sms_enabled") && str_contains($helper, "!== '1'"),
-    'only cash orders are eligible' => str_contains($helper, "$order['payment_type'] !== 'cash'"),
-    'order must already be confirmed' => str_contains($helper, "$order['status'] !== 'confirmed'"),
+    'only cash orders are eligible' => str_contains($helper, '$order[\'payment_type\'] !== \'cash\''),
+    'order must already be confirmed' => str_contains($helper, '$order[\'status\'] !== \'confirmed\''),
     'unique tenant/order claim is inserted before provider calls' => strpos($helper, 'INSERT INTO order_payping_sms') < strpos($helper, '$initiator->start(') && strpos($helper, 'INSERT INTO order_payping_sms') < strpos($helper, 'homa_send_sms('),
     'stable per-order idempotency key' => str_contains($helper, "'order-confirm-' . $orderId"),
     'ambiguous outcomes are not auto-retried' => str_contains($helper, "'manual_review'") && str_contains($helper, "'unknown'") && str_contains($helper, 'ارسال مجدد خودکار ممنوع است'),
