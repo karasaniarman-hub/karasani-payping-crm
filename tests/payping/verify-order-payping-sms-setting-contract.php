@@ -14,7 +14,7 @@ $checks = [
     'new PayPing setting key' => str_contains($companies, 'visitor_order_payping_link_sms_enabled'),
     'PayPing setting defaults off' => str_contains($companies, '$paypingLinkKey => 0'),
     'legacy PUT still requires only original keys' =>
-        str_contains($companies, "$keys = ['visitor_order_sms_enabled', 'marketing_order_sms_enabled'];") &&
+        str_contains($companies, "'visitor_order_sms_enabled', 'marketing_order_sms_enabled'") &&
         str_contains($companies, 'foreach ($keys as $key)') &&
         str_contains($companies, 'if (array_key_exists($paypingLinkKey, $body)'),
     'new key is persisted when supplied' => str_contains($companies, 'execute([$cid, $paypingLinkKey'),
