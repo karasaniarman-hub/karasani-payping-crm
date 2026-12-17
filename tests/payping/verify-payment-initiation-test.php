@@ -93,11 +93,11 @@ $draftSvc=new PayPingPaymentInitiator($draftRepo,new PayPingClient($draftTranspo
 try {
     $draftSvc->start(7,100,12,'idem-key-draft1','09120000000','Test Buyer');
     throw new RuntimeException('expected draft order rejection');
-} catch (Karasani\\PayPing\\Service\\PaymentInitiationException $e) {
+} catch (Karasani\PayPing\Service\PaymentInitiationException $e) {
     check($e->reasonCode==='order_not_invoice_eligible','draft order rejection reason');
 }
 check($draftTransport->calls===0 && $draftRepo->createCalls===0,'draft order cannot create PayPing attempt');
-echo "PASS: draft order cannot initiate PayPing\\n";
+echo "PASS: draft order cannot initiate PayPing\n";
 
 $repo=new InitiationTestRepository();
 $transport=new InitiationTestTransport();
