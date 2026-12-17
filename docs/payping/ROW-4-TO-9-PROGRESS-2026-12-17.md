@@ -441,3 +441,41 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 5. تکمیل PP-AT-001..020 و نصب/بازیابی/rollback؛ پس از تأیید Sandbox، درخواست مجوز مستقل برای Merge و سپس Deploy. Production و Worker تا آن زمان دست‌نخورده و خاموش می‌مانند.
 
 **وضعیت کلی در 2026-12-18: پیشرفت کدنویسی و CI در GitHub قابل توجه و CI آخرین HEAD موفق است؛ پروژه هنوز برای انتقال نهایی به Sandbox، فعال‌سازی عملیاتی یا انتشار Production تأیید نشده است.**
+
+
+## اصلاحیه #31 — تأیید زنده Transit و سیاست خودکار ایجاد کلید Tenant — 2026-12-18
+
+این اصلاحیه بر هر عبارت قبلی این گزارش که وضعیت Transit را «تأییدنشده/فعال‌نشده» می‌داند مقدم است.
+
+### شواهد جدید Vault روی APP Host
+- دستور احراز‌شده `vault secrets list` وجود mount با مسیر `transit/` و نوع `transit` را تأیید کرد.
+- خواندن `sys/mounts/transit` نشان داد موتور داخلی Transit نسخه `v2.2.2+builtin.vault` فعال است؛ تنظیمات mount در خروجی روی مقادیر پیش‌فرض بود.
+- فهرست `transit/keys` پاسخ `No value found at transit/keys` داد؛ در زمان بررسی هیچ کلید Transit ساخته نشده بود.
+- فهرست Policyها فقط `default`, `default-ceiling`, `root` را نشان داد؛ Policy اختصاصی CRM وجود نداشت.
+- فهرست Auth فقط `token/` را نشان داد؛ AppRole یا روش احراز هویت اختصاصی سرویس CRM فعال نبود.
+- `vault status`: Initialized=true، Sealed=false، Shamir با 5 سهم/حدنصاب 3، Raft و HA Mode=active.
+- `vault operator raft list-peers` فقط یک peer را نشان داد: `karasani-vault-01` در نقش leader و voter. بنابراین این Vault تک‌گرهی است و HA Mode=active به معنی افزونگی چندگرهی یا تحمل خرابی میزبان نیست.
+- تمام دستورات این بررسی خواندنی بودند؛ هیچ mount، key، policy، auth method یا تنظیمی تغییر نکرده است. هیچ secret/token در این گزارش ثبت نشده است.
+
+### تصمیم قطعی مالک محصول: provisioning خودکار کلید برای هر Tenant
+- هنگام ثبت‌نام و ایجاد هر شرکت جدید در CRM، باید به‌طور خودکار کلید رمزنگاری مستقل همان شرکت در Vault Transit ساخته و برای استفاده آماده شود؛ نیازی به اقدام دستی مدیر یا برنامه‌نویس نباشد.
+- شناسه پایدار `company_id` مرجع نام‌گذاری و اتصال کلید است؛ نام شرکت، slug، شماره تماس یا داده قابل تغییر نباید هویت کلید باشد.
+- عملیات provisioning باید idempotent و در برابر ثبت‌نام/درخواست هم‌زمان ایمن باشد؛ retry نباید کلید تکراری یا کلید متعلق به شرکت دیگر بسازد.
+- چون تراکنش CRM و Vault اتمیک مشترک ندارند، طراحی باید از وضعیت/صف پایدار provisioning و retry/reconciliation استفاده کند. شرکت تا تأیید وجود کلید صحیح، وضعیت کلید را `pending/failed` نگه می‌دارد و قابلیت PayPing آن Tenant فعال نمی‌شود (fail-closed).
+- کلید Transit برای رمزنگاری/رمزگشایی داده محرمانه همان Tenant استفاده می‌شود؛ کلید خام هرگز به CRM، PHP، مرورگر، کاربر، مدیر Tenant، log یا GitHub صادر نمی‌شود. برنامه فقط ciphertext و شناسه/نسخه کلید را نگه می‌دارد.
+- حذف/تعلیق Tenant نباید به‌صورت خودکار کلید را destroy کند؛ سیاست نگهداری، بازیابی، rotation و حذف باید جداگانه و با audit طراحی شود.
+- دسترسی provisioner باید حداقلی و محدود به ساخت/خواندن metadata کلیدهای فضای نام Tenant باشد؛ runtime فقط مجوز encrypt/decrypt لازم را بگیرد. دسترسی destroy/export و دسترسی root برای برنامه ممنوع است.
+- نام‌گذاری دقیق کلید، نوع key، ACL pathها، احراز هویت workload، جدول/Outbox وضعیت provisioning و نقطه اتصال در مسیر ثبت شرکت باید پیش از پیاده‌سازی با کد واقعی signup/companies و schema CRM تطبیق داده و در طرح فنی تثبیت شود. هیچ نام‌گذاری یا schema پیشنهادی در این اصلاحیه به‌عنوان کد پیاده‌شده تلقی نمی‌شود.
+
+### وضعیت ردیف ۴ پس از این بررسی
+- **تأییدشده روی سرور:** Transit mount فعال؛ هنوز هیچ Transit key وجود ندارد؛ Vault تک‌گرهی؛ فقط token auth؛ Policy اختصاصی CRM و AppRole موجود نیست.
+- **موجود در GitHub/CI:** envelope encryption، KMS abstraction و fail-closed، API تنظیمات Tenant و تست‌های ایزوله پیشین؛ این موارد به معنی اتصال واقعی به Transit سرور نیستند.
+- **باز:** انتخاب/تأمین KMS سازمانی و معماری resilience/recovery؛ workload identity؛ policyهای تفکیک‌شده provisioner/runtime؛ adapter واقعی Transit؛ provisioning خودکار در جریان ثبت شرکت؛ وضعیت pending/retry/reconciliation؛ rotation و restore واقعی؛ آزمون HTTP/PDO و cross-tenant با Vault واقعی.
+- **محدودیت اجرا:** هیچ کلید Tenant ساخته نشده، هیچ AppRole/Policy ایجاد نشده، هیچ PHP/CRM به Vault متصل نشده و هیچ تغییر Sandbox/Production/Worker انجام نشده است.
+
+### ترتیب ادامه
+1. روی همین شاخه GitHub، خواندن مسیر واقعی ثبت شرکت و schema/transaction آن؛ تعیین نقطه امن ایجاد درخواست provisioning بدون تغییر کد اجرایی.
+2. ثبت طرح قطعی lifecycle خودکار کلید و وضعیت‌های pending/ready/failed، retry و reconciliation.
+3. طراحی و بازبینی ACL و workload identity جدا برای provisioner و runtime.
+4. پیاده‌سازی و تست adapter Transit و provisioning روی CI/محیط ایزوله؛ سپس آزمون با Vault Sandbox پس از تأیید طرح و مجوز.
+5. تکمیل بازیابی/rotation/tenant isolation و پذیرش؛ Merge/Deploy همچنان نیازمند مجوز جداگانه است.
