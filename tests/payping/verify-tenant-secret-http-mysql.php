@@ -9,7 +9,8 @@ $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
 $port = getenv('MYSQL_PORT') ?: '3306';
 $user = getenv('MYSQL_USER') ?: 'root';
 $pass = getenv('MYSQL_PASSWORD') ?: 'root';
-$dbName = 'payping_row4_http_ci';
+// Unique disposable schema: never DROP a predictable pre-existing developer/CI database.
+$dbName = 'payping_row4_http_ci_' . bin2hex(random_bytes(6));
 $jwtSecret = bin2hex(random_bytes(32));
 $server = null; $envCreated = false; $admin = null; $failed = false; $serverLog = sys_get_temp_dir() . '/payping-row4-http-' . bin2hex(random_bytes(6)) . '.log';
 
