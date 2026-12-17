@@ -131,6 +131,13 @@
             ارسال پیامک سفارش برای سرپرست فروش
         </label>
     </div>
+    <div class="form-group">
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text);">
+            <input type="checkbox" id="order-sms-payping-link" style="width:18px;height:18px;cursor:pointer;margin-top:2px;">
+            ارسال لینک پرداخت پی‌پینگ پس از تأیید سفارش
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin:6px 26px 0;line-height:1.8;">این گزینه فقط اجازهٔ ارسال پیامک لینک پس از تأیید مدیر فروش را فعال می‌کند؛ پیش‌فرض خاموش است و تا تکمیل اتصال ارسال، لینکی ارسال نخواهد شد.</div>
+    </div>
     <button class="btn btn-primary" id="btn-save-order-sms"
             style="width:100%;justify-content:center;" onclick="saveOrderSmsSettings()">
         ذخیره تنظیمات پیامک سفارش
@@ -438,6 +445,8 @@ async function loadOrderSmsSettings(){
         Number(data.settings.visitor_order_sms_enabled) === 1;
     document.getElementById('order-sms-marketing').checked =
         Number(data.settings.marketing_order_sms_enabled) === 1;
+    document.getElementById('order-sms-payping-link').checked =
+        Number(data.settings.visitor_order_payping_link_sms_enabled) === 1;
     err.style.display = 'none';
 }
 
@@ -456,7 +465,9 @@ async function saveOrderSmsSettings(){
         visitor_order_sms_enabled:
             document.getElementById('order-sms-visitor').checked ? 1 : 0,
         marketing_order_sms_enabled:
-            document.getElementById('order-sms-marketing').checked ? 1 : 0
+            document.getElementById('order-sms-marketing').checked ? 1 : 0,
+        visitor_order_payping_link_sms_enabled:
+            document.getElementById('order-sms-payping-link').checked ? 1 : 0
     };
 
     try {
