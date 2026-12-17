@@ -31,7 +31,7 @@ function payping_enqueue_order_confirmation_link_sms(int $companyId, int $orderI
         $claim = $pdo->prepare(
             "INSERT INTO order_payping_sms
                 (company_id, order_id, actor_user_id, status, available_at)
-             VALUES (?, ?, ?, 'queued', NOW())"
+             VALUES (?, ?, ?, 'queued', UTC_TIMESTAMP())"
         );
         $claim->execute([$companyId, $orderId, $actorId]);
     } catch (PDOException $e) {
