@@ -386,3 +386,10 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - تست `verify-tenant-secret-http-mysql.php` با ۱۰ assertion از HTTP واقعی `api/index.php)، JWT امضاشده و MySQL ایزوله موفق شد.
 - ماتریس PP-AT-008/009/010 اصلاح شد: هر سه PASS محدود هستند؛ آزمون HTTP/JWT و tenant scope و عدم بازتاب token در پاسخ PUT و server error log ثبت شد.
 - محدودیت‌ها پابرجاست: این تست جایگزین ممیزی کامل log/trace، نقش‌های متعدد از مسیر HTTP، KMS/HSM واقعی، بازیابی، PayPing Sandbox یا Production نیست.
+
+
+## اصلاحیه #29 — ایمن‌سازی نام دیتابیس تست HTTP
+- تست HTTP/JWT پیش از این از نام ثابت `payping_row4_http_ci` و دستور `DROP DATABASE IF EXISTS` استفاده می‌کرد؛ در اجرای دستی، برخورد نام می‌توانست دیتابیس هم‌نام موجود را حذف کند.
+- نام schema اکنون برای هر اجرا با suffix تصادفی ساخته می‌شود؛ cleanup فقط همان schema موقت همان اجرا را حذف می‌کند.
+- این تغییر صرفاً ایمن‌سازی fixture تست است؛ CI مربوط به این commit هنوز باید اجرا و تأیید شود.
+- Commit: `d353607e42f2c76dd8e0251879bc70d8cd425fff`.
