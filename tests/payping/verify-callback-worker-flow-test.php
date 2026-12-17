@@ -167,4 +167,4 @@ $unproven=$unprovenWorker->runOnce(1);
 pp_check($unproven['review_required']===1 && count($unprovenFinalizer->proofs)===0,
     'Verify 409 without matching callback evidence is held for review');
 
-echo "VERIFY_CALLBACK_AND_WORKER_FLOW_TESTS=PASS (9 assertions)".PHP_EOL;
+echo "VERIFY_CALLBACK_AND_WORKER_FLOW_TESTS=PASS (10 assertions)".PHP_EOL;
