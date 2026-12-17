@@ -80,6 +80,71 @@ row4_check((int)$pdo->query("SELECT COUNT(*) FROM tenant_payping_secret_vault WH
 $pdo->exec("UPDATE tenant_payping_secret_vault SET auth_tag=REPEAT(CHAR(0),16) WHERE secret_ref=".$pdo->quote($newRef));
 try{$provider->resolveAccessToken(1,$newRef,$newVersion);row4_check(false,'tampered ciphertext authentication is rejected');}
 catch(Throwable $e){row4_check(true,'tampered ciphertext authentication is rejected');}
+
+if (!function_exists('pcntl_fork')) {
+    throw new RuntimeException('pcntl is required for the concurrent version-allocation acceptance test.');
+}
+$barrier = sys_get_temp_dir() . '/payping-row4-' . bin2hex(random_bytes(6));
+if (!mkdir($barrier, 0700)) throw new RuntimeException('Unable to create concurrency test barrier.');
+$children = [];
+for ($worker = 0; $worker < 2; $worker++) {
+    $pid = pcntl_fork();
+    if ($pid === -1) throw new RuntimeException('Unable to fork concurrency worker.');
+    if ($pid === 0) {
+        try {
+            $childPdo = new PDO(
+                "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4",
+                $user,
+                $pass,
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
+            );
+            file_put_contents($barrier . '/ready-' . $worker, '1', LOCK_EX);
+            $deadline = microtime(true) + 10;
+            while (!is_file($barrier . '/go') && microtime(true) < $deadline) usleep(10000);
+            if (!is_file($barrier . '/go')) throw new RuntimeException('Concurrency barrier timed out.');
+            $childManager = new TenantPayPingCredentialManager(
+                new PdoTenantPayPingSecretRepository($childPdo),
+                new FakeRow4Kms()
+            );
+            $result = $childManager->replace(1, 21 + $worker, 'concurrent-token-' . $worker . '-' . bin2hex(random_bytes(8)));
+            file_put_contents($barrier . '/result-' . $worker, (string)$result['secret_version'], LOCK_EX);
+            exit(0);
+        } catch (Throwable $e) {
+            file_put_contents($barrier . '/error-' . $worker, get_class($e) . ': ' . $e->getMessage(), LOCK_EX);
+            exit(1);
+        }
+    }
+    $children[] = $pid;
+}
+$readyDeadline = microtime(true) + 10;
+while ((!is_file($barrier . '/ready-0') || !is_file($barrier . '/ready-1')) && microtime(true) < $readyDeadline) usleep(10000);
+if (!is_file($barrier . '/ready-0') || !is_file($barrier . '/ready-1')) {
+    file_put_contents($barrier . '/go', '1', LOCK_EX);
+    throw new RuntimeException('Concurrent workers did not become ready.');
+}
+file_put_contents($barrier . '/go', '1', LOCK_EX);
+$exitCodes = [];
+foreach ($children as $pid) {
+    pcntl_waitpid($pid, $status);
+    $exitCodes[] = pcntl_wifexited($status) ? pcntl_wexitstatus($status) : 255;
+}
+$versions = [];
+for ($worker = 0; $worker < 2; $worker++) {
+    $errorPath = $barrier . '/error-' . $worker;
+    if (is_file($errorPath)) throw new RuntimeException('Concurrent worker failed: ' . file_get_contents($errorPath));
+    $resultPath = $barrier . '/result-' . $worker;
+    if (!is_file($resultPath)) throw new RuntimeException('Concurrent worker returned no version.');
+    $versions[] = (int)file_get_contents($resultPath);
+}
+foreach (glob($barrier . '/*') ?: [] as $file) @unlink($file);
+@rmdir($barrier);
+sort($versions);
+row4_check($exitCodes === [0, 0] && $versions === [3, 4], 'two concurrent tenant rotations allocate distinct serialized versions');
+row4_check(
+    (int)$pdo->query("SELECT COUNT(*) FROM tenant_payping_secret_vault WHERE company_id=1")->fetchColumn() === 4,
+    'both concurrent rotations commit exactly one vault row'
+);
+
 try { KmsRuntime::service(); row4_check(false,'production KMS fails closed when no host adapter is registered'); }
 catch (RuntimeException $e) { row4_check(str_contains($e->getMessage(),'not provisioned'),'production KMS fails closed when no host adapter is registered'); }
 $admin->exec("DROP DATABASE `{$dbName}`");
