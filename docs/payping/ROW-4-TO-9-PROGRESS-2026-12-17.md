@@ -335,3 +335,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Commit: `f971fc73a9dd4a175afda29c2a5e997ca32e2c2b`.
 - Push workflow run `49999743189` completed successfully. PR workflow run `49999751144` was still in progress at the time of this note.
 - Scope limitation remains: the route test stubs `require_role()` and supplies already-verified claims. Signed-token ACL helper tests run separately. No end-to-end HTTP request through `api/index.php` with production JWT middleware has yet been demonstrated; this remains a Row 4 follow-up and must not be described as completed.
+
+
+## اصلاحیه بیست‌وسوم — افزودن تست HTTP واقعی برای JWT و Tenant ACL، 2026-12-17
+
+- تست جدید `tests/payping/verify-tenant-secret-http-mysql.php` اضافه شد و به Workflow ردیف ۴ متصل شد.
+- این تست به‌جای stub کردن `require_role()`، وب‌سرور داخلی PHP را با router واقعی `api/index.php` اجرا می‌کند؛ JWT با همان الگوریتم/encoding تابع تولید توکن برنامه امضا می‌شود و مسیر واقعی `auth_user()`، `verify_token()`، `company_access_state()` و `require_role()` طی می‌شود.
+- Fixture از دیتابیس MySQL موقت و فایل `.env` موقت با کلید غیرعملیاتی استفاده می‌کند. در `finally` وب‌سرور متوقف، فایل محیطی حذف و دیتابیس تست حذف می‌شود؛ وجود `.env` از قبل باعث توقف امن تست می‌شود.
+- هفت assertion هدف‌گذاری شده‌اند: درخواست بدون توکن 401، امضای نامعتبر 401، مدیر معتبر 200، نادیده‌گرفتن company_id جعلی، پاسخ metadata-only، رد supervisor با 403 و DELETE محدود به Tenant توکن.
+- Commit تست و Workflow: `2a4616f2fc4f1286408bfddd0b1ec9c672bc3756`. اجرای Push CI مربوط به این HEAD هنوز در حال انتظار/بررسی است؛ تا دریافت نتیجه، هیچ PASS جدیدی ثبت نمی‌شود.
+- این تست، شواهد HTTP/JWT middleware در محیط CI است؛ جایگزین تست روی میزبان Sandbox/Production یا بررسی جامع log/error/trace نیست.
