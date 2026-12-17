@@ -58,6 +58,74 @@ if (in_array(($id ?? ''), ['secrets'], true) && count($parts ?? []) === 2) {
     }
 }
 
+// Read-only payment status for the CRM driver/accounting surfaces.
+// Tenant and order ownership are resolved from the verified JWT and CRM records.
+if (($id ?? '') === 'order' && count($parts ?? []) === 4
+    && ($parts[3] ?? '') === 'status' && ($method ?? '') === 'GET') {
+    $user = require_role('manager', 'supervisor', 'accountant', 'driver', 'visitor');
+    $companyId = (int)($user['cid'] ?? 0);
+    $actorId = (int)($user['uid'] ?? 0);
+    $orderId = (int)($parts[2] ?? 0);
+    if ($companyId < 1 || $actorId < 1 || $orderId < 1) {
+        json_error('سفارش معتبر نیست', 400);
+    }
+
+    $orderSql = "SELECT o.id,o.final_amount,o.payment_type,o.user_id
+                 FROM orders o WHERE o.company_id=? AND o.id=?";
+    $orderParams = [$companyId, $orderId];
+    if (($user['role'] ?? '') === 'visitor') {
+        $orderSql .= " AND o.user_id=?";
+        $orderParams[] = $actorId;
+    } elseif (($user['role'] ?? '') === 'driver') {
+        $orderSql .= " AND EXISTS (
+            SELECT 1 FROM delivery_items di
+            INNER JOIN delivery_routes dr ON dr.id=di.route_id
+            WHERE di.order_id=o.id AND dr.company_id=o.company_id AND dr.driver_id=?
+        )";
+        $orderParams[] = $actorId;
+    }
+    $orderSql .= " LIMIT 1";
+    $orderQuery = db()->prepare($orderSql);
+    $orderQuery->execute($orderParams);
+    $order = $orderQuery->fetch();
+    if (!$order) json_error('سفارش یافت نشد', 404);
+
+    $settlementQuery = db()->prepare(
+        "SELECT COALESCE(SUM(CASE WHEN method='credit_note' THEN ABS(amount) ELSE amount END),0)
+         FROM settlements WHERE company_id=? AND order_id=?
+           AND NOT (method='check' AND check_status='bounced')"
+    );
+    $settlementQuery->execute([$companyId, $orderId]);
+    $paid = (int)$settlementQuery->fetchColumn();
+
+    $attemptQuery = db()->prepare(
+        "SELECT id,status,amount,create_state,reservation_state,created_at,updated_at
+         FROM order_payment_transactions
+         WHERE company_id=? AND order_id=? AND provider='payping'
+         ORDER BY id DESC LIMIT 10"
+    );
+    $attemptQuery->execute([$companyId, $orderId]);
+    $attempts = $attemptQuery->fetchAll();
+
+    $reservedQuery = db()->prepare(
+        "SELECT COALESCE(SUM(amount),0) FROM order_payment_transactions
+         WHERE company_id=? AND order_id=? AND provider='payping' AND reservation_state='active'"
+    );
+    $reservedQuery->execute([$companyId, $orderId]);
+    $reserved = (int)$reservedQuery->fetchColumn();
+    $total = (int)$order['final_amount'];
+    json_success([
+        'order_id' => $orderId,
+        'payment_type' => (string)$order['payment_type'],
+        'final_amount' => $total,
+        'paid_amount' => $paid,
+        'remaining_amount' => max(0, $total - $paid),
+        'reserved_amount' => $reserved,
+        'already_paid' => $paid >= $total,
+        'payping_attempts' => $attempts,
+    ], 'وضعیت پرداخت سفارش');
+}
+
 // Authenticated CRM payment initiation. The browser supplies only the order ID and idempotency key;
 // payer identity/name are resolved from tenant-owned order/store records.
 if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') === 'POST') {
