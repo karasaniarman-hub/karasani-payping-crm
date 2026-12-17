@@ -116,7 +116,7 @@
 
 - HEAD تست‌شده: `1c7593d1bc3c5f577805a93bf6305af63085ea26`.
 - Push CI [49999240553](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49999240553) completed/success؛ تست جدید route با MySQL ایزوله نیز موفق شد.
-- `verify-tenant-secret-route-mysql.php` پنج assertion اجرایی را PASS کرد: GET واقعی route و metadata برای Tenant JWT، بی‌اثر بودن company_id جعلی در ورودی، عدم نمایش secret/vault material در پاسخ GET، رد نقش supervisor، و DELETE فقط برای Tenant احراز‌شده بدون تغییر تنظیمات Tenant دیگر.
+- `verify-tenant-secret-route-mysql.php` شش assertion اجرایی را PASS کرد: GET واقعی route و metadata برای Tenant JWT، بی‌اثر بودن company_id جعلی در ورودی، عدم نمایش secret/vault material در پاسخ GET، رد نقش supervisor، و DELETE فقط برای Tenant احراز‌شده بدون تغییر تنظیمات Tenant دیگر.
 - PP-AT-008 از «PASS محدود (auth helper)» به «PASS محدود (JWT role helper + route execution)» ارتقا یافت؛ هنوز تست HTTP واقعی از طریق web server و integration با auth middleware کامل اجرا نشده است.
 - PP-AT-009 از NOT RUN به «PASS محدود (route-level tenant scope)» ارتقا یافت؛ آزمون از subprocess با claimهای احراز‌شده استفاده می‌کند و ثابت نمی‌کند حمله HTTP end-to-end با JWT واقعی در وب‌سرور مسدود می‌شود.
 - PP-AT-010 از NOT RUN به «PASS محدود (GET response metadata only)» ارتقا یافت؛ پاسخ GET از token، ciphertext، wrapped DEK، auth tag و secretRef خالی است. بررسی جامع log/error/trace و تمام مسیرهای PUT/DELETE همچنان باز است.
@@ -125,6 +125,6 @@
 
 
 ## اصلاحیه شمارش و جدول PP-AT-009/010 — 2026-12-17
-- جدول اصلی PP-AT-009 به PASS محدود (route-level tenant scope) و PP-AT-010 به PASS محدود (GET response metadata only) اصلاح شد؛ هر دو بر اساس پنج assertion route-level موفق در CI run 49999240553.
+- جدول اصلی PP-AT-009 به PASS محدود (route-level tenant scope) و PP-AT-010 به PASS محدود (GET response metadata only) اصلاح شد؛ هر دو بر اساس شش assertion route-level موفق در CI run 49999240553.
 - شمارش نهایی ماتریس ۲۰ مورد است: ۷ PASS کامل، ۱۱ PASS محدود، ۱ NOT RUN (PP-AT-019)، ۱ BLOCKED (PP-AT-020). شمارش قبلی ۷+۱۲+۱+۱ اشتباه و جمع آن ۲۱ بود؛ اصلاح شد.
 - PASS محدود برای PP-AT-009 اثبات HTTP واقعی از طریق JWT middleware نیست. PASS محدود PP-AT-010 فقط پاسخ GET را پوشش می‌دهد، نه همه log/error/trace یا همه عملیات.
