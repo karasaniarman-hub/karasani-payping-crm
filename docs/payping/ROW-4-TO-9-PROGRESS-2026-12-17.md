@@ -362,3 +362,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - مرحله جدید HTTP/JWT middleware integration موفق شد؛ همچنین تمام مراحل دیگر workflow شامل PHP lint، تست‌های پرداخت، Finalizer/MySQL، route isolation، SMS outbox/concurrency، JWT helper و Tenant Vault همگی موفق شدند.
 - تست HTTP در CI هفت assertion را اجرا می‌کند: no-token 401، invalid-signature 401، manager 200، tenant selector tampering، metadata-only response، supervisor 403 و DELETE tenant-scoped.
 - آخرین Commit مستندات در زمان این اصلاحیه `321bfde404900f6b6ca1e58397de4b594c4efb82` است؛ اجرای CI متناظر با HEAD مستندات جداگانه بررسی می‌شود. نتیجه موفق روی Commit کد `0943b573` ثبت شده و نباید با Sandbox/Production E2E اشتباه گرفته شود.
+
+
+## اصلاحیه بیست‌وششم — گسترش تست HTTP برای مسیر خطای محرمانه، 2026-12-17
+
+- تست HTTP/JWT به ۱۰ assertion گسترش یافت. علاوه بر ACL و tenant isolation، اکنون PUT با KMS provision‌نشده را نیز از طریق HTTP واقعی آزمایش می‌کند.
+- تست انتظار دارد عملیات جایگزینی credential با پاسخ عمومی 503 fail-closed متوقف شود و token ارسالی نه در پاسخ HTTP و نه در stderr/error log وب‌سرور ظاهر شود.
+- برای این بررسی، stderr وب‌سرور در فایل موقت سیستم ثبت و پس از تست حذف می‌شود؛ فایل `.env` و دیتابیس موقت نیز مانند قبل در cleanup حذف می‌شوند.
+- Commit تست: `dfaf0cd73efc55cb17e338cbcf13e23a5c94fe8a`. CI این گسترش هنوز اجرا/تأیید نشده است؛ نتیجه ۱۰ assertion تا پایان CI اعلام نمی‌شود.
