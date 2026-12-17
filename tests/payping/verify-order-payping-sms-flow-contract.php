@@ -28,7 +28,7 @@ $checks = [
     'outbox migration adds lease and retry scheduling fields' => str_contains($outboxMigration, 'lease_token') && str_contains($outboxMigration, 'lease_until') && str_contains($outboxMigration, 'available_at'),
     'worker claims one queued row with MySQL skip-locked semantics' => str_contains($worker, 'FOR UPDATE SKIP LOCKED') && str_contains($worker, "status='processing'"),
     'expired processing leases are manual-review only' => str_contains($worker, "status='manual_review'") && str_contains($worker, 'worker_lease_expired_result_requires_manual_review'),
-    'worker does not automatically retry ambiguous Create or SMS results' => str_contains($worker, 'result_unknown') && str_contains($worker, 'never retry'),
+    'worker does not automatically retry ambiguous Create or SMS results' => str_contains($worker, 'result_unknown') && str_contains($worker, 'Do not retry'),
     'CLI worker is disabled unless explicit environment opt-in is set' => str_contains($runner, "getenv('PAYPING_ORDER_SMS_WORKER_ENABLED')") && str_contains($runner, "!== '1'"),
 ];
 $failed = [];
