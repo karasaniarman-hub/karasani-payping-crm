@@ -133,3 +133,17 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - هیچ KMS واقعی، Sandbox زنده، Production، Worker یا پرداخت زنده فعال/تغییر داده نشده است.
 - main دست‌نخورده؛ PR #2 همچنان Draft و باز؛ هیچ merge یا deployment انجام نشده است.
 - این گزارش باید پس از هر تغییر کد/تست با HEAD و run جدید به‌روزرسانی شود؛ نتیجه CI قدیمی به HEAD جدید تعمیم داده نمی‌شود.
+
+
+## اصلاحیه دوم — نتیجه نهایی آزمون‌های MySQL ردیف ۵، 2026-12-17
+
+- HEAD کد/Workflow: `35fa44c7d6bde68d5755e69562c0cb2bc46505b0`.
+- [Push run 49981175742](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981175742) و [PR run 49981184036](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981184036) هر دو Success.
+- Workflow اکنون علاوه بر lint، CORS، Initiation، Callback/Verify، Verify retry و Vault، دو آزمون DB را هم اجرا می‌کند:
+  - `verify-finalizer-mysql.php`: ۱۵ assertion PASS درباره ثبت اتمیک Settlement/Allocation/Journal، replay، پرداخت جزئی، اضافه‌وصول، tenant isolation و rollback شکست Journal.
+  - `verify-manual-route-finalizer-mysql.php`: ۱۳ assertion PASS درباره مسیر واقعی وصول دستی در subprocess، retry تکراری، ترتیب manual-first و PayPing-first، جلوگیری از over-collection و rollback حسابداری.
+- PP-AT-017 و PP-AT-018 اکنون **PASS محدود (MySQL integration)** هستند، نه PASS کامل: finalizer با proof معتبر ساخته‌شده در تست DB اجرا شده، اما مسیر کامل Verify Worker تا Finalizer به‌صورت یک تست E2E واحد با PDO متصل نشده؛ آزمون ترتیب‌ها نیز interleaving ترتیبی است نه رقابت هم‌زمان چند process.
+- مجموع ماتریس: ۶ PASS کامل، ۸ PASS محدود، ۵ NOT RUN و ۱ BLOCKED.
+- ردیف ۵ هنوز نهایی نیست: HTTP route/auth و PDO integration برای Create/Callback/Verify و E2E واقعی PayPing Sandbox باز هستند.
+- ردیف ۴ همچنان به KMS واقعی، ACL/role mapping، concurrency و leak tests وابسته است.
+- هیچ Sandbox زنده، Production، Worker یا پرداخت واقعی فعال/تغییر داده نشده است.

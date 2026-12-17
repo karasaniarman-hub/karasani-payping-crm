@@ -20,8 +20,8 @@
 | PP-AT-014 | callback معتبر | callback فقط صف Verify را بسازد؛ سند مالی نسازد | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ Fake Repository/Parser؛ route و PDO واقعی نیست |
 | PP-AT-015 | callback تکراری | duplicate بدون side-effect تکراری acknowledge شود | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ duplicate بدون queue دوم؛ route و PDO واقعی نیست |
 | PP-AT-016 | Verify ناموفق/مبهم | پرداخت نهایی نشود و برای retry/review بماند | PASS محدود (آفلاین سرویس) | CI run 49980840094؛ retry transport/502/exception، secret failure، amount mismatch و 409 بدون callback معتبر |
-| PP-AT-017 | Verify موفق | allocation، settlement و journal اتمیک و یک‌بار ثبت شوند | NOT RUN | تست یکپارچه با DB و fake provider لازم |
-| PP-AT-018 | سقف مانده/وصول مجدد | پرداخت بیش از مانده و دریافت دوباره مسدود شود | NOT RUN | تست مشترک manual settlement/Create لازم |
+| PP-AT-017 | Verify موفق | allocation، settlement و journal اتمیک و یک‌بار ثبت شوند | PASS محدود (MySQL integration) | CI run 49981184036؛ ۱۵ assertion Finalizer DB؛ Verify Worker تا PDO Finalizer در یک E2E واحد متصل نشده |
+| PP-AT-018 | سقف مانده/وصول مجدد | پرداخت بیش از مانده و دریافت دوباره مسدود شود | PASS محدود (MySQL integration) | CI run 49981184036؛ ۱۳ assertion actual manual route + PayPing finalizer؛ interleaving ترتیبی، نه رقابت هم‌زمان Create |
 | PP-AT-019 | کنترل Worker | پیش‌فرض خاموش؛ تنها مجوز صریح آن را فعال کند | NOT RUN | بررسی runtime/cron در محیط هدف لازم |
 | PP-AT-020 | بازیابی و rollback | DB + KMS قابل بازیابی و rollback بدون حذف سند مالی | BLOCKED | KMS واقعی و محیط بازیابی هنوز provision نشده |
 
@@ -57,3 +57,16 @@
 5. PP-AT-019: اثبات وضعیت خاموش Worker در runtime/cron محیط هدف.
 6. PP-AT-020: KMS/HSM واقعی، backup/restore و recovery.
 7. E2E واقعی PayPing Sandbox فقط پس از مجوز صریح و credential اختصاصی Sandbox.
+
+
+## شواهد MySQL ردیف ۵ — HEAD `35fa44c7d6bde68d5755e69562c0cb2bc46505b0`
+- [Push run 49981175742](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981175742) و [PR run 49981184036](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981184036) هر دو Success.
+- `verify-finalizer-mysql.php`: ۱۵ assertion PASS؛ شامل atomic rollback، replay، partial payment، overpayment و tenant isolation.
+- `verify-manual-route-finalizer-mysql.php`: ۱۳ assertion PASS؛ شامل actual manual settlement route، manual-first/PayPing-first و جلوگیری از over-collection.
+- این دو مورد PASS محدودند؛ جایگزین E2E کامل Verify Worker + PDO + Provider Sandbox نیستند.
+
+## وضعیت شمارشی ماتریس
+- PASS کامل: ۶ مورد (PP-AT-001..006).
+- PASS محدود: ۸ مورد (PP-AT-011..018).
+- NOT RUN: ۵ مورد (PP-AT-007..010 و PP-AT-019).
+- BLOCKED: ۱ مورد (PP-AT-020).

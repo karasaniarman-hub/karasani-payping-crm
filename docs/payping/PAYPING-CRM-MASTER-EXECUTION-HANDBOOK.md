@@ -328,3 +328,11 @@ CI run `49919926150` با PHP lint و MySQL Vault integration موفق شد. م�
 - ماتریس پذیرش به‌روز شده: PP-AT-001..006 PASS کامل در CI ایزوله؛ PP-AT-011..016 PASS محدود آفلاین؛ PP-AT-007..010 و PP-AT-017..019 NOT RUN؛ PP-AT-020 BLOCKED.
 - هیچ Sandbox زنده، Production، KMS واقعی، Worker یا پرداخت زنده تغییر/فعال نشده است. main دست‌نخورده و انتشار ممنوع باقی است.
 - جزئیات و لینک‌های شواهد در `docs/payping/ROW-4-TO-9-PROGRESS-2026-12-17.md` و `docs/payping/ACCEPTANCE-MATRIX-PP-AT-001-020.md` نگهداری می‌شوند.
+
+
+## اصلاحیه دوم وضعیت — 2026-12-17، HEAD `35fa44c7d6bde68d5755e69562c0cb2bc46505b0`
+- CI روی این HEAD: [Push 49981175742](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981175742) و [PR 49981184036](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49981184036)، هر دو Success.
+- دو آزمون MySQL به Workflow ردیف ۴ افزوده شد: Finalizer با ۱۵ assertion و actual manual settlement route + PayPing finalizer با ۱۳ assertion؛ هر دو PASS.
+- PP-AT-017 و PP-AT-018 به PASS محدود ارتقا یافتند. مجموع ماتریس اکنون ۶ PASS کامل، ۸ PASS محدود، ۵ NOT RUN و ۱ BLOCKED است.
+- این تست‌ها atomicity و interleaving مالی را در MySQL ایزوله ثابت می‌کنند؛ مسیر یکپارچه Verify Worker تا PDO Finalizer هنوز E2E نشده است.
+- ردیف ۴ و ۵ همچنان به‌ترتیب به KMS/ACL و HTTP/PDO/Sandbox E2E وابسته‌اند و نهایی اعلام نمی‌شوند.
