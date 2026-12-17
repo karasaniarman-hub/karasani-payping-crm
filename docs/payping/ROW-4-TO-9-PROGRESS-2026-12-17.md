@@ -252,3 +252,10 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Runner یک‌مرحله‌ای CLI در `cron/payping-order-sms-worker.php` اضافه شد؛ در صورت نبود `PAYPING_ORDER_SMS_WORKER_ENABLED=1` بدون پردازش خارج می‌شود. هیچ cron job نصب یا فعال نشده است.
 - Worker به bootstrap و lint CI اضافه و تست قرارداد برای claim، lease-expiry و feature gate گسترش یافت. تا مشاهدهٔ نتیجهٔ CI، این تست‌ها PASS اعلام نمی‌شوند.
 - محدودیت عملیاتی: این مرحله هنوز E2E Sandbox، تست هم‌زمانی واقعی دو Worker، UI بررسی دستی و بازیابی پرداخت‌های معلق را اثبات نکرده است. Worker در تمام محیط‌ها خاموش بماند.
+
+
+## اصلاحیه چهاردهم — آزمون هم‌زمانی Claim صف، 2026-12-17
+
+- تست مستقل MySQL برای دو اتصال هم‌زمان اضافه شد: اتصال اول ردیف اول را قفل می‌کند و اتصال دوم با `FOR UPDATE SKIP LOCKED` باید ردیف دوم را claim کند؛ سپس انقضای lease در هر دو وضعیت processing و payment_pending باید به manual_review منتقل شود.
+- این تست در CI قرار گرفت. این آزمون رفتار قفل/SQL و سیاست انقضای Lease را در MySQL 8 اعتبارسنجی می‌کند، اما جایگزین تست end-to-end خود Worker با PayPing Sandbox و Homa نیست.
+- زمان آماده‌سازی صف اکنون با `UTC_TIMESTAMP()` نوشته می‌شود تا با زمان claim و lease یکسان باشد.
