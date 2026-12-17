@@ -353,3 +353,12 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - علت مشخص شد: تست مسیر `/api/payping/secrets/settings` را هدف گرفته بود، درحالی‌که dispatcher واقعی `api/index.php` با دو segment پس از حذف prefix، مسیر `/api/payping/secrets` را به route می‌سپارد.
 - URL تست به مسیر واقعی `/api/payping/secrets` اصلاح شد. هیچ تغییر production code یا ACL لازم نبود.
 - اصلاح در Commit `0943b573fc9b58bb911cd4812d752ffb5f8b0aac` ثبت شد؛ Push CI و PR CI برای این HEAD هنوز در حال اجرا هستند. نتیجه PASS تا پایان هر دو اجرا ثبت نخواهد شد.
+
+
+## اصلاحیه بیست‌وپنجم — موفقیت تست HTTP/JWT و اجرای کامل CI، 2026-12-17
+
+- پس از اصلاح مسیر به `/api/payping/secrets`، Push CI run `50000470741` روی Commit `0943b573fc9b58bb911cd4812d752ffb5f8b0aac` با نتیجه SUCCESS پایان یافت.
+- PR CI run `50000478607` نیز برای همان Commit با نتیجه SUCCESS پایان یافت.
+- مرحله جدید HTTP/JWT middleware integration موفق شد؛ همچنین تمام مراحل دیگر workflow شامل PHP lint، تست‌های پرداخت، Finalizer/MySQL، route isolation، SMS outbox/concurrency، JWT helper و Tenant Vault همگی موفق شدند.
+- تست HTTP در CI هفت assertion را اجرا می‌کند: no-token 401، invalid-signature 401، manager 200، tenant selector tampering، metadata-only response، supervisor 403 و DELETE tenant-scoped.
+- آخرین Commit مستندات در زمان این اصلاحیه `321bfde404900f6b6ca1e58397de4b594c4efb82` است؛ اجرای CI متناظر با HEAD مستندات جداگانه بررسی می‌شود. نتیجه موفق روی Commit کد `0943b573` ثبت شده و نباید با Sandbox/Production E2E اشتباه گرفته شود.
