@@ -66,10 +66,19 @@
 - این دو مورد PASS محدودند؛ جایگزین E2E کامل Verify Worker + PDO + Provider Sandbox نیستند.
 
 ## وضعیت شمارشی ماتریس
-- PASS کامل: ۶ مورد (PP-AT-001..006).
-- PASS محدود: ۸ مورد (PP-AT-011..018).
-- NOT RUN: ۵ مورد (PP-AT-007..010 و PP-AT-019).
+- PASS کامل: ۷ مورد (PP-AT-001..007).
+- PASS محدود: ۹ مورد (PP-AT-008 و PP-AT-011..018).
+- NOT RUN: ۳ مورد (PP-AT-009، PP-AT-010 و PP-AT-019).
 - BLOCKED: ۱ مورد (PP-AT-020).
+
+## اصلاحیه شواهد صف پیامک — HEAD c3b598b
+- CI run [49996439927](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49996439927) با نتیجه SUCCESS؛ هر ۱۹ مرحله اصلی workflow موفق شدند.
+- تست Migration 005/006 در MySQL، یکتایی (company_id, order_id)، قرنطینه‌کردن رکورد processing قدیمی در manual_review و وجود ستون‌های outbox را بررسی کرد.
+- تست دو اتصال مستقل MySQL، رفتار FOR UPDATE SKIP LOCKED را بررسی کرد تا اتصال دوم بتواند ردیف بعدی را claim کند؛ Lease منقضی‌شده در processing/payment_pending نیز به manual_review منتقل شد.
+- تست قرارداد Worker، enqueue بدون تماس شبکه، cash/confirmed eligibility و feature gate خاموش پیش‌فرض را بررسی کرد.
+- این شواهد، تست‌های صف و claim را در CI تأیید می‌کنند؛ PP-AT-019 همچنان NOT RUN است، چون وضعیت runtime/Cron در محیط هدف بررسی نشده است.
+- Homa helper تنظیمات homa_enabled، homa_token و سایر تنظیمات ارسال را از system_settings سراسری می‌خواند. این CI معماری global Homa را تغییر نداده و هیچ پیامک واقعی ارسال نکرده است.
+- Worker و tenant opt-in همچنان خاموش هستند؛ Sandbox/Production اجرا نشده است.
 
 
 ## شواهد جدید — آزمون هم‌زمانی PP-AT-007
