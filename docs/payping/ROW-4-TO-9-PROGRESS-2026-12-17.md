@@ -157,3 +157,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - این آزمون **آزمون HTTP/ACL واقعی نیست**؛ چون `require_role()` را با JWTهای واقعی و نقش‌های مثبت/منفی اجرا نمی‌کند و رفتار endpoint را از طریق HTTP/PDO نمی‌سنجد. بنابراین PP-AT-007 تا 010 و شرط ACL ردیف ۴ همچنان باز هستند.
 - کد `require_role(...)` در `api/helpers.php` فقط تطبیق دقیق مقدار role در JWT با آرگومان‌های route را انجام می‌دهد. از این مشاهده به‌تنهایی نمی‌توان ثابت کرد مقدار `manager` در تمام مسیرهای ایجاد/مدیریت کاربر همان عنوان کسب‌وکاری «مدیرکل» است؛ باید محل صدور JWT و CRUD نقش کاربران نیز بررسی شود.
 - هیچ KMS واقعی، APP Host، دیتابیس Sandbox زنده، Worker یا PayPing Sandbox در این دور لمس نشده است. هیچ ادعای تکمیل ردیف ۴ یا ۵ اضافه نمی‌شود.
+
+
+## اصلاحیه چهارم — تکمیل آزمون واقعی هم‌زمانی Vault، 2026-12-17
+
+- HEAD: `2dea24f3a094be8e4d1496841e77aa9c6510e8be`.
+- آزمون `tests/payping/verify-tenant-secrets-mysql.php` گسترش یافت: پس از rotationهای اولیه، دو process مستقل PHP با دو PDO/MySQL connection هم‌زمان credential جدید ثبت می‌کنند؛ انتظار نسخه‌های یکتای ۳ و ۴ و ثبت دقیق دو ردیف Vault بررسی می‌شود.
+- Workflow برای PHP CLI extension `pcntl` به‌روزرسانی شد. PDOهای والد پیش از fork بسته می‌شوند تا childها session مشترک MySQL را به ارث نبرند؛ پس از join اتصال والد دوباره برقرار می‌شود.
+- اجرای اول آزمون هم‌زمانی به‌علت به‌ارث‌رسیدن PDO socket در fork شکست خورد؛ این مشکل با بستن اتصال‌های والد پیش از fork رفع شد و اجرای بعدی موفق شد.
+- [Push run 49988903704](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988903704) و [PR run 49988915385](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988915385) هر دو Success؛ لاگ دو assertion هم‌زمانی را PASS و پایان تست را `VERIFY_TENANT_PAYPING_SECRETS_MYSQL=PASS` ثبت کرد.
+- PP-AT-007 اکنون PASS است. PP-AT-008 تا 010، PP-AT-019 و PP-AT-020 همچنان باز/وابسته به محیط واقعی هستند. این تغییر هیچ تغییری در Worker یا محیط واقعی ایجاد نکرد.
