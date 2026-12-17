@@ -242,3 +242,13 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Migration جدید `database/006-order-payping-sms-outbox.sql` پس از Migration 005، وضعیت `queued` و فیلدهای actor، زمان آماده‌سازی، شمارنده تلاش، lease token/expiry و processed_at را اضافه می‌کند.
 - تست MySQL اکنون هر دو Migration را به ترتیب اعمال و یکتایی tenant/order و وجود ستون‌های outbox را بررسی می‌کند. تست قرارداد نیز نبود تماس شبکه در enqueue را assert می‌کند.
 - محدودیت فعلی: Worker مصرف‌کنندهٔ صف هنوز پیاده‌سازی نشده است. بنابراین تا زمان افزودن و آزمون Worker، لینک پرداختی ارسال نخواهد شد؛ گزینهٔ tenant باید خاموش بماند. این تغییر عمداً fail-closed است و تأیید سفارش را از timeout سرویس‌های خارجی جدا می‌کند.
+
+
+## اصلاحیه سیزدهم — Worker صف پیامک با حالت خاموش پیش‌فرض، 2026-12-17
+
+- کلاس `OrderPayPingSmsOutboxWorker` اضافه شد. هر اجرا حداکثر یک رکورد `queued` را با تراکنش و `FOR UPDATE SKIP LOCKED` می‌گیرد و برای آن Lease یکتا ثبت می‌کند.
+- Worker فقط سفارش tenant-scoped با وضعیت confirmed و پرداخت cash را می‌پذیرد. قبل از PayPing، فعال‌بودن Homa و اعتبار شماره را بررسی می‌کند. پس از ساخت لینک، شناسه تراکنش را قبل از فراخوانی Homa در صف ثبت می‌کند.
+- نتیجه‌های مبهم Create/SMS خودکار تکرار نمی‌شوند. Lease منقضی‌شده در وضعیت processing یا payment_pending به manual_review می‌رود؛ این مسیر عمداً از ارسال تکراری جلوگیری می‌کند.
+- Runner یک‌مرحله‌ای CLI در `cron/payping-order-sms-worker.php` اضافه شد؛ در صورت نبود `PAYPING_ORDER_SMS_WORKER_ENABLED=1` بدون پردازش خارج می‌شود. هیچ cron job نصب یا فعال نشده است.
+- Worker به bootstrap و lint CI اضافه و تست قرارداد برای claim، lease-expiry و feature gate گسترش یافت. تا مشاهدهٔ نتیجهٔ CI، این تست‌ها PASS اعلام نمی‌شوند.
+- محدودیت عملیاتی: این مرحله هنوز E2E Sandbox، تست هم‌زمانی واقعی دو Worker، UI بررسی دستی و بازیابی پرداخت‌های معلق را اثبات نکرده است. Worker در تمام محیط‌ها خاموش بماند.
