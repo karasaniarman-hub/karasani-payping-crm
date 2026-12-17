@@ -234,3 +234,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - CI روی HEAD 9f99d00e2c43247609cf2f70874225fff0d2e2d3 دوباره از GitHub Actions خوانده شد: Push run 49994065662 و PR run 49994074251 هر دو completed/success هستند.
 - PR شمارهٔ ۲ همچنان Draft و باز است؛ این بررسی هیچ Migration، Sandbox، Worker یا Production را اجرا نکرده است.
 - اقدام بعدی توسعه‌ای: تبدیل helper synchronous به outbox با claim/lease، worker قابل خاموش‌ماندن، retry فقط برای خطاهای قطعیِ پیش از ارسال، و مسیر manual review برای نتایج مبهم. تا قبل از پیاده‌سازی و آزمون این موارد، گزینهٔ tenant باید خاموش بماند.
+
+
+## اصلاحیه دوازدهم — جداسازی صف پیامک از درخواست تأیید، 2026-12-17
+
+- تابع post-confirmation از ارسال synchronous به enqueue صرف تغییر کرد و نام آن به `payping_enqueue_order_confirmation_link_sms` تغییر یافت. اکنون فقط تنظیم opt-in، مالکیت tenant، وضعیت confirmed و نوع پرداخت cash را بررسی می‌کند و یک ردیف یکتا با وضعیت `queued` درج می‌کند؛ هیچ تماس PayPing یا Homa در درخواست تأیید انجام نمی‌شود.
+- Migration جدید `database/006-order-payping-sms-outbox.sql` پس از Migration 005، وضعیت `queued` و فیلدهای actor، زمان آماده‌سازی، شمارنده تلاش، lease token/expiry و processed_at را اضافه می‌کند.
+- تست MySQL اکنون هر دو Migration را به ترتیب اعمال و یکتایی tenant/order و وجود ستون‌های outbox را بررسی می‌کند. تست قرارداد نیز نبود تماس شبکه در enqueue را assert می‌کند.
+- محدودیت فعلی: Worker مصرف‌کنندهٔ صف هنوز پیاده‌سازی نشده است. بنابراین تا زمان افزودن و آزمون Worker، لینک پرداختی ارسال نخواهد شد؛ گزینهٔ tenant باید خاموش بماند. این تغییر عمداً fail-closed است و تأیید سفارش را از timeout سرویس‌های خارجی جدا می‌کند.
