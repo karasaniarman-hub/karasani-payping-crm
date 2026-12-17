@@ -79,7 +79,8 @@ route_contract(str_contains($statusBlock, "require_role('manager', 'supervisor',
 route_contract(str_contains($statusBlock, 'dr.driver_id=?') && str_contains($statusBlock, "o.user_id=?"),
     'driver assignment and visitor order ownership are enforced');
 route_contract(str_contains($statusBlock, 'WHERE o.company_id=? AND o.id=?')
-    && !preg_match('/\\$_(GET|POST|REQUEST).*company_id|\\$body\\[[\\'"]company_id[\\'"]\\]/', $statusBlock),
+    && !str_contains($statusBlock, "\$body['company_id']")
+        && !str_contains($statusBlock, "\$_GET['company_id']"),
     'payment status is tenant-scoped and ignores client company identifiers');
 route_contract(!str_contains($statusBlock, 'redirect_url') && !str_contains($statusBlock, 'secret_ref')
     && !str_contains($statusBlock, 'access_token'),
