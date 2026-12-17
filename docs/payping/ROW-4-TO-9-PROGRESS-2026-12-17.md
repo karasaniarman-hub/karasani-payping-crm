@@ -167,3 +167,11 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - اجرای اول آزمون هم‌زمانی به‌علت به‌ارث‌رسیدن PDO socket در fork شکست خورد؛ این مشکل با بستن اتصال‌های والد پیش از fork رفع شد و اجرای بعدی موفق شد.
 - [Push run 49988903704](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988903704) و [PR run 49988915385](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988915385) هر دو Success؛ لاگ دو assertion هم‌زمانی را PASS و پایان تست را `VERIFY_TENANT_PAYPING_SECRETS_MYSQL=PASS` ثبت کرد.
 - PP-AT-007 اکنون PASS است. PP-AT-008 تا 010، PP-AT-019 و PP-AT-020 همچنان باز/وابسته به محیط واقعی هستند. این تغییر هیچ تغییری در Worker یا محیط واقعی ایجاد نکرد.
+
+
+## اصلاحیه پنجم — آزمون واقعی helper احراز هویت ردیف ۴، 2026-12-17
+
+- تست `tests/payping/verify-tenant-secret-auth-helper.php` اضافه شد و در workflow قرار گرفت. این تست تابع production `require_role()` را با JWTهای امضاشده و processهای مستقل اجرا می‌کند؛ manager پذیرفته و superadmin، supervisor، accountant، visitor و driver رد می‌شوند.
+- [Push run 49989164835](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989164835) و [PR run 49989171777](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989171777)، هر دو Success. لاگ: `VERIFY_TENANT_SECRET_AUTH_HELPER=PASS (6 roles)`.
+- نگاشت واقعی کد نیز بررسی شد: helperهای CRM، نقش `manager` را در دامنه شرکت، مدیرکل می‌شناسند؛ `superadmin` مدیر پلتفرم است. آزمون helper به معنی آزمون کامل endpoint HTTP نیست.
+- PP-AT-008 اکنون PASS محدود در سطح auth helper است؛ آزمون endpoint HTTP، tenant scope و cross-tenant هنوز باز هستند.
