@@ -11,9 +11,9 @@
 | PP-AT-005 | دستکاری ciphertext | GCM authentication شکست بخورد | PASS | CI run 49919926150 |
 | PP-AT-006 | نبود KMS | fail-closed؛ هیچ fallback محلی/ENV | PASS | CI run 49919926150 |
 | PP-AT-007 | تخصیص نسخه هم‌زمان | دو اتصال هم‌زمان version تکراری نگیرند | PASS | CI run 49988915385؛ دو PHP process مستقل و دو PDO/MySQL connection، نسخه‌های ۳ و ۴ بدون تکرار؛ دو commit جداگانه Vault |
-| PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | PASS محدود (auth helper) | CI run 49989171777؛ signed JWT و production require_role؛ manager مجاز و superadmin/supervisor/accountant/visitor/driver رد؛ HTTP endpoint هنوز آزمون نشده |
-| PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | PASS محدود (route-level tenant scope) | CI run 49999240553؛ route subprocess با claim احراز‌شده، company_id جعلی را نادیده گرفت و DELETE فقط Tenant 1 را تغییر داد؛ HTTP/JWT middleware end-to-end هنوز اجرا نشده |
-| PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | PASS محدود (GET response) | CI run 49999240553؛ پاسخ GET فاقد access_token، ciphertext، wrapped_dek، auth_tag، secret_ref و fingerprint کامل بود؛ log/error/trace و PUT/DELETE هنوز ممیزی جامع نشده‌اند |
+| PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | PASS محدود (HTTP/JWT + auth helper) | CI run 50001135338 و 49989171777؛ endpoint واقعی از api/index.php با JWT امضاشده manager پاسخ 200 داد؛ supervisor پاسخ 403 گرفت؛ آزمون helper نقش‌های دیگر را نیز رد کرده است. این آزمون، همه نقش‌ها را از مسیر HTTP جداگانه پوشش نمی‌دهد |
+| PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | PASS محدود (HTTP/JWT + route scope) | CI run 50001135338 و 49999240553؛ درخواست HTTP با JWT متعلق به Tenant 1 و query جعلی company_id=2 فقط metadata Tenant 1 را دید؛ DELETE فقط Tenant 1 را تغییر داد. پوشش به endpoint secrets محدود است |
+| PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | PASS محدود (GET/PUT HTTP + server error log) | CI run 50001135338؛ پاسخ GET فقط metadata را برگرداند؛ PUT با KMS provision نشده پاسخ عمومی 503 داد؛ token آزمایشی در پاسخ HTTP و server error log دیده نشد. سایر مسیرهای log/trace و کل سامانه هنوز ممیزی جامع نشده‌اند |
 | PP-AT-011 | Create موفق | یک attempt رزرو و یک لینک معتبر برگردد | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ Fake Transport + repository حافظه‌ای؛ HTTP/DB/Provider واقعی نیست |
 | PP-AT-012 | Create idempotency | همان key همان attempt را برگرداند و Create دوم انجام نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ replay بدون تماس دوم Create |
 | PP-AT-013 | Create timeout مبهم | reservation فعال بماند؛ Create تکرار نشود | PASS محدود (آفلاین سرویس) | CI run 49978320884؛ timeout مبهم به manual_review و بدون retry |
@@ -35,7 +35,7 @@
 
 
 ## دروازه‌های باز
-1. تست HTTP/ACL و عدم نشت.
+1. ممیزی جامع log/trace در کل سامانه و گسترش تست HTTP/ACL به نقش‌ها و روش‌های باقی‌مانده.
 2. تست concurrency با چند PDO connection و دو process.
 3. تست MySQL/PDO واقعی برای Initiation و endpoint route؛ تست فعلی Initiation در حافظه است.
 4. تست Callback/Verify و Finalizer با Fake Transport و DB.
@@ -128,3 +128,9 @@
 - جدول اصلی PP-AT-009 به PASS محدود (route-level tenant scope) و PP-AT-010 به PASS محدود (GET response metadata only) اصلاح شد؛ هر دو بر اساس شش assertion route-level موفق در CI run 49999240553.
 - شمارش نهایی ماتریس ۲۰ مورد است: ۷ PASS کامل، ۱۱ PASS محدود، ۱ NOT RUN (PP-AT-019)، ۱ BLOCKED (PP-AT-020). شمارش قبلی ۷+۱۲+۱+۱ اشتباه و جمع آن ۲۱ بود؛ اصلاح شد.
 - PASS محدود برای PP-AT-009 اثبات HTTP واقعی از طریق JWT middleware نیست. PASS محدود PP-AT-010 فقط پاسخ GET را پوشش می‌دهد، نه همه log/error/trace یا همه عملیات.
+
+
+## اصلاحیه آزمون HTTP/JWT تنظیمات محرمانه — HEAD 44cf432e
+- Push CI [50001129416](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/50001129416) و PR CI [50001135338](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/50001135338)، هر دو Success.
+- تست `verify-tenant-secret-http-mysql.php` از مسیر واقعی `api/index.php` و PHP built-in HTTP server با JWT امضاشده و MySQL ایزوله اجرا شد؛ ۱۰ assertion موفق: عدم توکن، JWT نامعتبر، manager مجاز، tenant scope با query جعلی، metadata-only GET، رد supervisor، fail-closed بودن PUT در نبود KMS، عدم بازتاب token در پاسخ و server error log، DELETE و عدم تغییر Tenant دیگر.
+- PP-AT-008/009/010 در جدول بالا بر اساس همین دامنه به‌روزرسانی شدند و همچنان PASS محدود هستند؛ این شواهد، ممیزی کامل تمام log/traceها، KMS واقعی، Sandbox یا Production را ثابت نمی‌کنند.
