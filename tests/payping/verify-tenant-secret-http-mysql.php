@@ -11,7 +11,7 @@ $user = getenv('MYSQL_USER') ?: 'root';
 $pass = getenv('MYSQL_PASSWORD') ?: 'root';
 $dbName = 'payping_row4_http_ci';
 $jwtSecret = bin2hex(random_bytes(32));
-$server = null; $envCreated = false; $admin = null;
+$server = null; $envCreated = false; $admin = null; $failed = false;
 
 function http_check(bool $ok, string $label): void {
     if (!$ok) { fwrite(STDERR, "FAIL: {$label}\n"); exit(1); }
@@ -101,3 +101,4 @@ try {
     if($envCreated && is_file($envPath)) @unlink($envPath);
     if($admin instanceof PDO){try{$admin->exec("DROP DATABASE IF EXISTS {$dbName}");}catch(Throwable $ignored){}}
 }
+if ($failed) exit(1);
