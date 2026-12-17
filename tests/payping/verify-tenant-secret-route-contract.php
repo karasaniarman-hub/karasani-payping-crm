@@ -35,7 +35,7 @@ route_contract((bool)preg_match("/require_role\('manager'\)/", $secretBlock),
 route_contract(!str_contains($secretBlock, "'superadmin'") && !str_contains($secretBlock, "'supervisor'"),
     'platform superadmin and supervisors are not granted tenant secret settings');
 route_contract((bool)preg_match("/\$companyId\s*=\s*\(int\)\(\$user\['cid'\]\s*\?\?\s*0\)/", $secretBlock),
-    'tenant scope is derived from the authenticated JWT company claim');
+route_contract((bool)preg_match('/\\$companyId\\s*=\\s*\\(int\\)\\(\\$user\\[\\'cid\\'\\]\\s*\\?\\?\\s*0\\)/', $secretBlock),
 route_contract(!preg_match('/\$_(GET|POST|REQUEST).*company_id|\$body\[[\'"]company_id[\'"]\]/', $secretBlock),
     'secret settings never accept company_id from client input');
 route_contract(str_contains($secretBlock, "getSettingsStatus(\$companyId)"),
