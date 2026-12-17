@@ -84,3 +84,11 @@
 - [Push run 49989164835](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989164835) و [PR run 49989171777](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989171777) هر دو Success.
 - تست جدید `verify-tenant-secret-auth-helper.php` تابع واقعی `require_role()` را با JWT امضاشده در processهای مستقل اجرا می‌کند: manager پذیرفته شد و پنج نقش دیگر رد شدند.
 - این نتیجه فقط ACL helper را ثابت می‌کند؛ تست route HTTP، tenant cid و دسترسی cross-tenant همچنان باز است.
+
+
+## شواهد جدید — endpoint وضعیت پرداخت سفارش (ردیف ۶)
+- HEAD: `6d18cadf4faaaf1712f394cafc53c933276b2387`.
+- [Push run 49989796784](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989796784) و [PR run 49989804448](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49989804448)، هر دو Success.
+- مسیر فقط‌خواندنی `GET /api/payping/order/{order_id}/status` اضافه شد. Tenant از JWT گرفته می‌شود؛ visitor فقط سفارش خودش و driver فقط سفارشی را می‌بیند که به مسیر خودش تخصیص یافته؛ نقش‌های مالی/مدیریتی مجازند.
+- خروجی شامل مبلغ فاکتور، وصول‌شده، مانده، رزروهای فعال و ۱۰ تلاش اخیر PayPing است؛ هیچ token، secretRef یا redirect URL برنمی‌گرداند. پنج assertion قراردادی جدید PASS شده‌اند.
+- این بخش صرفاً endpoint خواندن وضعیت است؛ UI راننده/حسابداری، انتخاب کارت‌خوان/لینک، مقصد شماره مستقل و endpoint ساخت لینک برای راننده هنوز پیاده نشده‌اند. PP-AT-017/018 مربوط به finalizer قبلی است و از این تست route نتیجه‌گیری نمی‌شود.
