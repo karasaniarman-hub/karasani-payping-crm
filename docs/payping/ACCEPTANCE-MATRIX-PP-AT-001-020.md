@@ -10,7 +10,7 @@
 | PP-AT-004 | چرخش کلید | version جدید ساخته شود و تا validation غیرفعال بماند | PASS | CI run 49919926150 |
 | PP-AT-005 | دستکاری ciphertext | GCM authentication شکست بخورد | PASS | CI run 49919926150 |
 | PP-AT-006 | نبود KMS | fail-closed؛ هیچ fallback محلی/ENV | PASS | CI run 49919926150 |
-| PP-AT-007 | تخصیص نسخه هم‌زمان | دو اتصال هم‌زمان version تکراری نگیرند | NOT RUN | نیازمند آزمون چند اتصال مستقل |
+| PP-AT-007 | تخصیص نسخه هم‌زمان | دو اتصال هم‌زمان version تکراری نگیرند | PASS | CI run 49988915385؛ دو PHP process مستقل و دو PDO/MySQL connection، نسخه‌های ۳ و ۴ بدون تکرار؛ دو commit جداگانه Vault |
 | PP-AT-008 | نقش مجاز تنظیمات | manager Tenant مجاز؛ نقش‌های دیگر رد | NOT RUN | route/API ACL test لازم |
 | PP-AT-009 | دسترسی cross-tenant API | JWT Tenant A نتواند Tenant B را بخواند/تغییر دهد | NOT RUN | route/API ACL test لازم |
 | PP-AT-010 | عدم نشت secret | response/log/error و trace فاقد token و key material باشند | NOT RUN | بررسی HTTP و log لازم |
@@ -70,3 +70,10 @@
 - PASS محدود: ۸ مورد (PP-AT-011..018).
 - NOT RUN: ۵ مورد (PP-AT-007..010 و PP-AT-019).
 - BLOCKED: ۱ مورد (PP-AT-020).
+
+
+## شواهد جدید — آزمون هم‌زمانی PP-AT-007
+- HEAD: `2dea24f3a094be8e4d1496841e77aa9c6510e8be`.
+- [Push run 49988903704](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988903704) و [PR run 49988915385](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49988915385)، هر دو Success.
+- تست MySQL دو process مستقل PHP را با دو اتصال PDO هم‌زمان اجرا کرد؛ هر دو rotation commit شدند و versionهای ۳ و ۴ بدون تکرار تخصیص یافتند. دو assertion جدید PASS شدند.
+- این شواهد PP-AT-007 را می‌بندد؛ به HTTP/ACL، KMS واقعی یا recovery تعمیم داده نمی‌شود.
