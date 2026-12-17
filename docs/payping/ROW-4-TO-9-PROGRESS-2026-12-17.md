@@ -90,3 +90,46 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - Job واحد `php-and-mysql`: PHP syntax validation، Payment initiation offline integration test و Tenant secret vault integration test همگی Success.
 - شواهد لاگ PR run: `VERIFY_PAYMENT_INITIATION_TESTS=PASS (5 scenarios)` و `VERIFY_TENANT_PAYPING_SECRETS_MYSQL=PASS` با ده assertion PASS.
 - این تأیید فقط روی GitHub Actions و MySQL container مستقل است؛ نه روی Sandbox CRM و نه PayPing Sandbox.
+
+
+---
+
+## اصلاحیه وضعیت معتبر — 2026-12-17، commit `c4540d8f5187e85b58734e65a22cf2f80067efb9`
+
+این بخش بر توضیحات قدیمی‌تر همین فایل مقدم است. وضعیت branch و CI دوباره از GitHub بررسی شده است.
+
+### شاخه و PR
+- Branch: `assistant/row-4-secure-secrets`
+- آخرین HEAD هنگام این اصلاحیه: `c4540d8f5187e85b58734e65a22cf2f80067efb9`
+- PR #2: [Draft review](https://github.com/karasaniarman-hub/karasani-payping-crm/pull/2)، باز و ادغام‌نشده.
+- CI تأییدشده روی commit `e83a4df66fd986f7e8246f9fce83166dd811f303`: [Push run 49980726951](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980726951) و [PR run 49980735135](https://github.com/karasaniarman-hub/karasani-payping-crm/actions/runs/49980735135)، هر دو Success. این دو run قبل از اصلاح صرفاً شمارنده assertion در خروجی تست، روی کد اجرایی یکسان بودند. اجرای مخصوص HEAD جدید `c4540d8` هنگام ثبت این اصلاحیه در حال اجرا بود؛ نتیجه آن را جداگانه باید بررسی کرد.
+
+### ردیف ۴ — نتیجه فنی فعلی
+- AES-256-GCM envelope encryption، AAD وابسته به Tenant/Provider/secret/version، ذخیره ciphertext و wrapped DEK، rotation و fail-closed نبود KMS در کد موجود است.
+- CI MySQL با Fake KMS ده assertion را PASS کرده است؛ این فقط صحت مسیر رمزنگاری/ذخیره‌سازی در تست ایزوله را اثبات می‌کند.
+- **ردیف ۴ بسته نیست.** KMS/HSM واقعی و adapter سازمانی provision نشده؛ آزمون چند اتصال/چند process برای تخصیص version، HTTP/ACL و cross-tenant API، بررسی نشت در response/log/error و بازیابی با KMS واقعی اجرا نشده‌اند.
+- نکته تطبیق مجوز: سند مصوب `ROLE-PERMISSIONS.md` اختیار تنظیمات را برای «مدیرکل» تعریف می‌کند، اما route فعلی `require_role('manager')` را می‌طلبد. تا وقتی نگاشت واقعی نقش CRM به مدیرکل و تست منفی ACL اثبات نشده، انطباق مجوز نهایی تلقی نمی‌شود.
+
+### ردیف ۵ — نتیجه فنی فعلی
+- Create route احراز هویت‌شده، reservation قبل از تماس، idempotency، کنترل مانده و عدم retry خودکار در timeout مبهم در کد موجود است.
+- Callback عمومی با token opaque، محدودیت content-type/body، ثبت داده allow-list و صف Verify پیاده شده؛ callback خودش سند پرداخت نیست.
+- Verify Worker، proof validation، retry خطاهای موقت و اتصال به Finalizer در کد موجود است.
+- تست‌های آفلاین CI: Initiation پنج سناریو؛ Callback/Verify ده assertion؛ Verify retry چهار حالت؛ CORS preflight؛ به‌علاوه MySQL Vault ده assertion. Callback/Verify tests از Fake Transport و repository حافظه‌ای استفاده می‌کنند.
+- **ردیف ۵ از نظر پیاده‌سازی آفلاین پیشرفت عمده دارد اما نهایی نیست.** تست HTTP route/auth، PDO/MySQL برای Initiation و Callback/Verify، تست اتمیک Finalizer با DB، تطبیق قرارداد با پاسخ واقعی Provider و E2E Sandbox اجرا نشده‌اند. Sandbox فقط با مجوز جداگانه قابل انجام است.
+
+### تغییرات جدید این دور
+- `tests/payping/verify-callback-worker-flow-test.php`: Callback معتبر/تکراری/نامعتبر، Verify HTTP 200، mismatch و مسیر 409/code 110 با و بدون callback معتبر.
+- Workflow `.github/workflows/row4-secure-secrets.yml` اکنون این تست و `verify-worker-retry-test.php` را اجرا می‌کند.
+- اجرای موفق `49980735135` در log هر دو تست جدید و retry را PASS نشان می‌دهد. در آن اجرای اولیه پیام پایانی شمارنده 9 بود؛ commit بعدی فقط شمارنده چاپی را به 10 اصلاح کرد و اجرای HEAD جدید در انتظار تأیید بود.
+
+### وضعیت ماتریس پذیرش پس از این دور
+- PASS کامل: PP-AT-001 تا 006 (۶ مورد؛ آزمون Vault/MySQL ایزوله).
+- PASS محدود آفلاین: PP-AT-011 تا 016 (۶ مورد؛ Initiation، Callback و Verify service tests).
+- NOT RUN: PP-AT-007 تا 010 و PP-AT-017 تا 019 (۷ مورد).
+- BLOCKED: PP-AT-020 (۱ مورد؛ KMS/recovery واقعی).
+- PASS محدود به معنی تکمیل HTTP/DB/Sandbox نیست.
+
+### ایمنی و مرز اجرا
+- هیچ KMS واقعی، Sandbox زنده، Production، Worker یا پرداخت زنده فعال/تغییر داده نشده است.
+- main دست‌نخورده؛ PR #2 همچنان Draft و باز؛ هیچ merge یا deployment انجام نشده است.
+- این گزارش باید پس از هر تغییر کد/تست با HEAD و run جدید به‌روزرسانی شود؛ نتیجه CI قدیمی به HEAD جدید تعمیم داده نمی‌شود.
