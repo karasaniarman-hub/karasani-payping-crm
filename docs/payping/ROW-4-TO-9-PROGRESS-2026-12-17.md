@@ -56,3 +56,29 @@
 ### یادداشت تکمیلی همان بررسی Docker — وضعیت Worker
 
 در خروجی `docker ps -a`، کانتینر `karasani-system-worker` با وضعیت `Up 45 hours` دیده شد. این صرفاً وضعیت کانتینر Worker پلتفرم است؛ از این مشاهده نمی‌توان نتیجه گرفت که Worker پرداخت/یادآوری CRM فعال شده یا باید به آن متصل شود. هیچ اقدامی روی این کانتینر انجام نشده و مرز عدم فعال‌سازی Workerهای CRM بدون مجوز صریح پابرجاست.
+
+
+## اصلاحیه #38 — بازبینی مسیر واقعی بارگذاری و نقطه اتصال KMS در CRM — 2026-12-18
+
+### فایل‌های بازبینی‌شده در شاخه کاری
+
+- `api/index.php`: ابتدا `api/config.php` و `api/helpers.php` بارگذاری می‌شوند؛ route مربوط به PayPing سپس `api/routes/payping.php` را بارگذاری می‌کند.
+- `api/routes/payping.php`: bootstrap PayPing را بارگذاری می‌کند؛ عملیات PUT تنظیم کلید و مسیر Create پرداخت، `KmsRuntime::service()` را فراخوانی می‌کنند.
+- `api/payping/bootstrap.php`: کلاس‌های Vault client، token-file provider و KMS adapter را بارگذاری می‌کند؛ اما هیچ instance عملیاتی نمی‌سازد و host factory را ثبت نمی‌کند.
+- `api/payping/Security/KmsRuntime.php`: تنها نقطه اتصال، تابع سراسری `karasani_payping_kms_key_service()` است؛ در صورت نبود تابع یا بازگشت نوع نادرست، fail-closed می‌کند.
+- `api/config.php`: فایل `.env` را بارگذاری می‌کند و متغیرها را در process environment قرار می‌دهد. Vault token نباید از این مسیر یا از `.env` تأمین شود.
+- کلاس‌های `VaultTokenFileProvider`، `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` آماده‌اند، اما سازنده/تنظیمات میزبان و ثبت factory در مسیر اجرای CRM وجود ندارد.
+
+### نتیجه فنی
+
+در وضعیت فعلی، افزودن یک factory صرفاً در سورس بدون محل امن و تأییدشده برای دریافت آدرس Vault، مسیر CA و مسیر فایل token sink، اتصال واقعی را برقرار نمی‌کند. ثبت hook با مقادیر حدسی یا خواندن token از ENV/`.env` نیز پذیرفته نیست. از طرف دیگر، افزودن factory بلااستفاده فقط پیچیدگی و سطح نگهداری ایجاد می‌کند؛ بنابراین در این مرحله تغییر اجرایی در PHP اعمال نشد.
+
+### گام لازم برای ادامه
+
+پس از تأیید و آماده‌سازی تغییر حداقلی میزبان، باید یک فایل تنظیمات غیرمحرمانه و read-only برای endpoint/CA/key name و یک mount مجزای read-only برای token sink در اختیار PHP قرار گیرد؛ سپس host bootstrap باید factory را با `VaultTokenFileProvider`، `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` بسازد و hook را قبل از اجرای route ثبت کند. Token فقط از فایل sink خوانده می‌شود و هرگز در source، ENV، `.env`، log یا پاسخ API قرار نمی‌گیرد.
+
+تا آن زمان:
+- KMS واقعی BLOCKED باقی می‌ماند و مسیرهای ثبت credential/Create در محیط عملیاتی نباید فعال شوند.
+- هیچ تغییری در میزبان، شبکه، Compose، Vault، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
+- هیچ CI جدیدی با این اصلاحیه ادعا نمی‌شود.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED باقی می‌ماند.
