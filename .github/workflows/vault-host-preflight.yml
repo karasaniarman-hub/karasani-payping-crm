@@ -1,8 +1,6 @@
 name: Vault host preflight
 
 on:
-  # Narrow push trigger lets the already-registered dedicated runner execute
-  # this read-only inventory without merging the Draft PR or changing main.
   push:
     branches:
       - assistant/row-4-secure-secrets
@@ -19,13 +17,38 @@ concurrency:
 
 jobs:
   preflight:
-    # Dedicated runner; never use this label on a general-purpose/shared runner.
     runs-on: [self-hosted, linux, karasani-sandbox]
     timeout-minutes: 5
     steps:
-      - name: Verify fixed host preflight entrypoint
+      - name: Read-only Docker and Vault host preflight
         shell: bash
         run: |
           set -euo pipefail
           test -x /usr/local/sbin/karasani-payping-vault-connect
           sudo -n /usr/local/sbin/karasani-payping-vault-connect preflight
+
+      - name: Read-only identify the documented CRM Sandbox source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT=/opt/karasani/staging/payping-crm-app-sbx-20261210/app-v05-core-integrated-20261210
+          echo "SANDBOX_ROOT=$ROOT"
+          if [[ ! -d "$ROOT" ]]; then
+            echo "SANDBOX_ROOT_STATUS=NOT_FOUND_OR_NOT_VISIBLE"
+            exit 0
+          fi
+          echo "SANDBOX_ROOT_STATUS=EXISTS"
+          if [[ ! -r "$ROOT/.git/HEAD" ]]; then
+            echo "SANDBOX_GIT_STATUS=NOT_READABLE_OR_NOT_GIT"
+            exit 0
+          fi
+          echo "SANDBOX_GIT_STATUS=READABLE"
+          git -C "$ROOT" rev-parse --show-toplevel
+          git -C "$ROOT" rev-parse HEAD
+          git -C "$ROOT" status --short --branch
+          if [[ -d "$ROOT/api/payping" ]]; then
+            echo "PAYPING_SOURCE_TREE=FOUND"
+            find "$ROOT/api/payping" -maxdepth 6 -type f -printf '%P\n' | sort
+          else
+            echo "PAYPING_SOURCE_TREE=NOT_FOUND"
+          fi
