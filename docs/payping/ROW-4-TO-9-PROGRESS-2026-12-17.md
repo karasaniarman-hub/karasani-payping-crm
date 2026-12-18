@@ -82,3 +82,23 @@
 - هیچ تغییری در میزبان، شبکه، Compose، Vault، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
 - هیچ CI جدیدی با این اصلاحیه ادعا نمی‌شود.
 - PR #2 همچنان OPEN / DRAFT / NOT MERGED باقی می‌ماند.
+
+
+
+## اصلاحیه #39 — سخت‌گیری مجوز فایل Vault Agent token sink — 2026-12-18
+
+### تغییر سورس
+- در `api/payping/Security/VaultTokenFileProvider.php` شرط مجوز فایل سخت‌گیرانه‌تر شد: هرگونه permission برای group یا other رد می‌شود؛ فقط مجوزهای مالک فایل مجاز است (الگوی معمول sink برابر 0600).
+- علت: token هویت workload نباید حتی به کاربران/پردازه‌های دیگر همان گروه یا سایر کاربران کانتینر قابل‌خواندن باشد.
+- در `tests/payping/verify-vault-token-file-provider.php` آزمون مستقل برای رد مجوز group-readable با حالت 0640 اضافه شد؛ تعداد assertionها از 8 به 9 رسید.
+- این تغییر همچنان token را فقط از فایل sink می‌خواند؛ هیچ token یا secret وارد source، ENV یا log نشده است.
+
+### اعتبارسنجی
+- Commit تغییر provider: `f5448e309754f398092defa46f43fbf471179666`
+- Commit آزمون: `a1cbc6ba9621cb7dc2e7b17bc612d924984a2b91`
+- GitHub Actions push run #351 و pull_request run #352 برای HEAD فوق آغاز شده‌اند؛ نتیجه نهایی تا زمان ثبت این اصلاحیه هنوز در دست انتظار است و PASS ادعا نمی‌شود.
+
+### مرز اجرا
+- فقط دو فایل سورس/تست در شاخه `assistant/row-4-secure-secrets` تغییر کردند.
+- هیچ تغییری در میزبان، Vault، Docker، شبکه، Compose، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
+- PR #2 همچنان Draft و ادغام‌نشده است.
