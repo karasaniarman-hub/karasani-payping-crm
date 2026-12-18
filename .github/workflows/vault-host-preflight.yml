@@ -13,7 +13,7 @@ concurrency:
 jobs:
   preflight:
     # Dedicated runner; never use this label on a general-purpose/shared runner.
-    runs-on: [self-hosted, linux, x64, karasani-sandbox]
+    runs-on: [self-hosted, linux, karasani-sandbox]
     timeout-minutes: 5
     steps:
       - name: Verify fixed host preflight entrypoint
