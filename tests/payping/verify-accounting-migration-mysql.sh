@@ -23,7 +23,7 @@ DB_BAD_1107="payping_ci_bad_1107_${SUFFIX}"
 DB_BAD_KEY="payping_ci_bad_key_${SUFFIX}"
 cleanup() { sql -e "DROP DATABASE IF EXISTS \`${DB_MAIN}\`; DROP DATABASE IF EXISTS \`${DB_BAD}\`; DROP DATABASE IF EXISTS \`${DB_BAD_1107}\`; DROP DATABASE IF EXISTS \`${DB_BAD_KEY}\`;" || true; }
 trap cleanup EXIT
-sql -e "CREATE DATABASE `${DB_MAIN}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+sql -e "CREATE DATABASE ${DB_MAIN} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 sql ${DB_MAIN} < "$FIXTURE"
 sql ${DB_MAIN} < "$MIGRATION"
 sql ${DB_MAIN} < "$MIGRATION"
@@ -38,20 +38,20 @@ assert_eq "$(sql ${DB_MAIN} -e "SELECT COUNT(*) FROM information_schema.statisti
 assert_eq "$(sql ${DB_MAIN} -e "SELECT COUNT(*) FROM accounts WHERE company_id=2")" "0" "empty tenant chart remains untouched"
 assert_eq "$(sql ${DB_MAIN} -e "SELECT COUNT(*) FROM accounts WHERE company_id=3 AND code='1107' AND system_key='payping_clearing'")" "1" "existing Sandbox-style PayPing clearing account is preserved"
 assert_eq "$(sql ${DB_MAIN} -e "SELECT COUNT(*) FROM accounts WHERE company_id=3")" "7" "migration does not duplicate accounts in a tenant already mapped"
-sql -e "CREATE DATABASE `${DB_BAD}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+sql -e "CREATE DATABASE ${DB_BAD} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 sql ${DB_BAD} < "$FIXTURE"
 sql ${DB_BAD} -e "UPDATE accounts SET type='liability' WHERE company_id=1 AND code='1103'"
 if sql ${DB_BAD} < "$MIGRATION" >/tmp/payping-row3-bad-migration.log 2>&1; then echo 'FAIL: migration accepted an incompatible populated chart' >&2; exit 1; fi
 assert_eq "$(sql ${DB_BAD} -e "SELECT COUNT(*) FROM accounts WHERE company_id=1 AND code='1107'")" "0" "incompatible chart is rejected without creating a clearing account"
 # Existing but incompatible 1107 must stop the migration without being overwritten.
-sql -e "CREATE DATABASE `${DB_BAD_1107}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+sql -e "CREATE DATABASE ${DB_BAD_1107} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 sql ${DB_BAD_1107} < "$FIXTURE"
 sql ${DB_BAD_1107} -e "UPDATE accounts SET type='liability' WHERE company_id=3 AND code='1107'"
 if sql ${DB_BAD_1107} < "$MIGRATION" >/tmp/payping-row3-bad-1107.log 2>&1; then echo 'FAIL: migration accepted an incompatible existing 1107 account' >&2; exit 1; fi
 assert_eq "$(sql ${DB_BAD_1107} -e "SELECT COUNT(*) FROM accounts WHERE company_id=3 AND code='1107' AND type='liability'")" "1" "incompatible existing 1107 is rejected and left untouched"
 
 # A system key assigned to the wrong account code must be rejected.
-sql -e "CREATE DATABASE `${DB_BAD_KEY}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+sql -e "CREATE DATABASE ${DB_BAD_KEY} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 sql ${DB_BAD_KEY} < "$FIXTURE"
 sql ${DB_BAD_KEY} -e "UPDATE accounts SET system_key='customer_advances' WHERE company_id=1 AND code='1103'"
 if sql ${DB_BAD_KEY} < "$MIGRATION" >/tmp/payping-row3-bad-key.log 2>&1; then echo 'FAIL: migration accepted a system key assigned to the wrong account code' >&2; exit 1; fi
