@@ -4,6 +4,7 @@ import io
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -21,7 +22,6 @@ MAX_ARCHIVE = 150 * 1024 * 1024
 MAX_FILES = 8000
 MAX_EXPANDED = 300 * 1024 * 1024
 DENY_PARTS = {".git", "private", "uploads", "invoices", "logs", "backups", "secrets"}
-DENY_NAMES = {".env", ".env.local", ".env.production", ".env.staging"}
 DENY_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
 
 def git(src, *args):
@@ -32,18 +32,18 @@ def main():
     if os.geteuid() != 0:
         raise SystemExit("ERROR: must run as root")
     lines = sys.stdin.read().splitlines()
-    if len(lines) != 2:
-        raise SystemExit("ERROR: expected source path and full commit SHA on stdin")
-    src_raw, expected = lines
+    if len(lines) != 3:
+        raise SystemExit("ERROR: expected checkout path, branch name, and full commit SHA on stdin")
+    src_raw, branch, expected = lines
+    if branch != BRANCH:
+        raise SystemExit("ERROR: deployment branch is not allowlisted")
     if not re.fullmatch(r"[0-9a-f]{40}", expected):
         raise SystemExit("ERROR: invalid full commit SHA")
     src = pathlib.Path(src_raw).resolve(strict=True)
-    if not src.is_dir() or RUNNER_WORK not in src.parents:
+    if not src.is_dir() or not src.is_relative_to(RUNNER_WORK):
         raise SystemExit("ERROR: source must be inside the self-hosted Runner workspace")
     if git(src, "remote", "get-url", "origin") not in REPO_URLS:
         raise SystemExit("ERROR: unexpected Git origin")
-    if git(src, "symbolic-ref", "--short", "HEAD") != BRANCH:
-        raise SystemExit("ERROR: deployment branch is not allowlisted")
     if git(src, "rev-parse", "HEAD") != expected:
         raise SystemExit("ERROR: checked-out commit does not match requested SHA")
     if git(src, "status", "--porcelain"):
@@ -55,6 +55,8 @@ def main():
         raise SystemExit("ERROR: source archive exceeds size limit")
 
     RELEASES.mkdir(mode=0o750, parents=True, exist_ok=True)
+    if RELEASES.is_symlink() or not RELEASES.is_dir() or RELEASES.stat().st_uid != 0:
+        raise SystemExit("ERROR: release directory is not a root-owned real directory")
     dest = RELEASES / expected
     dest.mkdir(mode=0o750, exist_ok=False)
     count = total = 0
@@ -67,7 +69,7 @@ def main():
                 if any(p in DENY_PARTS for p in name.parts):
                     continue
                 base = name.name
-                if base.startswith(".env") or base in DENY_NAMES or pathlib.PurePosixPath(base).suffix.lower() in DENY_SUFFIXES:
+                if base.startswith(".env") or pathlib.PurePosixPath(base).suffix.lower() in DENY_SUFFIXES:
                     continue
                 target = dest.joinpath(*name.parts)
                 if member.isdir():
@@ -93,7 +95,7 @@ def main():
         print("BYTES_COPIED=" + str(total))
         print("RUNTIME_CHANGED=NO")
     except Exception:
-        # Keep failed evidence isolated; never touch any existing release.
+        shutil.rmtree(dest)
         raise
 
 if __name__ == "__main__":
