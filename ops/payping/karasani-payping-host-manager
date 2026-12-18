@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Restricted host manager for Karasani PayPing.
+# This is intentionally fail-closed. It never accepts arbitrary Docker or Vault arguments.
+set -Eeuo pipefail
+umask 077
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "ERROR: invoke only through the dedicated sudo allowlist" >&2
+  exit 1
+fi
+
+usage() {
+  echo "Usage: karasani-payping-host-manager {preflight|sandbox-inventory|vault-preflight}"
+}
+
+[[ $# -eq 1 ]] || { usage >&2; exit 2; }
+command -v docker >/dev/null 2>&1 || { echo "ERROR: docker unavailable" >&2; exit 3; }
+
+inspect_one() {
+  local name="$1"
+  if ! docker inspect "$name" >/dev/null 2>&1; then
+    printf 'CONTAINER %s STATUS=NOT_FOUND\n' "$name"
+    return 0
+  fi
+  docker inspect --format='CONTAINER {{.Name}} STATUS={{.State.Status}} IMAGE={{.Config.Image}}' "$name"
+  docker inspect --format='NETWORKS {{.Name}} {{range $n, $v := .NetworkSettings.Networks}}{{$n}} {{end}}' "$name"
+  docker inspect --format='MOUNTS {{.Name}} {{range .Mounts}}{{.Type}}:{{.Destination}}:RW={{.RW}} {{end}}' "$name"
+  docker inspect --format='COMPOSE {{.Name}} project={{index .Config.Labels "com.docker.compose.project"}} service={{index .Config.Labels "com.docker.compose.service"}} working_dir={{index .Config.Labels "com.docker.compose.project.working_dir"}} config_files={{index .Config.Labels "com.docker.compose.project.config_files"}}' "$name"
+}
+
+case "$1" in
+  preflight)
+    echo "KARASANI_PAYPING_HOST_MANAGER_V1 MODE=READ_ONLY"
+    inspect_one karasanicrm-php
+    inspect_one karasani-vault
+    php_networks="$(docker inspect --format='{{range $n, $v := .NetworkSettings.Networks}}{{$n}} {{end}}' karasanicrm-php 2>/dev/null || true)"
+    vault_networks="$(docker inspect --format='{{range $n, $v := .NetworkSettings.Networks}}{{$n}} {{end}}' karasani-vault 2>/dev/null || true)"
+    shared=""
+    for network in $php_networks; do
+      case " $vault_networks " in *" $network "*) shared="$network";; esac
+    done
+    [[ -n "$shared" ]] && echo "SHARED_DOCKER_NETWORK=YES NAME=$shared" || echo "SHARED_DOCKER_NETWORK=NO"
+    ;;
+  sandbox-inventory)
+    echo "KARASANI_PAYPING_SANDBOX_INVENTORY_V1 MODE=READ_ONLY"
+    # Exact historical candidate plus narrowly named PayPing sandbox containers.
+    for name in payping-callback-http-test-20261210 kcrm-payping-sbx-mysql-clean-20261210 kcrm-payping-sbx-mysql-20261210; do
+      inspect_one "$name"
+    done
+    echo "NOTE=No environment variables, secrets, container commands, or file contents are read."
+    ;;
+  vault-preflight)
+    echo "KARASANI_PAYPING_VAULT_PREFLIGHT_V1 MODE=READ_ONLY"
+    inspect_one karasani-vault
+    if command -v curl >/dev/null 2>&1; then
+      docker exec karasani-vault vault status -format=json 2>/dev/null | sed -E 's/("cluster_id"[[:space:]]*:[[:space:]]*")[^"]+(")/\1[REDACTED]\2/'
+    else
+      echo "VAULT_STATUS=CLI_UNAVAILABLE"
+    fi
+    ;;
+  *)
+    usage >&2
+    echo "ERROR: operation is not allowlisted; no changes were made" >&2
+    exit 2
+    ;;
+esac
