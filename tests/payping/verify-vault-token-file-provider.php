@@ -43,6 +43,11 @@ try {
         'token is reread on each call to observe Agent renewal'
     );
 
+    chmod($tokenPath, 0640);
+    vault_token_file_check(vault_token_file_rejects(
+        fn() => $provider->token()
+    ), 'group-readable token sink is rejected');
+
     chmod($tokenPath, 0644);
     vault_token_file_check(vault_token_file_rejects(
         fn() => $provider->token()
@@ -67,7 +72,7 @@ try {
         fn() => (new VaultTokenFileProvider($linkPath))->token()
     ), 'symlink token sink is rejected');
 
-    echo "VERIFY_VAULT_TOKEN_FILE_PROVIDER=PASS (8 assertions)\n";
+    echo "VERIFY_VAULT_TOKEN_FILE_PROVIDER=PASS (9 assertions)\n";
 } finally {
     @unlink($linkPath);
     @unlink($tokenPath);
