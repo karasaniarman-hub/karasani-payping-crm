@@ -5,12 +5,25 @@ $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
 $port = getenv('MYSQL_PORT') ?: '3306';
 $user = getenv('MYSQL_USER') ?: 'root';
 $pass = getenv('MYSQL_PASSWORD') ?: 'root';
-$dbName = 'payping_row3_journal_ci';
+// Destructive MySQL fixtures are CI-only and require explicit opt-in.
+$runId = getenv('GITHUB_RUN_ID') ?: '';
+$runAttempt = getenv('GITHUB_RUN_ATTEMPT') ?: '';
+if (getenv('GITHUB_ACTIONS') !== 'true'
+    || getenv('PAYPING_MYSQL_TEST_ALLOW_DATABASE_RESET') !== '1'
+    || !in_array($host, ['127.0.0.1', 'localhost', '::1'], true)
+    || !preg_match('/^[0-9]+$/D', $runId)
+    || !preg_match('/^[0-9]+$/D', $runAttempt)) {
+    fwrite(STDERR, "REFUSED: destructive rollback fixture is CI-only and loopback-only.\\n");
+    exit(2);
+}
+$dbName = 'payping_row3_journal_ci_' . $runId . '_' . $runAttempt;
+
 
 $admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
-$admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
+$admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+register_shutdown_function(static function () use ($admin, $dbName): void { try { $admin->exec("DROP DATABASE IF EXISTS `{$dbName}`"); } catch (Throwable $e) { fwrite(STDERR, "WARNING: rollback fixture cleanup failed.\\n"); } });
 $admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
