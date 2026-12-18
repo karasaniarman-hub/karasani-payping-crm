@@ -138,3 +138,29 @@
 - هیچ تغییری در میزبان، Docker، Vault، شبکه، Compose، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
 - CI برای commitهای جدید باید جداگانه بررسی شود؛ نتیجه runهای قبلی به این تغییرات تعمیم داده نمی‌شود.
 - PR #2 همچنان OPEN / DRAFT / NOT MERGED است.
+
+
+## اصلاحیه #42 — اثبات اجرای موفق GitHub Actions روی APP Host — 2026-12-18
+
+### اتصال Runner و اجرای واقعی
+- برای رفع وابستگی به اجرای دستی دستورات، workflow میزبان به trigger محدود push روی شاخه assistant/row-4-secure-secrets و فقط هنگام تغییر فایل خودش مجهز شد؛ workflow_dispatch نیز حفظ شد.
+- Commit فعال‌سازی: 8300bc21abc93bc0f0fe1152a12afe25fba779f2.
+- GitHub Actions run شماره 1، شناسه 50253002098، workflow با نام Vault host preflight، روی Runner اختصاصی karasani-app-01-vault-preflight و machine karasani-app-01 اجرا شد.
+- نتیجه: completed / success. Job preflight و step اجرای فرمان هر دو موفق بودند.
+- فرمان از طریق GitHub Actions اجرا شد: sudo -n /usr/local/sbin/karasani-payping-vault-connect preflight. بنابراین مسیر GitHub → self-hosted Runner → APP Host عملاً اثبات شده است.
+- Workflow فقط entrypoint ثابت و root-owned را با آرگومان ثابت preflight فراخوانی می‌کند؛ checkout سورس یا اجرای کد PR روی host انجام نمی‌شود.
+
+### شواهد زنده میزبان از گزارش workflow
+- PHP container: karasanicrm-php، وضعیت running، image local/karasanicrm-php:8.3.6، Compose project/service برابر karasanicrm/php.
+- شبکه‌های PHP: karasanicrm_backend و karasanicrm_egress.
+- Vault container: karasani-vault، وضعیت running، image hashicorp/vault:2.2.2، شبکه فقط karasani-vault-internal.
+- SHARED_DOCKER_NETWORK=NO.
+- Mountهای PHP شامل source، .env، logs، private، invoices و uploads هستند؛ CA گواهی Vault و token sink در mountهای PHP دیده نشدند.
+- Vault دارای CA و server certificate/key mount است؛ گزارش فقط مقصد و mode را ثبت می‌کند و محتوای فایل‌ها را نمی‌خواند.
+
+### تصمیم ایمنی و مرز تغییر
+- Runner bridge اکنون عملیاتی و آزموده‌شده است؛ از این پس preflightهای ثابت را می‌توان از GitHub Actions اجرا کرد، بدون درخواست اجرای دستی از کاربر.
+- با این حال، PHP شناسایی‌شده عضو Compose project karasanicrm است و شواهد این preflight ثابت نمی‌کند که این سرویس Sandbox مستقل است. بنابراین اتصال آن به شبکه Vault، افزودن CA/token mounts یا تغییر Compose فعلاً اجرا نشد تا احتمال تغییر ناخواسته محیط فعال/Production حذف شود.
+- هیچ تغییری در Docker network، Compose، Vault، token، policy، mount، CRM runtime، DB، Worker یا Production انجام نشده است. فقط فایل workflow در شاخه GitHub تغییر کرده است.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED است؛ main تغییر نکرده است.
+- اجرای موفق preflight فقط اتصال Runner و مشاهده metadata میزبان را اثبات می‌کند؛ اتصال واقعی PHP به Vault، TLS، token policy و Transit wrap/unwrap هنوز اثبات نشده‌اند.
