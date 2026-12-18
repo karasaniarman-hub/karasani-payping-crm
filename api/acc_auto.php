@@ -203,6 +203,19 @@ function acc_auto_settlement(int $cid, int $sid, int $uid, bool $throwOnError = 
         }
 
         $method = (string)$set['method'];
+
+        // PayPing receipts are journaled atomically by PayPingPaymentFinalizer
+        // (payping_clearing -> AR/customer_advances). Sending one through this
+        // generic receipt writer would incorrectly debit cash/bank and compete
+        // for the same settlement journal reference. Keep one accounting owner.
+        if ($method === 'payping') {
+            error_log('ACC[payping_generic_settlement_blocked] cid=' . $cid . ' sid=' . $sid);
+            if ($throwOnError) {
+                throw new RuntimeException('PayPing settlements must be accounted by the PayPing finalizer.');
+            }
+            return;
+        }
+
         $ar = acc_by_key($cid, 'ar');
         if (!$ar) {
             if ($throwOnError) throw new RuntimeException('Accounts receivable mapping is missing.');
