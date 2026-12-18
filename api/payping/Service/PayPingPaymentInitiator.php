@@ -33,7 +33,7 @@ final class PayPingPaymentInitiator
      * @return array{status:string,transaction_id?:int,redirect_url?:string,idempotent?:bool,reason?:string}
      */
     public function start(int $companyId, int $orderId, ?int $actorUserId,
-                          string $idempotencyKey, string $payerIdentity, string $payerName): array
+                          string $idempotencyKey, string $payerIdentity, string $payerName, ?int $requestedAmount = null): array
     {
         if ($companyId <= 0 || $orderId <= 0 || ($actorUserId !== null && $actorUserId <= 0)) {
             throw new \InvalidArgumentException('Tenant/order identifiers must be positive; optional actor ID must also be positive.');
@@ -41,12 +41,15 @@ final class PayPingPaymentInitiator
         if (!preg_match('/^[A-Za-z0-9._:-]{8,64}$/', $idempotencyKey)) {
             throw new \InvalidArgumentException('Idempotency-Key must be 8-64 safe characters.');
         }
+        if ($requestedAmount !== null && $requestedAmount <= 0) {
+            throw new \\InvalidArgumentException('Requested payment amount must be a positive integer.');
+        }
         if (trim($payerIdentity) === '' || trim($payerName) === '') {
             throw new \InvalidArgumentException('Server-resolved payer identity and name are required.');
         }
 
         $intent = $this->repository->transaction(function () use (
-            $companyId, $orderId, $actorUserId, $idempotencyKey
+            $companyId, $orderId, $actorUserId, $idempotencyKey, $requestedAmount
         ): array {
             $order = $this->repository->lockOrder($companyId, $orderId);
             if (!$order) throw new PaymentInitiationException('order_not_found_in_tenant');
@@ -71,6 +74,9 @@ final class PayPingPaymentInitiator
                 if ((int)$existing['order_id'] !== $orderId) {
                     throw new PaymentInitiationException('idempotency_key_reused_for_another_order');
                 }
+                if ($requestedAmount !== null && (int)$existing['amount'] !== $requestedAmount) {
+                    throw new PaymentInitiationException('idempotency_key_reused_with_different_amount');
+                }
                 return ['kind' => 'existing', 'attempt' => $existing];
             }
 
@@ -87,8 +93,14 @@ final class PayPingPaymentInitiator
             if ($invoiceAmount <= 0 || $collected < 0 || $reserved < 0) {
                 throw new PaymentInitiationException('order_payment_capacity_invalid');
             }
-            $amount = $invoiceAmount - $collected - $reserved;
-            if ($amount <= 0) throw new PaymentInitiationException('order_has_no_payable_balance');
+            $available = $invoiceAmount - $collected - $reserved;
+            if ($available <= 0) throw new PaymentInitiationException('order_has_no_payable_balance');
+            $isConsignment = in_array((string)($order['payment_type'] ?? ''), ['consignment', 'امانی'], true);
+            if ($requestedAmount !== null && !$isConsignment) {
+                throw new PaymentInitiationException('partial_amount_only_allowed_for_consignment');
+            }
+            $amount = $requestedAmount ?? $available;
+            if ($amount > $available) throw new PaymentInitiationException('requested_amount_exceeds_order_balance');
             if ($amount > 2147483647) throw new PaymentInitiationException('payping_amount_exceeds_int32');
 
             $token = CallbackToken::issue();
