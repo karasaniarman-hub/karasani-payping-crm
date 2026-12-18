@@ -26,14 +26,26 @@ jobs:
     runs-on: [self-hosted, linux, karasani-sandbox]
     timeout-minutes: 5
     steps:
-      - name: Read-only Docker and Vault host preflight
+      - name: Validate restricted root manager and inspect CRM/Vault topology
         shell: bash
         run: |
           set -euo pipefail
-          test -x /usr/local/sbin/karasani-payping-vault-connect
-          sudo -n /usr/local/sbin/karasani-payping-vault-connect preflight
+          test -x /usr/local/sbin/karasani-payping-host-manager
+          sudo -n /usr/local/sbin/karasani-payping-host-manager preflight
 
-      - name: Read-only identify the documented CRM Sandbox source tree
+      - name: Inspect documented Sandbox containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/karasani-payping-host-manager sandbox-inventory
+
+      - name: Inspect Vault seal and initialization status
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/karasani-payping-host-manager vault-preflight
+
+      - name: Read-only inspect the documented CRM Sandbox source tree
         shell: bash
         run: |
           set -euo pipefail
@@ -54,7 +66,7 @@ jobs:
           git -C "$ROOT" status --short --branch
           if [[ -d "$ROOT/api/payping" ]]; then
             echo "PAYPING_SOURCE_TREE=FOUND"
-            find "$ROOT/api/payping" -maxdepth 6 -type f -printf '%P\n' | sort
+            find "$ROOT/api/payping" -maxdepth 6 -type f -printf '%P\\n' | sort
           else
             echo "PAYPING_SOURCE_TREE=NOT_FOUND"
           fi
