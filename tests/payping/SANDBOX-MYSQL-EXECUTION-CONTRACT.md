@@ -6,7 +6,7 @@ This document defines the only permitted execution path for the three MySQL inte
 
 - Repository: `karasaniarman-hub/karasani-payping-crm`
 - Test branch: `assistant/payping-mysql-tests-isolated`
-- Expected test commit (update only after reviewing the branch head): `34bad5d8761ab1734d7165aadb52de3aa3caa61b`
+- Expected test commit (update only after reviewing the branch head): `e8870e38982b50a5f3c248c65e437fb9bae42bb7`
 - Database: `payping_test_20261211`
 - MySQL container: `kcrm-payping-sbx-mysql-clean-20261210`
 
