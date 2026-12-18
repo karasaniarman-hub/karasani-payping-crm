@@ -24,10 +24,10 @@ final class InitiationTestRepository implements PaymentInitiationRepository {
     public array $attempts = [];
     public array $outcomes = [];
     public int $createCalls = 0;
-    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true, public string $orderStatus='confirmed') {}
+    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true, public string $orderStatus='confirmed', public string $paymentType='cash') {}
     public function transaction(callable $work): mixed { return $work(); }
     public function lockOrder(int $companyId,int $orderId): ?array {
-        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>$this->orderStatus];
+        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>$this->orderStatus,'payment_type'=>$this->paymentType];
     }
     public function lockStoreForPaymentGate(int $companyId,int $storeId): bool { return true; }
     public function findByIdempotencyKey(int $companyId,string $key): ?array {
@@ -75,14 +75,14 @@ final class InitiationTestSecrets implements TenantPayPingSecretProvider {
 }
 final class InitiationTestTransport implements PayPingTransport {
     public int $calls=0;
-    public function __construct(private string $mode='success') {}
+    public function __construct(private string $mode='success', private int $expectedAmount=10000) {}
     public function send(string $method,string $path,string $token,?array $body=null): PayPingHttpResponse {
         $this->calls++;
         if ($method!=='POST' || $path!=='/v3/pay' || $token!=='synthetic-token') throw new RuntimeException('unexpected Create request');
         if ($this->mode==='throw') throw new RuntimeException('synthetic timeout');
         if ($this->mode==='reject') return new PayPingHttpResponse(401,['message'=>'rejected']);
-        if ($this->mode==='mismatch') return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>9999]);
-        return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>10000]);
+        if ($this->mode==='mismatch') return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>$this->expectedAmount-1]);
+        return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>$this->expectedAmount]);
     }
 }
 function check(bool $ok,string $message): void { if (!$ok) throw new RuntimeException('FAIL: '.$message); }
