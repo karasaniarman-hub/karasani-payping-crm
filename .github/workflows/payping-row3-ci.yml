@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - assistant/row-3-accounting-integrity
+      - assistant/row-1-finalizer-repository-prep
   pull_request:
     branches:
       - row-3-accounting-integrity
+      - assistant/row-3-accounting-integrity
   workflow_dispatch:
 
 permissions:
@@ -58,6 +60,8 @@ jobs:
       - name: MySQL 8 accounting journal rollback integration
         run: php tests/payping/verify-accounting-rollback-mysql.php
       - name: MySQL 8 PayPing finalizer regression integration
+        env:
+          PAYPING_FINALIZER_TEST_ALLOW_DATABASE_RESET: '1'
         run: php tests/payping/verify-finalizer-mysql.php
       - name: MySQL 8 actual manual route and finalizer integration
         run: php tests/payping/verify-manual-route-finalizer-mysql.php
