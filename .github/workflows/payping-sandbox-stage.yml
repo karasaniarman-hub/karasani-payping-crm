@@ -1,12 +1,6 @@
 name: Stage reviewed PayPing source to Sandbox
 
 on:
-  push:
-    branches:
-      - assistant/sandbox-deploy-path
-    paths:
-      - .github/workflows/payping-sandbox-stage.yml
-      - ops/payping/karasani-payping-sandbox-stage-source.py
   workflow_dispatch:
 
 permissions:
