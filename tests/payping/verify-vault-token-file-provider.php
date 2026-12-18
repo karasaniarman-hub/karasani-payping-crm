@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-use Karasani\\PayPing\\Security\\VaultTokenFileProvider;
+use Karasani\PayPing\Security\VaultTokenFileProvider;
 
 require dirname(__DIR__, 2) . '/api/payping/Security/VaultTokenProvider.php';
 require dirname(__DIR__, 2) . '/api/payping/Security/VaultTokenFileProvider.php';
 
 function vault_token_file_check(bool $ok, string $label): void {
-    if (!$ok) { fwrite(STDERR, "FAIL: {$label}\\n"); exit(1); }
-    echo "PASS: {$label}\\n";
+    if (!$ok) { fwrite(STDERR, "FAIL: {$label}\n"); exit(1); }
+    echo "PASS: {$label}\n";
 }
 
 function vault_token_file_rejects(callable $work): bool {
@@ -29,7 +29,7 @@ try {
         fn() => (new VaultTokenFileProvider($tokenPath))->token()
     ), 'missing token sink is rejected');
 
-    file_put_contents($tokenPath, "hvs.test-short-lived-token\\n");
+    file_put_contents($tokenPath, "hvs.test-short-lived-token\n");
     chmod($tokenPath, 0600);
     $provider = new VaultTokenFileProvider($tokenPath);
     vault_token_file_check(
@@ -37,7 +37,7 @@ try {
         'valid token is read from a restricted sink file'
     );
 
-    file_put_contents($tokenPath, "hvs.renewed-token\\n");
+    file_put_contents($tokenPath, "hvs.renewed-token\n");
     vault_token_file_check(
         $provider->token() === 'hvs.renewed-token',
         'token is reread on each call to observe Agent renewal'
@@ -67,7 +67,7 @@ try {
         fn() => (new VaultTokenFileProvider($linkPath))->token()
     ), 'symlink token sink is rejected');
 
-    echo "VERIFY_VAULT_TOKEN_FILE_PROVIDER=PASS (8 assertions)\\n";
+    echo "VERIFY_VAULT_TOKEN_FILE_PROVIDER=PASS (8 assertions)\n";
 } finally {
     @unlink($linkPath);
     @unlink($tokenPath);
