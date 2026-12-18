@@ -24,10 +24,10 @@ final class InitiationTestRepository implements PaymentInitiationRepository {
     public array $attempts = [];
     public array $outcomes = [];
     public int $createCalls = 0;
-    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true, public string $orderStatus='confirmed') {}
+    public function __construct(public int $collected=0, public int $reserved=0, public bool $enabled=true, public string $orderStatus='confirmed', public string $paymentType='cash') {}
     public function transaction(callable $work): mixed { return $work(); }
     public function lockOrder(int $companyId,int $orderId): ?array {
-        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>$this->orderStatus];
+        return ['id'=>$orderId,'company_id'=>$companyId,'store_id'=>55,'order_no'=>'T-100','final_amount'=>10000,'status'=>$this->orderStatus,'payment_type'=>$this->paymentType];
     }
     public function lockStoreForPaymentGate(int $companyId,int $storeId): bool { return true; }
     public function findByIdempotencyKey(int $companyId,string $key): ?array {
@@ -75,14 +75,14 @@ final class InitiationTestSecrets implements TenantPayPingSecretProvider {
 }
 final class InitiationTestTransport implements PayPingTransport {
     public int $calls=0;
-    public function __construct(private string $mode='success') {}
+    public function __construct(private string $mode='success', private int $expectedAmount=10000) {}
     public function send(string $method,string $path,string $token,?array $body=null): PayPingHttpResponse {
         $this->calls++;
         if ($method!=='POST' || $path!=='/v3/pay' || $token!=='synthetic-token') throw new RuntimeException('unexpected Create request');
         if ($this->mode==='throw') throw new RuntimeException('synthetic timeout');
         if ($this->mode==='reject') return new PayPingHttpResponse(401,['message'=>'rejected']);
-        if ($this->mode==='mismatch') return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>9999]);
-        return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>10000]);
+        if ($this->mode==='mismatch') return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>$this->expectedAmount-1]);
+        return new PayPingHttpResponse(200,['paymentCode'=>'pc-1','url'=>'https://pay.example/1','amount'=>$this->expectedAmount]);
     }
 }
 function check(bool $ok,string $message): void { if (!$ok) throw new RuntimeException('FAIL: '.$message); }
@@ -138,4 +138,32 @@ $mismatch=$svc5->start(7,105,12,'idem-key-0005','09120000000','Test Buyer');
 check($mismatch['status']==='manual_review' && $repo5->outcomes===['unknown'],'amount mismatch requires review');
 check($transport5->calls===1,'mismatched Create called once');
 echo "PASS: mismatched provider amount requires manual review\n";
-echo "VERIFY_PAYMENT_INITIATION_TESTS=PASS (6 scenarios)\n";
+$partialRepo=new InitiationTestRepository(paymentType: 'consignment');
+$partialTransport=new InitiationTestTransport('success', 2500);
+$partialSvc=new PayPingPaymentInitiator($partialRepo,new PayPingClient($partialTransport),new InitiationTestSecrets(),'https://crm.example/api/payping/callback');
+$partial=$partialSvc->start(7,106,12,'idem-key-partial1','09120000000','Test Buyer',2500);
+check($partial['status']==='payment_pending' && $partialRepo->attempts[0]['amount']===2500,'consignment requested amount is reserved and sent');
+check($partialTransport->calls===1,'partial amount creates exactly one PayPing request');
+$partialReplay=$partialSvc->start(7,106,12,'idem-key-partial1','09120000000','Test Buyer',2500);
+check(($partialReplay['idempotent']??false)===true && $partialTransport->calls===1,'same partial amount is idempotent');
+try { $partialSvc->start(7,106,12,'idem-key-partial1','09120000000','Test Buyer',2000); throw new RuntimeException('expected idempotency amount mismatch'); }
+catch (Karasani\\PayPing\\Service\\PaymentInitiationException $e) { check($e->reasonCode==='idempotency_key_reused_with_different_amount','idempotency amount mismatch reason'); }
+echo "PASS: consignment partial amount and amount-bound idempotency\\n";
+
+$tooMuchRepo=new InitiationTestRepository(paymentType: 'consignment');
+$tooMuchTransport=new InitiationTestTransport();
+$tooMuchSvc=new PayPingPaymentInitiator($tooMuchRepo,new PayPingClient($tooMuchTransport),new InitiationTestSecrets(),'https://crm.example/api/payping/callback');
+try { $tooMuchSvc->start(7,107,12,'idem-key-too-much','09120000000','Test Buyer',10001); throw new RuntimeException('expected amount-over-balance rejection'); }
+catch (Karasani\\PayPing\\Service\\PaymentInitiationException $e) { check($e->reasonCode==='requested_amount_exceeds_order_balance','amount-over-balance reason'); }
+check($tooMuchTransport->calls===0 && $tooMuchRepo->createCalls===0,'over-balance amount never reaches provider');
+echo "PASS: partial amount cannot exceed invoice balance\\n";
+
+$cashRepo=new InitiationTestRepository(paymentType: 'cash');
+$cashTransport=new InitiationTestTransport();
+$cashSvc=new PayPingPaymentInitiator($cashRepo,new PayPingClient($cashTransport),new InitiationTestSecrets(),'https://crm.example/api/payping/callback');
+try { $cashSvc->start(7,108,12,'idem-key-cash-part','09120000000','Test Buyer',2500); throw new RuntimeException('expected non-consignment partial rejection'); }
+catch (Karasani\\PayPing\\Service\\PaymentInitiationException $e) { check($e->reasonCode==='partial_amount_only_allowed_for_consignment','non-consignment partial rejection reason'); }
+check($cashTransport->calls===0 && $cashRepo->createCalls===0,'non-consignment partial never reaches provider');
+echo "PASS: partial amount is restricted to consignment\\n";
+
+echo "VERIFY_PAYMENT_INITIATION_TESTS=PASS (9 scenarios)\\n";

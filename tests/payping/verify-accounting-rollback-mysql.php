@@ -3,19 +3,21 @@ declare(strict_types=1);
 
 $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
 $port = getenv('MYSQL_PORT') ?: '3306';
-$user = getenv('MYSQL_USER') ?: 'root';
-$pass = getenv('MYSQL_PASSWORD') ?: 'root';
-$dbName = 'payping_row3_journal_ci';
-
-$admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-]);
-$admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
-$admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+$user = getenv('MYSQL_USER') ?: '';
+$pass = getenv('MYSQL_PASSWORD');
+$dbName = 'payping_test_20261211';
+if ($user === '' || $pass === false || $pass === '') {
+    fwrite(STDERR, "MYSQL_USER and MYSQL_PASSWORD are required; refusing unsafe defaults.\n");
+    exit(2);
+}
 $pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false,
 ]);
+if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== $dbName) {
+    throw new RuntimeException('Connected database is not the approved PayPing test database.');
+}
 
 function db(): PDO {
     global $pdo;
@@ -30,18 +32,18 @@ function assert_true(bool $condition, string $message): void {
 }
 
 $schemas = [
-"CREATE TABLE accounts (
+"CREATE TEMPORARY TABLE accounts (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   system_key VARCHAR(40) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB",
-"CREATE TABLE orders (
+"CREATE TEMPORARY TABLE orders (
   id BIGINT PRIMARY KEY,
   company_id BIGINT NOT NULL,
   order_no VARCHAR(40) NOT NULL
 ) ENGINE=InnoDB",
-"CREATE TABLE settlements (
+"CREATE TEMPORARY TABLE settlements (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   store_id BIGINT NOT NULL,
@@ -52,7 +54,7 @@ $schemas = [
   check_number VARCHAR(50) NULL,
   check_status VARCHAR(16) NULL
 ) ENGINE=InnoDB",
-"CREATE TABLE journal_entries (
+"CREATE TEMPORARY TABLE journal_entries (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   entry_no VARCHAR(30) NOT NULL,
@@ -69,7 +71,7 @@ $schemas = [
   UNIQUE KEY uq_je_ref (company_id, ref_type, ref_id),
   UNIQUE KEY uq_je_no (company_id, entry_no)
 ) ENGINE=InnoDB",
-"CREATE TABLE journal_lines (
+"CREATE TEMPORARY TABLE journal_lines (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   company_id BIGINT NOT NULL,
   entry_id BIGINT NOT NULL,
@@ -104,8 +106,8 @@ assert_true((int)$pdo->query("SELECT total_debit=total_credit FROM journal_entri
 
 // Inject a failure after the journal header is inserted but while its first line
 // is written. Strict mode must propagate it so the caller rolls back both rows.
-$pdo->exec("CREATE TRIGGER fail_journal_line BEFORE INSERT ON journal_lines
-            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected journal line failure'");
+// Session-local CHECK constraint injects a failure without persistent triggers.
+$pdo->exec("ALTER TABLE journal_lines ADD CONSTRAINT chk_ppci_injected_failure CHECK (1=0)");
 $pdo->beginTransaction();
 $pdo->exec("INSERT INTO settlements (id,company_id,store_id,order_id,amount,method,paid_at)
             VALUES (101,1,20,10,50,'cash','2026-12-16')");
@@ -140,5 +142,4 @@ assert_true((string)$pdo->query("SELECT check_status FROM settlements WHERE id=1
 assert_true((int)$pdo->query("SELECT COUNT(*) FROM journal_entries WHERE ref_type='check_cleared' AND ref_id=102")->fetchColumn() === 0,
     'failed cleared-check journal leaves no partial journal');
 
-$admin->exec("DROP DATABASE `{$dbName}`");
 echo "VERIFY_ROW3_ACCOUNTING_ROLLBACK=PASS\n";
