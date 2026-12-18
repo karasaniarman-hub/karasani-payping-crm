@@ -100,8 +100,9 @@ def main():
                     continue
                 source_file = root_path / name
                 info = source_file.lstat()
-                if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_nlink != 1:
-                    fail("source contains a non-regular, linked, or special file")
+                if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                        or info.st_nlink != 1 or info.st_uid != RUNNER_UID):
+                    fail("source contains a non-regular, linked, special, or untrusted-owner file")
                 if info.st_size > MAX_FILE_SIZE:
                     fail("individual source file exceeds size limit")
                 files += 1
@@ -115,6 +116,11 @@ def main():
                                  getattr(os, "O_NOFOLLOW", 0),
                                  0o755 if info.st_mode & 0o111 else 0o644)
                 with os.fdopen(fd_in, "rb") as src, os.fdopen(fd_out, "wb") as dst:
+                    opened = os.fstat(src.fileno())
+                    if (not stat.S_ISREG(opened.st_mode) or opened.st_uid != RUNNER_UID
+                            or opened.st_nlink != 1 or opened.st_ino != info.st_ino
+                            or opened.st_dev != info.st_dev):
+                        fail("source file changed during staging")
                     shutil.copyfileobj(src, dst, length=1024 * 1024)
 
         (destination / "DEPLOYED_COMMIT.txt").write_text(commit + "\n", encoding="ascii")
