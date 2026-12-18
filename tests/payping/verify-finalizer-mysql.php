@@ -7,18 +7,21 @@ use Karasani\PayPing\Service\VerifiedPaymentProof;
 
 $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
 $port = getenv('MYSQL_PORT') ?: '3306';
-$user = getenv('MYSQL_USER') ?: 'root';
-$pass = getenv('MYSQL_PASSWORD') ?: 'root';
-$dbName = 'payping_row2_finalizer_ci';
-$admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-]);
-$admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
-$admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+$user = getenv('MYSQL_USER') ?: '';
+$pass = getenv('MYSQL_PASSWORD');
+$dbName = 'payping_test_20261211';
+if ($user === '' || $pass === false || $pass === '') {
+    fwrite(STDERR, "MYSQL_USER and MYSQL_PASSWORD are required; refusing unsafe defaults.\n");
+    exit(2);
+}
 $pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false,
 ]);
+if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== $dbName) {
+    throw new RuntimeException('Connected database is not the approved PayPing test database.');
+}
 
 function check_result(bool $condition, string $message): void {
     if (!$condition) {
@@ -51,18 +54,18 @@ function seed_payment(PDO $pdo, int $companyId, int $txId, int $orderId, int $am
 }
 
 $schemas = [
-"CREATE TABLE stores (id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL) ENGINE=InnoDB",
-"CREATE TABLE orders (
+"CREATE TEMPORARY TABLE stores (id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL) ENGINE=InnoDB",
+"CREATE TEMPORARY TABLE orders (
  id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL, store_id BIGINT NOT NULL,
  user_id BIGINT NULL, order_no VARCHAR(40) NOT NULL, final_amount BIGINT NOT NULL,
  status VARCHAR(24) NOT NULL, delivery_status VARCHAR(24) NOT NULL
 ) ENGINE=InnoDB",
-"CREATE TABLE accounts (
+"CREATE TEMPORARY TABLE accounts (
  id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL, system_key VARCHAR(40) NOT NULL,
  type VARCHAR(20) NOT NULL, nature VARCHAR(20) NOT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1,
  UNIQUE KEY uq_company_system (company_id,system_key)
 ) ENGINE=InnoDB",
-"CREATE TABLE settlements (
+"CREATE TEMPORARY TABLE settlements (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, store_id BIGINT NOT NULL,
  order_id BIGINT NULL, amount BIGINT NOT NULL, method VARCHAR(24) NOT NULL, paid_at DATE NOT NULL,
  reference VARCHAR(100) NULL, note TEXT NULL, check_status VARCHAR(16) NULL, created_by BIGINT NULL,
@@ -71,7 +74,7 @@ $schemas = [
  UNIQUE KEY uq_settlement_source_ref (company_id,source,source_ref),
  KEY idx_set_company_order (company_id,order_id)
 ) ENGINE=InnoDB",
-"CREATE TABLE order_payment_transactions (
+"CREATE TEMPORARY TABLE order_payment_transactions (
  id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL, order_id BIGINT NOT NULL, provider VARCHAR(24) NOT NULL,
  client_ref_id VARCHAR(100) NOT NULL, payment_code VARCHAR(100) NOT NULL, payment_ref_id BIGINT NOT NULL,
  amount BIGINT NOT NULL, status VARCHAR(32) NOT NULL, reservation_state VARCHAR(16) NOT NULL,
@@ -79,18 +82,18 @@ $schemas = [
  verification_evidence VARCHAR(64) NULL, verified_at DATETIME NULL, last_http_status INT NULL,
  last_error_code VARCHAR(64) NULL, updated_at DATETIME NULL
 ) ENGINE=InnoDB",
-"CREATE TABLE order_payment_notifications (
+"CREATE TEMPORARY TABLE order_payment_notifications (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, transaction_id BIGINT NOT NULL,
  callback_status TINYINT NOT NULL, client_ref_id VARCHAR(100) NOT NULL, payment_code VARCHAR(100) NOT NULL,
  payment_ref_id BIGINT NOT NULL, reported_amount BIGINT NOT NULL, processing_state VARCHAR(16) NOT NULL
 ) ENGINE=InnoDB",
-"CREATE TABLE order_payment_allocations (
+"CREATE TEMPORARY TABLE order_payment_allocations (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, order_id BIGINT NOT NULL,
  transaction_id BIGINT NOT NULL, settlement_id BIGINT NOT NULL, amount BIGINT NOT NULL,
  UNIQUE KEY uq_company_transaction (company_id,transaction_id),
  UNIQUE KEY uq_company_settlement (company_id,settlement_id)
 ) ENGINE=InnoDB",
-"CREATE TABLE journal_entries (
+"CREATE TEMPORARY TABLE journal_entries (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, entry_no VARCHAR(30) NOT NULL,
  entry_date DATE NOT NULL, kind VARCHAR(20) NOT NULL, description VARCHAR(255) NULL,
  status VARCHAR(20) NOT NULL, total_debit BIGINT NOT NULL, total_credit BIGINT NOT NULL,
@@ -98,7 +101,7 @@ $schemas = [
  created_actor_type VARCHAR(16) NOT NULL DEFAULT 'user', posted_at DATETIME NULL,
  UNIQUE KEY uq_je_no (company_id,entry_no), UNIQUE KEY uq_je_ref (company_id,ref_type,ref_id)
 ) ENGINE=InnoDB",
-"CREATE TABLE journal_lines (
+"CREATE TEMPORARY TABLE journal_lines (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, company_id BIGINT NOT NULL, entry_id BIGINT NOT NULL,
  account_id BIGINT NOT NULL, debit BIGINT NOT NULL, credit BIGINT NOT NULL,
  description VARCHAR(255) NULL, store_id BIGINT NULL, user_id BIGINT NULL,
@@ -179,8 +182,8 @@ check_result((int)$pdo->query("SELECT COUNT(*) FROM settlements WHERE company_id
 // The finalizer must roll back every financial row and leave the reservation active.
 seed_order($pdo,1,40,20,100,'INV-40');
 seed_payment($pdo,1,500,40,25,'client-500','code-500',900500);
-$pdo->exec("CREATE TRIGGER fail_payping_journal_line BEFORE INSERT ON journal_lines
-            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected PayPing journal line failure'");
+// A session-local CHECK constraint injects a deterministic write failure.
+$pdo->exec("ALTER TABLE journal_lines ADD CONSTRAINT chk_ppci_injected_failure CHECK (1=0)");
 $failed=false;
 try {
     $finalizer->finalize(1,500,proof_for(25,'client-500','code-500',900500));
@@ -196,5 +199,4 @@ $state=$pdo->query("SELECT status,reservation_state FROM order_payment_transacti
 check_result($state['status']==='verification_pending' && $state['reservation_state']==='active',
  'journal failure preserves the pending payment reservation for retry/review');
 
-$admin->exec("DROP DATABASE `{$dbName}`");
 echo "VERIFY_ROW2_FINALIZER_MYSQL=PASS\n";
