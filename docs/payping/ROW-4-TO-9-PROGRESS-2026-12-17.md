@@ -540,3 +540,34 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - هنوز KmsRuntime به Provider واقعی متصل نشده و اتصال واقعی PHP به Vault یا Wrap/Unwrap زنده اثبات نشده است. CI جدید باید برای commit جاری PASS شود.
 
 **گام بعد:** بررسی مسیرهای تنظیمات و bootstrap واقعی CRM برای تزریق VaultTransitKmsKeyEncryptionService و VaultTokenFileProvider بدون secret در ENV یا کد؛ تا قبل از مشخص‌شدن مسیر امن فایل sink و مجوز تغییر زیرساخت، فقط توسعه و تست GitHub ادامه می‌یابد. هیچ تغییری روی Vault، شبکه، Sandbox، DB، Worker یا Production انجام نشده است.
+
+
+## اصلاحیه #35 — تأیید CI و نتیجه بررسی نقطه اتصال KMS در CRM — 2026-12-18
+
+این اصلاحیه وضعیت CI و یافته‌های بررسی bootstrap را ثبت می‌کند و اصلاحیه #34 درباره خارج بودن handover/انتقال مالکیت از دامنه را حفظ می‌کند.
+
+### شواهد CI
+- HEAD شاخه `assistant/row-4-secure-secrets` برابر `301047d63cedd5977ab76af3c71b80a97d1ba0ea` است.
+- اجرای GitHub Actions شماره 336 با شناسه `50243416448` روی همین HEAD با نتیجه `success` پایان یافت.
+- تمام مراحل job شامل PHP syntax، تست‌های پرداخت، JWT/tenant secret، UI contract، Vault token file provider، Vault Transit adapter contract و tenant secret integration test موفق شدند.
+- این نتیجه فقط CI ایزوله را تأیید می‌کند؛ اتصال زنده CRM به Vault یا آزمون واقعی Wrap/Unwrap را تأیید نمی‌کند.
+
+### یافته‌های کد CRM
+- `api/index.php` ابتدا `api/config.php` و `api/helpers.php` را بارگذاری می‌کند و سپس مسیر `payping` را به `api/routes/payping.php` می‌فرستد.
+- `api/config.php` تنظیمات فعلی را از فایل `.env` بارگذاری می‌کند. توکن Vault نباید به این مسیر یا ENV اضافه شود؛ `VaultTokenFileProvider` باید توکن را فقط از فایل sink بخواند.
+- `api/routes/payping.php` در مسیرهای PUT secrets و create، `KmsRuntime::service()` را فراخوانی می‌کند.
+- `KmsRuntime::service()` فعلاً فقط تابع میزبان `karasani_payping_kms_key_service()` را resolve می‌کند و در نبود تابع یا نوع سرویس صحیح fail-closed است.
+- `VaultTokenFileProvider`، `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` در bootstrap توسعه بارگذاری می‌شوند؛ اما هیچ factory/config injection در bootstrap واقعی CRM یا تعریف تابع میزبان در شاخه فعلی اثبات نشده است.
+- جست‌وجوی شاخه/مخزن برای hook و نام‌های پیکربندی Vault نتیجه‌ای نداد؛ این فقط نبود نتیجه در جست‌وجوی مخزن است، نه اثبات نبود تنظیم در میزبان اجرا.
+
+### نتیجه و محدودیت
+- مانع بعدی صرفاً نوشتن کد PHP نیست: باید مسیر شبکه از CRM PHP به Vault، فایل CA قابل خواندن، فایل sink توکن با مجوز محدود، و روش امن تزریق آدرس Vault/نام Transit key/مسیر فایل sink به runtime در محیط واقعی مشخص باشد.
+- بررسی‌های قبلی محیط میزبان نشان داده‌اند Vault در شبکه داخلی مجزا قرار دارد و CRM PHP در حال حاضر مسیر شبکه مستقیمی به آن ندارد. بنابراین حتی با factory کد، اتصال زنده بدون تغییرات زیرساختیِ مجاز برقرار نخواهد شد.
+- هیچ تغییری در Vault، auth method، policy، token، شبکه Docker، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
+- PR #2 همچنان OPEN و DRAFT است و Merge نشده است.
+
+### گام بعد
+1. پیش از تغییر کد runtime، قرارداد تزریق تنظیمات غیرمحرمانه و روش workload authentication باید با مسیر واقعی استقرار و مجوزهای میزبان تطبیق داده شود.
+2. مسیر فایل sink و CA باید فقط از mountهای محدود و قابل خواندن توسط PHP انتخاب شوند؛ توکن در ENV، سورس، DB، log یا UI قرار نگیرد.
+3. پس از تأیید مسیر شبکه و هویت سرویس، factory کوچک و fail-closed برای ساخت `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` اضافه و با تست واحد پوشش داده شود.
+4. سپس آزمون زنده Wrap/Unwrap با Vault مجاز و داده آزمایشی غیرواقعی انجام شود؛ تا آن زمان KMS واقعی همچنان BLOCKED تلقی می‌شود.
