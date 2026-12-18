@@ -1,0 +1,31 @@
+name: Vault host preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karasani-vault-host-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    # Dedicated runner; never use this label on a general-purpose/shared runner.
+    runs-on: [self-hosted, linux, x64, karasani-sandbox]
+    timeout-minutes: 5
+    steps:
+      - name: Verify fixed host preflight entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/local/sbin/karasani-payping-vault-connect
+          sudo -n /usr/local/sbin/karasani-payping-vault-connect preflight | tee "$RUNNER_TEMP/vault-host-preflight.txt"
+      - name: Upload redacted preflight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-host-preflight
+          path: ${{ runner.temp }}/vault-host-preflight.txt
+          if-no-files-found: error
+          retention-days: 3
