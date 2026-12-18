@@ -132,7 +132,19 @@ if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') ===
     $user = require_role('manager', 'supervisor', 'visitor');
     $companyId = (int)($user['cid'] ?? 0);
     $actorId = (int)($user['uid'] ?? 0);
-    $orderId = (int)(get_body()['order_id'] ?? 0);
+    $requestBody = get_body();
+    $orderId = (int)($requestBody['order_id'] ?? 0);
+    $requestedAmount = null;
+    if (array_key_exists('amount', $requestBody)) {
+        $rawAmount = $requestBody['amount'];
+        if (!(is_int($rawAmount) || (is_string($rawAmount) && preg_match('/^[1-9][0-9]*$/', $rawAmount)))) {
+            json_error('مبلغ پرداخت باید عدد صحیح مثبت باشد', 400);
+        }
+        $requestedAmount = (int)$rawAmount;
+        if ($requestedAmount <= 0 || (string)$requestedAmount !== (string)$rawAmount) {
+            json_error('مبلغ پرداخت معتبر نیست', 400);
+        }
+    }
     $headers = function_exists('getallheaders') ? getallheaders() : [];
     $idempotencyKey = (string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '');
     foreach ($headers as $name => $value) {
@@ -176,7 +188,7 @@ if (($id ?? '') === 'create' && count($parts ?? []) === 2 && ($method ?? '') ===
             rtrim(APP_URL, '/') . '/api/payping/callback'
         );
         $result = $initiator->start(
-            $companyId, $orderId, $actorId, $idempotencyKey, $payerIdentity, $payerName
+            $companyId, $orderId, $actorId, $idempotencyKey, $payerIdentity, $payerName, $requestedAmount
         );
         $status = (string)($result['status'] ?? '');
         if ($status === 'failed') json_error('ساخت لینک پرداخت ناموفق بود؛ امکان تلاش مجدد با کلید جدید پس از بررسی وجود دارد', 502);
