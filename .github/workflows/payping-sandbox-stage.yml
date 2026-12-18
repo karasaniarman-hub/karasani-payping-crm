@@ -22,7 +22,7 @@ jobs:
       - name: Checkout the exact workflow commit
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: payping-source
           persist-credentials: false
           clean: true
@@ -30,8 +30,8 @@ jobs:
       - name: Stage source into a new immutable Sandbox release directory
         shell: bash
         env:
-          EXPECTED_SHA: \${{ github.sha }}
-          EXPECTED_REF: \${{ github.ref_name }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           test -x /usr/local/sbin/karasani-payping-sandbox-stage-source
