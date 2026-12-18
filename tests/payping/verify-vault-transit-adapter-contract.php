@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use Karasani\\PayPing\\Security\\VaultTokenProvider;
-use Karasani\\PayPing\\Security\\VaultTransitClient;
-use Karasani\\PayPing\\Security\\VaultTransitKmsKeyEncryptionService;
+use Karasani\PayPing\Security\VaultTokenProvider;
+use Karasani\PayPing\Security\VaultTransitClient;
+use Karasani\PayPing\Security\VaultTransitKmsKeyEncryptionService;
 
 require dirname(__DIR__, 2) . '/api/payping/Security/VaultTokenProvider.php';
 require dirname(__DIR__, 2) . '/api/payping/Security/VaultTransitClient.php';
@@ -12,8 +12,8 @@ require dirname(__DIR__, 2) . '/api/payping/Security/KmsKeyEncryptionService.php
 require dirname(__DIR__, 2) . '/api/payping/Security/VaultTransitKmsKeyEncryptionService.php';
 
 function vault_contract_check(bool $ok, string $label): void {
-    if (!$ok) { fwrite(STDERR, "FAIL: {$label}\\n"); exit(1); }
-    echo "PASS: {$label}\\n";
+    if (!$ok) { fwrite(STDERR, "FAIL: {$label}\n"); exit(1); }
+    echo "PASS: {$label}\n";
 }
 
 $provider = new class implements VaultTokenProvider {
@@ -43,7 +43,7 @@ try {
     catch (RuntimeException) { $badAddressRejected = true; }
     vault_contract_check($badAddressRejected, 'credentials embedded in Vault URL are rejected');
 
-    echo "VERIFY_VAULT_TRANSIT_ADAPTER_CONTRACT=PASS (4 assertions)\\n";
+    echo "VERIFY_VAULT_TRANSIT_ADAPTER_CONTRACT=PASS (4 assertions)\n";
 } finally {
     @unlink($ca);
 }
