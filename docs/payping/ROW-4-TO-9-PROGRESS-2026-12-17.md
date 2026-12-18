@@ -102,3 +102,13 @@
 - فقط دو فایل سورس/تست در شاخه `assistant/row-4-secure-secrets` تغییر کردند.
 - هیچ تغییری در میزبان، Vault، Docker، شبکه، Compose، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
 - PR #2 همچنان Draft و ادغام‌نشده است.
+
+
+
+## اصلاحیه #40 — نتیجه CI برای تغییر مجوز token sink — 2026-12-18
+
+- GitHub Actions run #352 (رویداد pull_request، شناسه `50249241105`) برای commit کد `a1cbc6ba9621cb7dc2e7b17bc612d924984a2b91` با وضعیت `completed / success` پایان یافت.
+- Job اصلی `php-and-mysql` موفق شد؛ از جمله مرحله `Vault token file provider contract` که آزمون جدید 9-assertion را اجرا می‌کند.
+- این نتیجه، تغییر کد و آزمون را روی همان commit تأیید می‌کند؛ اتصال واقعی به Vault یا عملکرد live Wrap/Unwrap را تأیید نمی‌کند.
+- پس از commit کد، اصلاحیه مستندات #39 با commit `f36a8abf2cf51f539f543a3a1204b8e78c16af82` ثبت شد. اجرای CI برای HEAD مستنداتی جداگانه است و تا زمان این ثبت هنوز در حال اجرا بود؛ نتیجه run #352 به آن تعمیم داده نمی‌شود.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED است.
