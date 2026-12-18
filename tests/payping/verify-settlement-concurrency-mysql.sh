@@ -15,11 +15,11 @@ fi
 SUFFIX="${RUN_ID}_${RUN_ATTEMPT}"
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
-DB_NAME="${DB_NAME}_${SUFFIX}"
+DB_NAME="payping_row3_concurrency_${SUFFIX}"
 cleanup() { sql -e "DROP DATABASE IF EXISTS \`${DB_NAME}\`" || true; }
 trap cleanup EXIT
 
-sql -e 'CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+sql -e "CREATE DATABASE `${DB_NAME}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 sql ${DB_NAME} <<'SQL'
 CREATE TABLE stores (
   id BIGINT PRIMARY KEY,
