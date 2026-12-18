@@ -5,12 +5,13 @@ MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
 MYSQL_PORT="${MYSQL_PORT:-3306}"
 MYSQL_USER="${MYSQL_USER:-}"
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-}"
+export MYSQL_PWD="$MYSQL_PASSWORD"
 MYSQL_DATABASE="payping_test_20261211"
 if [[ -z "$MYSQL_USER" || -z "$MYSQL_PASSWORD" ]]; then
   echo "MYSQL_USER and MYSQL_PASSWORD are required; refusing unsafe defaults." >&2
   exit 2
 fi
-MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --database="$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names)
+MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --database="$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
 OWNED_FIXTURES_CREATED=0
 cleanup() {
