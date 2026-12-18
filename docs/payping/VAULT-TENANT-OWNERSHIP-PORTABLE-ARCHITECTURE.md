@@ -107,3 +107,35 @@ PayPing به هر مستأجر/شرکت CRM یک API Key پذیرندگی می�
 - Issue #4 — مرجع پیگیری همین طراحی.
 
 **جمع‌بندی:** مسئله این مرحله حفاظت از API Keyهای PayPing مستأجران CRM است، نه ساخت یک سامانه پیچیده کلید جداگانه برای هر شرکت. Vault موجود پایه کار را فراهم کرده، اما اتصال امن و آزمون‌شده CRM به آن هنوز باقی است.
+
+
+## 10. یافته‌های بازبینی فقط‌خواندنی کد مخزن
+
+**مبنای این بخش:** فایل‌های شاخه `assistant/row-4-secure-secrets` در GitHub. این شواهد، به‌تنهایی اثبات نمی‌کند همین نسخه روی APP Host یا Sandbox فعال است؛ سورس فعال میزبان قبلاً Git repository نبوده و تطبیق نسخه هنوز انجام نشده است.
+
+### اجزایی که در کد مخزن از قبل وجود دارند
+
+1. **ذخیره‌سازی امن credential:** migration `database/004-tenant-payping-secrets.sql` جدول `tenant_payping_secret_vault` را ایجاد می‌کند. فیلدهای آن ciphertext، nonce، auth tag، wrapped DEK، شناسه کلید KMS و fingerprint هستند؛ فیلد plaintext برای API Key ندارد.
+2. **رمزنگاری envelope:** `TenantPayPingCredentialManager` برای هر credential یک DEK تصادفی ۳۲ بایتی می‌سازد، DEK را با KMS wrap می‌کند و خود API Key را با AES-256-GCM رمزنگاری می‌کند.
+3. **اتصال به شرکت:** `TenantSecretCipher::aad()` مقدارهای company_id، provider، secret_ref و version را به AAD متصل می‌کند. Provider هنگام بازیابی، رکورد را با company_id و secret_ref همان درخواست جست‌وجو می‌کند.
+4. **مسیر API تنظیمات:** `api/routes/payping.php` مسیر `/api/payping/secrets` را دارد. company_id و actor_id از JWT معتبر (`cid` و `uid`) گرفته می‌شوند، نه از body/query. GET فقط وضعیت تنظیمات را برمی‌گرداند؛ PUT کلید ورودی را ذخیره می‌کند؛ DELETE درگاه را غیرفعال می‌کند. خطاها با پیام ثابت پاسخ داده می‌شوند و جزئیات exception لاگ نمی‌شود.
+5. **استفاده در پرداخت:** `PayPingPaymentInitiator` از `TenantPayPingSecretProvider` برای resolve کردن token با company_id و secret_ref استفاده می‌کند؛ سپس token را به PayPingClient می‌دهد.
+6. **چرخه جایگزینی:** مدیر credential می‌تواند نسخه جدید بسازد؛ تنظیم درگاه پس از جایگزینی به‌صورت پیش‌فرض disabled می‌شود تا جداگانه اعتبارسنجی/فعال شود.
+
+### اجزایی که هنوز در همین کد مخزن کامل/اثبات نشده‌اند
+
+1. **KMS/Vault adapter واقعی موجود نیست یا دست‌کم در فایل‌های بررسی‌شده ثبت نشده است.** `KmsKeyEncryptionService` فقط interface است و `KmsRuntime` انتظار دارد تابع میزبان `karasani_payping_kms_key_service()` یک adapter واقعی برگرداند؛ در غیر این صورت با خطای «External KMS adapter is not provisioned» متوقف می‌شود. اتصال واقعی این adapter به Transit Vault هنوز اثبات نشده است.
+2. **فرم ورود API Key در UI بررسی‌شده پیدا نشد.** `panel/settings.html` تنظیم پیامک سفارش و گزینه ارسال لینک PayPing را دارد، اما در این فایل فرم ورود/جایگزینی API Key یا فراخوانی `/payping/secrets` مشاهده نشد. پس API backend موجود است، اما UI ورود credential هنوز باید بررسی/تکمیل شود.
+3. **دسترسی مسیر secrets در کد با `require_role('manager')` محدود شده و شرکت از JWT گرفته می‌شود.** این با نقش مدیرکل در UI هم‌راستا به نظر می‌رسد، اما تطبیق کامل نقش‌ها و ACL در نسخه فعال CRM هنوز باید انجام شود؛ صرف نام role برای تأیید نهایی کافی نیست.
+4. **مدیریت plaintext در حافظه:** کد پس از ذخیره متغیر ورودی را unset می‌کند؛ پاک‌سازی قطعی همه نسخه‌های رشته plaintext از حافظه PHP تضمین‌شده نیست. این موضوع باید در threat review ثبت شود، بدون اینکه ادعای پاک‌سازی کامل حافظه مطرح شود.
+
+### نتیجه اصلاحی
+
+بنابراین کار از صفر شروع نمی‌شود و envelope encryption، جدول ذخیره‌سازی، repository، credential manager، secret provider و API backend در شاخه مخزن وجود دارند. کارهای واقعی باقی‌مانده در این بخش عبارت‌اند از:
+- تطبیق این کد با نسخه معتبر Sandbox/سورس فعال؛
+- تکمیل و اثبات KMS adapter واقعی متصل به Vault Transit؛
+- تکمیل UI ورود/جایگزینی و نمایش فقط وضعیت/ماسک؛
+- آزمون end-to-end عدم نشت و جداسازی شرکت‌ها؛
+- آزمون restore و تحویل مالکیت Vault به آقای X.
+
+این یافته‌ها فقط از خواندن کد و migration مخزن به دست آمده‌اند؛ هیچ فایل اجرایی، DB، سرور، Vault یا محیطی تغییر نکرده است.
