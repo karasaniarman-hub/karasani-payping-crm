@@ -7,7 +7,8 @@ use RuntimeException;
 
 /**
  * Wraps per-credential DEKs with one shared Vault Transit key.
- * Company binding remains enforced by CRM repository lookup and AES-GCM AAD.
+ * Company binding is enforced by authenticated CRM lookup and AES-GCM AAD;
+ * Vault authorization is workload-scoped, not a separate Vault identity per company.
  */
 final class VaultTransitKmsKeyEncryptionService implements KmsKeyEncryptionService
 {
@@ -22,13 +23,19 @@ final class VaultTransitKmsKeyEncryptionService implements KmsKeyEncryptionServi
 
     public function wrapDataKey(string $plainDataKey, int $companyId, string $secretRef, string $version): WrappedDataKey
     {
-        $this->assertBinding($plainDataKey, $companyId, $secretRef, $version);
-        return new WrappedDataKey($this->transitKeyName, $this->client->encrypt($this->transitKeyName, $plainDataKey));
+        $this->assertMetadata($companyId, $secretRef, $version);
+        if (strlen($plainDataKey) !== 32) {
+            throw new RuntimeException('Vault Transit data key is invalid.');
+        }
+        return new WrappedDataKey(
+            $this->transitKeyName,
+            $this->client->encrypt($this->transitKeyName, $plainDataKey)
+        );
     }
 
     public function unwrapDataKey(WrappedDataKey $wrapped, int $companyId, string $secretRef, string $version): string
     {
-        $this->assertBinding(str_repeat('x', 32), $companyId, $secretRef, $version);
+        $this->assertMetadata($companyId, $secretRef, $version);
         if (!hash_equals($this->transitKeyName, $wrapped->keyId)) {
             throw new RuntimeException('Vault Transit key reference is invalid.');
         }
@@ -40,9 +47,9 @@ final class VaultTransitKmsKeyEncryptionService implements KmsKeyEncryptionServi
         return $dek;
     }
 
-    private function assertBinding(string $key, int $companyId, string $secretRef, string $version): void
+    private function assertMetadata(int $companyId, string $secretRef, string $version): void
     {
-        if (strlen($key) !== 32 || $companyId < 1
+        if ($companyId < 1
             || !preg_match('/^[a-f0-9]{32,64}$/', $secretRef)
             || !preg_match('/^[1-9][0-9]{0,8}$/', $version)) {
             throw new RuntimeException('Vault Transit key operation metadata is invalid.');
