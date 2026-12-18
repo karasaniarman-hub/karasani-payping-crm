@@ -10,3 +10,44 @@
 - PR #2 همچنان Draft و ادغام‌نشده باقی می‌ماند. این اصلاحیه صرفاً مستندات است؛ برای commit مستندات، نتیجه CI کد ادعا نمی‌شود.
 
 **گام بعد:** اجرای چهار مرحله read-only راهنمای جدید توسط مالک میزبان و ارسال فقط خروجی‌های مجاز؛ سپس تعیین دقیق‌ترین تغییر حداقلی، در صورت نیاز، برای تأیید جداگانه.
+
+
+## اصلاحیه #37 — دریافت و تحلیل شواهد زنده Docker برای CRM و Vault — 2026-12-18
+
+مالک میزبان خروجی چهار دسته بررسی فقط‌خواندنی Docker را با دسترسی root ارائه کرد.
+
+### شواهد تأییدشده
+
+- کانتینرهای `karasanicrm-php` و `karasani-vault` هر دو در زمان بررسی فعال بودند.
+- کانتینر PHP با image `local/karasanicrm-php:8.3.6` و کانتینر Vault با image `hashicorp/vault:2.2.2` اجرا می‌شوند.
+- شبکه‌های PHP فقط `karasanicrm_backend` و `karasanicrm_egress` هستند.
+- شبکه Vault فقط `karasani-vault-internal` است.
+- بنابراین در snapshot ارائه‌شده هیچ Docker network مشترکی بین CRM PHP و Vault وجود ندارد؛ مسیر مستقیم شبکه‌ای از PHP به Vault اثبات نشده و با توپولوژی فعلی قابل استفاده نیست.
+- Mountهای PHP:
+  - سورس برنامه: `/opt/karasani/stacks/karasanicrm/app` به `/var/www/karasanicrm`، فقط‌خواندنی.
+  - فایل `.env`: `/opt/karasani/config/karasanicrm/app.env` به `/var/www/karasanicrm/.env`، فقط‌خواندنی.
+  - لاگ، private، invoices و uploads با مسیرهای ثبت‌شده در خروجی؛ هیچ Mount مربوط به Vault CA یا Vault Agent token sink در خروجی PHP دیده نشد.
+- Compose فعال PHP:
+  - project: `karasanicrm`
+  - service: `php`
+  - config: `/opt/karasani/stacks/karasanicrm/deployment-stage1/kcrm_stage_v1/compose.yaml`
+  - working directory: `/opt/karasani/stacks/karasanicrm/deployment-stage1/kcrm_stage_v1`
+- Compose فعال Vault:
+  - project/service: `vault` / `vault`
+  - config: `/opt/karasani/stacks/vault/compose.yaml`
+  - working directory: `/opt/karasani/stacks/vault`
+- Vault CA و TLS certificate/key در خود کانتینر Vault به‌صورت read-only mount شده‌اند؛ این به معنی دسترسی PHP به CA نیست.
+- MySQL اصلی CRM و MySQL مستقل PayPing Sandbox در فهرست کانتینرهای فعال دیده شدند. این مشاهده هیچ تغییری در DB را نشان نمی‌دهد.
+
+### نتیجه و محدودیت
+
+- مانع شبکه‌ای اتصال واقعی CRM PHP به Vault اکنون با خروجی Docker تأیید شده است؛ این دیگر صرفاً فرض مبتنی بر بررسی قبلی نیست.
+- نبود CA/token sink در فهرست mountهای PHP نیز ثبت شد. درباره وجود یا عدم وجود token sink در سایر مسیرهای میزبان ادعایی نمی‌شود.
+- تا پیش از طرح و تأیید صریح تغییر حداقلی زیرساخت، هیچ factory عملیاتی یا تنظیم runtime برای Vault به CRM اضافه نمی‌شود.
+- `.env` همچنان نباید محل نگهداری Vault token یا secret جدید باشد.
+- هیچ تغییری در Docker network، Compose، Vault، auth method، policy، token، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED است؛ این اصلاحیه صرفاً مستندات و وضعیت شواهد را به‌روز می‌کند و ادعای CI جدید ندارد.
+
+### گام بعد
+
+ابتدا طرح حداقلی و جداگانه‌ای برای دسترسی شبکه‌ای کنترل‌شده PHP به Vault و فراهم‌کردن CA trust و token sink با مجوزهای حداقلی تهیه شود. پیش از هر تغییر باید مسیر Compose فعال، شیوه احراز هویت workload و سطح دسترسی Vault مشخص و طرح برای تأیید ارائه شود. هیچ secret یا token نباید در چت ارسال شود.
