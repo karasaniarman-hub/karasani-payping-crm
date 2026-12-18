@@ -31,8 +31,7 @@ final class VaultTokenFileProvider implements VaultTokenProvider
 
         $permissions = @fileperms($this->tokenFile);
         if (!is_int($permissions)
-            || ($permissions & 0007) !== 0
-            || ($permissions & 0022) !== 0) {
+            || ($permissions & 0077) !== 0) {
             throw new RuntimeException('Vault token sink permissions are unsafe.');
         }
 
