@@ -12,6 +12,7 @@ if [[ "${GITHUB_ACTIONS:-}" != "true" || "${PAYPING_MYSQL_TEST_ALLOW_DATABASE_RE
   echo "REFUSED: destructive MySQL fixture is CI-only, loopback-only, and requires explicit opt-in." >&2
   exit 2
 fi
+case "$MYSQL_HOST" in 127.0.0.1|localhost|::1) ;; *) echo "REFUSED: MySQL host must be loopback." >&2; exit 2 ;; esac
 SUFFIX="${RUN_ID}_${RUN_ATTEMPT}"
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
