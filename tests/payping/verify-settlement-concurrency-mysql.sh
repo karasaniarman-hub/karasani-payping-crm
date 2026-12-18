@@ -12,11 +12,16 @@ if [[ -z "$MYSQL_USER" || -z "$MYSQL_PASSWORD" ]]; then
 fi
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --database="$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
+cleanup() { sql -e 'DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores' >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+if [[ "$(sql -e 'SELECT DATABASE()')" != "$MYSQL_DATABASE" ]]; then
+  echo "Refusing to run outside $MYSQL_DATABASE." >&2
+  exit 2
+fi
 
 # This test owns only ppci_* tables inside the approved test schema.
 sql <<'SQL'
 DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores;
-CREATE TABLE ppci_stores (
 CREATE TABLE ppci_stores (
   id BIGINT PRIMARY KEY,
   company_id BIGINT NOT NULL
@@ -60,7 +65,7 @@ START TRANSACTION;
 SELECT id FROM ppci_orders WHERE id=101 AND company_id=1 FOR UPDATE;
 SELECT id FROM ppci_stores WHERE id=1 AND company_id=1 FOR UPDATE;
 SET @collected = (SELECT COALESCE(SUM(amount),0) FROM ppci_settlements WHERE company_id=1 AND order_id=101);
-SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM order_payment_transactions
+SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM ppci_order_payment_transactions
                  WHERE company_id=1 AND order_id=101 AND reservation_state='active');
 SET @available = GREATEST(0,100-@collected-@reserved);
 INSERT INTO ppci_decisions VALUES('manual_first_manual', IF(40<=@available,'accepted','rejected'));
@@ -77,13 +82,13 @@ SELECT id FROM ppci_order_payment_transactions WHERE id=1001 AND company_id=1 FO
 SELECT id FROM ppci_orders WHERE id=101 AND company_id=1 FOR UPDATE;
 SELECT id FROM ppci_stores WHERE id=1 AND company_id=1 FOR UPDATE;
 SET @collected = (SELECT COALESCE(SUM(amount),0) FROM ppci_settlements WHERE company_id=1 AND order_id=101);
-SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM order_payment_transactions
+SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM ppci_order_payment_transactions
                  WHERE company_id=1 AND order_id=101 AND id<>1001 AND reservation_state='active');
 SET @available = GREATEST(0,100-@collected-@reserved);
 INSERT INTO ppci_decisions VALUES('manual_first_payping', IF(50<=@available,'succeeded','review_required'));
 INSERT INTO ppci_settlements(company_id,order_id,amount,method)
   SELECT 1,101,50,'payping' WHERE 50<=@available;
-UPDATE order_payment_transactions
+UPDATE ppci_order_payment_transactions
   SET status=IF(50<=@available,'succeeded','review_required'),
       reservation_state=IF(50<=@available,'consumed','active')
   WHERE id=1001 AND company_id=1;
@@ -111,7 +116,7 @@ START TRANSACTION;
 SELECT id FROM ppci_orders WHERE id=102 AND company_id=1 FOR UPDATE;
 SELECT id FROM ppci_stores WHERE id=1 AND company_id=1 FOR UPDATE;
 SET @collected = (SELECT COALESCE(SUM(amount),0) FROM ppci_settlements WHERE company_id=1 AND order_id=102);
-SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM order_payment_transactions
+SET @reserved = (SELECT COALESCE(SUM(amount),0) FROM ppci_order_payment_transactions
                  WHERE company_id=1 AND order_id=102 AND reservation_state='active');
 SET @available = GREATEST(0,100-@collected-@reserved);
 INSERT INTO ppci_decisions VALUES('payping_first', IF(50<=@available,'accepted','rejected'));
@@ -135,7 +140,4 @@ assert_eq "$(sql -e "SELECT COALESCE(SUM(amount),0) FROM ppci_settlements WHERE 
 assert_eq "$(sql -e "SELECT result FROM ppci_decisions WHERE scenario='payping_first'")" "rejected" "manual receipt observes a committed PayPing settlement"
 assert_eq "$(sql -e "SELECT COALESCE(SUM(amount),0) FROM ppci_settlements WHERE order_id=102")" "60" "PayPing-first interleaving cannot over-collect the invoice"
 
-sql <<'SQL'
-DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores;
-SQL
 echo 'VERIFY_ROW3_SETTLEMENT_CONCURRENCY=PASS'
