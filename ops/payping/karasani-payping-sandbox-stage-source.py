@@ -1,102 +1,140 @@
 #!/usr/bin/python3
-"""Stage a reviewed Git commit into the isolated PayPing Sandbox; never deploy or execute it."""
-import io
+"""Stage a reviewed GitHub Actions checkout into an isolated Sandbox release.
+This helper copies files only. It never executes source or changes any runtime.
+"""
 import os
 import pathlib
 import re
 import shutil
-import subprocess
+import stat
 import sys
-import tarfile
 
-REPO_URLS = {
-    "https://github.com/karasaniarman-hub/karasani-payping-crm.git",
-    "https://github.com/karasaniarman-hub/karasani-payping-crm",
-    "git@github.com:karasaniarman-hub/karasani-payping-crm.git",
-}
 BRANCH = "assistant/sandbox-deploy-path"
-RUNNER_WORK = pathlib.Path("/opt/actions-runner/_work").resolve()
-SANDBOX = pathlib.Path("/opt/karasani/staging/payping-crm-app-sbx-20261210").resolve()
+EXPECTED_SOURCE = pathlib.Path(
+    "/opt/actions-runner/karasani-sandbox/karasani-payping-crm/karasani-payping-crm/payping-source"
+)
+SANDBOX = pathlib.Path("/opt/karasani/staging/payping-crm-app-sbx-20261210")
 RELEASES = SANDBOX / "releases"
-MAX_ARCHIVE = 150 * 1024 * 1024
+RUNNER_UID = 1004
 MAX_FILES = 8000
+MAX_FILE_SIZE = 50 * 1024 * 1024
 MAX_EXPANDED = 300 * 1024 * 1024
-DENY_PARTS = {".git", "private", "uploads", "invoices", "logs", "backups", "secrets"}
-DENY_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
+DENY_DIRS = {".git", "private", "uploads", "invoices", "logs", "backups", "secrets"}
+DENY_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".crt", ".cer"}
 
-def git(src, *args):
-    return subprocess.run(["git", "-C", str(src), *args], check=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout.strip()
+
+def fail(message):
+    raise SystemExit("ERROR: " + message)
+
+
+def ensure_no_symlink_components(path):
+    path = pathlib.Path(os.path.abspath(str(path)))
+    current = pathlib.Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        try:
+            if current.is_symlink():
+                fail("symlink in trusted path: " + str(current))
+        except OSError:
+            fail("cannot inspect trusted path: " + str(current))
+    return path
+
 
 def main():
     if os.geteuid() != 0:
-        raise SystemExit("ERROR: must run as root")
+        fail("must run as root")
     lines = sys.stdin.read().splitlines()
     if len(lines) != 3:
-        raise SystemExit("ERROR: expected checkout path, branch name, and full commit SHA on stdin")
-    src_raw, branch, expected = lines
+        fail("expected checkout path, branch name, and full commit SHA on stdin")
+    source_arg, branch, commit = lines
     if branch != BRANCH:
-        raise SystemExit("ERROR: deployment branch is not allowlisted")
-    if not re.fullmatch(r"[0-9a-f]{40}", expected):
-        raise SystemExit("ERROR: invalid full commit SHA")
-    src = pathlib.Path(src_raw).resolve(strict=True)
-    if not src.is_dir() or not src.is_relative_to(RUNNER_WORK):
-        raise SystemExit("ERROR: source must be inside the self-hosted Runner workspace")
-    if git(src, "remote", "get-url", "origin") not in REPO_URLS:
-        raise SystemExit("ERROR: unexpected Git origin")
-    if git(src, "rev-parse", "HEAD") != expected:
-        raise SystemExit("ERROR: checked-out commit does not match requested SHA")
-    if git(src, "status", "--porcelain"):
-        raise SystemExit("ERROR: checkout is not clean")
+        fail("branch is not allowlisted")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        fail("invalid full commit SHA")
 
-    archive = subprocess.run(["git", "-C", str(src), "archive", "--format=tar", expected],
-                              check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if len(archive.stdout) > MAX_ARCHIVE:
-        raise SystemExit("ERROR: source archive exceeds size limit")
+    source = ensure_no_symlink_components(source_arg)
+    expected_source = ensure_no_symlink_components(EXPECTED_SOURCE)
+    if source != expected_source:
+        fail("checkout path does not match the observed Runner workspace path")
+    if not source.is_dir():
+        fail("checkout directory is missing")
+    if source.stat().st_uid != RUNNER_UID:
+        fail("checkout directory is not owned by the dedicated Runner account")
 
-    RELEASES.mkdir(mode=0o750, parents=True, exist_ok=True)
-    if RELEASES.is_symlink() or not RELEASES.is_dir() or RELEASES.stat().st_uid != 0:
-        raise SystemExit("ERROR: release directory is not a root-owned real directory")
-    dest = RELEASES / expected
-    dest.mkdir(mode=0o750, exist_ok=False)
-    count = total = 0
+    sandbox = ensure_no_symlink_components(SANDBOX)
+    if not sandbox.is_dir():
+        fail("official Sandbox source root is missing")
+    releases = ensure_no_symlink_components(RELEASES)
+    releases.mkdir(mode=0o750, parents=False, exist_ok=True)
+    if not releases.is_dir() or releases.stat().st_uid != 0:
+        fail("release directory must be a root-owned real directory")
+
+    destination = releases / commit
     try:
-        with tarfile.open(fileobj=io.BytesIO(archive.stdout), mode="r:") as tf:
-            for member in tf:
-                name = pathlib.PurePosixPath(member.name)
-                if name.is_absolute() or not name.parts or any(p in ("", ".", "..") for p in name.parts):
-                    raise ValueError("unsafe archive path")
-                if any(p in DENY_PARTS for p in name.parts):
+        destination.mkdir(mode=0o750, exist_ok=False)
+    except FileExistsError:
+        fail("this commit already has a release; refusing to overwrite")
+
+    files = 0
+    copied_bytes = 0
+    try:
+        for root, dirs, names in os.walk(source, topdown=True, followlinks=False):
+            root_path = pathlib.Path(root)
+            kept_dirs = []
+            for name in sorted(dirs):
+                item = root_path / name
+                if name in DENY_DIRS or name.startswith(".env"):
                     continue
-                base = name.name
-                if base.startswith(".env") or pathlib.PurePosixPath(base).suffix.lower() in DENY_SUFFIXES:
+                info = item.lstat()
+                if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                    fail("non-directory or symlink encountered in source tree")
+                kept_dirs.append(name)
+            dirs[:] = kept_dirs
+
+            relative_root = root_path.relative_to(source)
+            target_root = destination / relative_root
+            target_root.mkdir(mode=0o755, parents=True, exist_ok=True)
+
+            for name in sorted(names):
+                if name.startswith(".env") or pathlib.Path(name).suffix.lower() in DENY_SUFFIXES:
                     continue
-                target = dest.joinpath(*name.parts)
-                if member.isdir():
-                    target.mkdir(mode=0o755, parents=True, exist_ok=True)
-                    continue
-                if not member.isfile():
-                    raise ValueError("archive contains a non-regular file")
-                count += 1
-                total += member.size
-                if count > MAX_FILES or total > MAX_EXPANDED:
-                    raise ValueError("archive exceeds file or expanded-size limit")
-                target.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-                data = tf.extractfile(member).read()
-                fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o755 if member.mode & 0o111 else 0o644)
-                with os.fdopen(fd, "wb") as out:
-                    out.write(data)
-        (dest / "DEPLOYED_COMMIT.txt").write_text(expected + "\n", encoding="ascii")
-        os.chown(dest, 0, 0)
+                source_file = root_path / name
+                info = source_file.lstat()
+                if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_nlink != 1:
+                    fail("source contains a non-regular, linked, or special file")
+                if info.st_size > MAX_FILE_SIZE:
+                    fail("individual source file exceeds size limit")
+                files += 1
+                copied_bytes += info.st_size
+                if files > MAX_FILES or copied_bytes > MAX_EXPANDED:
+                    fail("source tree exceeds file-count or expanded-size limit")
+
+                target = target_root / name
+                fd_in = os.open(source_file, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+                fd_out = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                                 getattr(os, "O_NOFOLLOW", 0),
+                                 0o755 if info.st_mode & 0o111 else 0o644)
+                with os.fdopen(fd_in, "rb") as src, os.fdopen(fd_out, "wb") as dst:
+                    shutil.copyfileobj(src, dst, length=1024 * 1024)
+
+        (destination / "DEPLOYED_COMMIT.txt").write_text(commit + "\n", encoding="ascii")
+        (destination / "DEPLOYED_REF.txt").write_text(branch + "\n", encoding="ascii")
+        for root, dirs, names in os.walk(destination):
+            os.chown(root, 0, 0)
+            for name in names:
+                os.chown(pathlib.Path(root) / name, 0, 0, follow_symlinks=False)
+
         print("STAGE_SOURCE=SUCCESS")
-        print("COMMIT_SHA=" + expected)
-        print("RELEASE_PATH=" + str(dest))
-        print("FILES_COPIED=" + str(count))
-        print("BYTES_COPIED=" + str(total))
+        print("COMMIT_SHA=" + commit)
+        print("BRANCH=" + branch)
+        print("RELEASE_PATH=" + str(destination))
+        print("FILES_COPIED=" + str(files))
+        print("BYTES_COPIED=" + str(copied_bytes))
         print("RUNTIME_CHANGED=NO")
     except Exception:
-        shutil.rmtree(dest)
+        shutil.rmtree(destination)
         raise
+
 
 if __name__ == "__main__":
     main()
