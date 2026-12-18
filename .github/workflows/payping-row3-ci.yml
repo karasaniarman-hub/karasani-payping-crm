@@ -54,10 +54,16 @@ jobs:
       - name: PayPing accounting policy and route tests
         run: php tests/payping/verify-accounting-integrity-test.php
       - name: MySQL 8 accounting migration tests
+        env:
+          PAYPING_MYSQL_TEST_ALLOW_DATABASE_RESET: '1'
         run: bash tests/payping/verify-accounting-migration-mysql.sh
       - name: MySQL 8 settlement concurrency interleavings
+        env:
+          PAYPING_MYSQL_TEST_ALLOW_DATABASE_RESET: '1'
         run: bash tests/payping/verify-settlement-concurrency-mysql.sh
       - name: MySQL 8 accounting journal rollback integration
+        env:
+          PAYPING_MYSQL_TEST_ALLOW_DATABASE_RESET: '1'
         run: php tests/payping/verify-accounting-rollback-mysql.php
       - name: MySQL 8 PayPing finalizer regression integration
         env:
