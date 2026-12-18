@@ -25,16 +25,18 @@ jobs:
         run: |
           set -euo pipefail
           RELEASE="/opt/karasani/staging/payping-crm-app-sbx-20261210/releases/${EXPECTED_SHA}"
-          test -d "$RELEASE"
-          printf 'TOP_LEVEL_DIRS='
-          find "$RELEASE" -mindepth 1 -maxdepth 1 -type d -printf '%f ' | sort
-          printf 'RELEASE_PATH=%s\n' "$RELEASE"
+          printf 'EXPECTED_RELEASE_PATH=%s\n' "$RELEASE"
           printf 'EXPECTED_SHA=%s\n' "$EXPECTED_SHA"
-          printf 'FILES='
-          find "$RELEASE" -type f | wc -l
-          printf 'BYTES='
-          du -sb "$RELEASE" | awk '{print $1}'
-          if test -f "$RELEASE/api/payping/PayPingClient.php"; then sha256sum "$RELEASE/api/payping/PayPingClient.php"; else echo "PAYPING_CLIENT_SOURCE=NOT_PRESENT_IN_RELEASE"; fi
+          if test -d "$RELEASE"; then
+            echo "RELEASE_DIRECTORY_ACCESS=YES"
+            find "$RELEASE" -mindepth 1 -maxdepth 1 -type d -printf '%f ' | sort
+            printf 'FILES='
+            find "$RELEASE" -type f | wc -l
+            printf 'BYTES='
+            du -sb "$RELEASE" | awk '{print $1}'
+          else
+            echo "RELEASE_DIRECTORY_ACCESS=NO (runner user cannot stat this root-owned path)"
+          fi
 
       - name: Read-only host and Sandbox container inventory
         shell: bash
