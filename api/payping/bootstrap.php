@@ -8,6 +8,7 @@ $files = [
     __DIR__ . '/Security/KmsKeyEncryptionService.php',
     __DIR__ . '/Security/TenantSecretCipher.php',
     __DIR__ . '/Security/VaultTokenProvider.php',
+    __DIR__ . '/Security/VaultTokenFileProvider.php',
     __DIR__ . '/Security/VaultTransitClient.php',
     __DIR__ . '/Security/VaultTransitKmsKeyEncryptionService.php',
     __DIR__ . '/Security/KmsRuntime.php',
