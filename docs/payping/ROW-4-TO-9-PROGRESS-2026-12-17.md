@@ -164,3 +164,15 @@
 - هیچ تغییری در Docker network، Compose، Vault، token، policy، mount، CRM runtime، DB، Worker یا Production انجام نشده است. فقط فایل workflow در شاخه GitHub تغییر کرده است.
 - PR #2 همچنان OPEN / DRAFT / NOT MERGED است؛ main تغییر نکرده است.
 - اجرای موفق preflight فقط اتصال Runner و مشاهده metadata میزبان را اثبات می‌کند؛ اتصال واقعی PHP به Vault، TLS، token policy و Transit wrap/unwrap هنوز اثبات نشده‌اند.
+
+
+## اصلاحیه #43 — تطبیق بسته Sandbox تحویلی با شواهد زنده Runner — 2026-12-18
+
+- بسته `PAYPING-SANDBOX-FULL-20261211-140421.tar.gz` در مکالمه موجود و محتوای آن به‌صورت محلی بررسی شد؛ timestamp بسته 2026-12-11 است و به‌تنهایی وضعیت زنده امروز را اثبات نمی‌کند.
+- بسته، مسیر Sandbox را ` /opt/karasani/staging/payping-crm-app-sbx-20261210/app-v05-core-integrated-20261210 ` ثبت می‌کند.
+- در snapshot مورخ 2026-12-11، کانتینر `payping-callback-http-test-20261210` به‌صورت read-only مسیر Sandbox فوق را روی `/work` mount کرده و به شبکه `kcrm_payping_sbx_clean_net_20261210` وصل بوده است؛ کانتینر `kcrm-payping-sbx-mysql-clean-20261210` نیز روی همان شبکه بوده است.
+- این شواهد تاریخی نشان می‌دهند Sandbox مستقل از سرویس Compose اصلی `karasanicrm` طراحی شده بوده است؛ اما چون تاریخ snapshot قدیمی است، قبل از هر اتصال یا deploy باید وجود و mount و شبکه فعلی آن زنده تأیید شود.
+- اجرای موفق Runner در اصلاحیه #42 فقط دو کانتینر `karasanicrm-php` و `karasani-vault` را inspect کرد و شبکه مشترک نداشتند. preflight فعلی هنوز اطلاعات زنده کانتینر `payping-callback-http-test-20261210` و مسیر Sandbox را جمع‌آوری نکرده است.
+- Workflow توسعه یافت تا مسیر Sandbox ثبت‌شده را بدون sudo و فقط‌خواندنی بررسی کند؛ commitهای 2649c68 و 606693a. اجرای این نسخه توسعه‌یافته هنوز تأیید نشده و هیچ نتیجه‌ای برای وجود فعلی Sandbox ادعا نمی‌شود.
+- محدودیت اجرایی: دسترسی sudo فعلی Runner فقط به فرمان ثابت `karasani-payping-vault-connect preflight` محدود است. این محدودیت عمداً مانع اجرای دستورات عمومی root است. برای توسعه inventory root-only یا تغییر شبکه/Compose باید entrypoint ثابت و allowlist جدید، با بررسی امنیتی و محدودیت به عملیات مشخص، نصب شود؛ دور زدن این مرز مجاز نیست.
+- هیچ تغییر شبکه، Compose، mount، Vault، CRM runtime، DB، Worker یا Production انجام نشده است. PR #2 همچنان Draft و merge نشده است.
