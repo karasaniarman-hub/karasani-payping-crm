@@ -12,16 +12,28 @@ if [[ -z "$MYSQL_USER" || -z "$MYSQL_PASSWORD" ]]; then
 fi
 MYSQL=(mysql --protocol=TCP --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --database="$MYSQL_DATABASE" --default-character-set=utf8mb4 --batch --skip-column-names)
 sql() { "${MYSQL[@]}" "$@"; }
-cleanup() { sql -e 'DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores' >/dev/null 2>&1 || true; }
+OWNED_FIXTURES_CREATED=0
+cleanup() {
+  if [[ "$OWNED_FIXTURES_CREATED" == "1" ]]; then
+    sql -e 'DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores' >/dev/null 2>&1 || true
+  fi
+}
 trap cleanup EXIT
 if [[ "$(sql -e 'SELECT DATABASE()')" != "$MYSQL_DATABASE" ]]; then
   echo "Refusing to run outside $MYSQL_DATABASE." >&2
   exit 2
 fi
 
-# This test owns only ppci_* tables inside the approved test schema.
+# Never delete pre-existing objects, even when they use this test's prefix.
+EXISTING_FIXTURES="$(sql -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('ppci_stores','ppci_orders','ppci_settlements','ppci_order_payment_transactions','ppci_decisions')")"
+if [[ "$EXISTING_FIXTURES" != "0" ]]; then
+  echo "Refusing to run: one or more ppci_* fixture tables already exist in $MYSQL_DATABASE." >&2
+  exit 2
+fi
+
+# From this point onward, this process owns the ppci_* fixture names.
+OWNED_FIXTURES_CREATED=1
 sql <<'SQL'
-DROP TABLE IF EXISTS ppci_decisions, ppci_order_payment_transactions, ppci_settlements, ppci_orders, ppci_stores;
 CREATE TABLE ppci_stores (
   id BIGINT PRIMARY KEY,
   company_id BIGINT NOT NULL
