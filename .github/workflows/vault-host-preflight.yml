@@ -6,6 +6,12 @@ on:
       - assistant/row-4-secure-secrets
     paths:
       - .github/workflows/vault-host-preflight.yml
+  pull_request:
+    branches:
+      - assistant/row-3-accounting-integrity
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/vault-host-preflight.yml
   workflow_dispatch:
 
 permissions:
