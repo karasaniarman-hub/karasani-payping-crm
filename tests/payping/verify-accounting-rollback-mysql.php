@@ -24,7 +24,6 @@ $admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass
 ]);
 $admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 register_shutdown_function(static function () use ($admin, $dbName): void { try { $admin->exec("DROP DATABASE IF EXISTS `{$dbName}`"); } catch (Throwable $e) { fwrite(STDERR, "WARNING: rollback fixture cleanup failed.\\n"); } });
-$admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
