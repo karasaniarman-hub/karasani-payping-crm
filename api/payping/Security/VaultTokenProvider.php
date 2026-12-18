@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Karasani\\PayPing\\Security;
+namespace Karasani\PayPing\Security;
 
 /**
  * Supplies a short-lived Vault token from the host's approved workload identity.
