@@ -511,3 +511,17 @@ DDL موجود در snapshot پاک Sandbox بررسی شد:
 - هیچ تغییری در سورس CRM، Vault، Sandbox، Production، Worker یا کلیدها در نتیجه این تصمیم انجام نشده است.
 - گام بعدی فقط بررسی read-only مرز شبکه و استقرار فعلی است؛ سپس باید طرح portable Vault و runbook تحویل/بازیابی مستقل از میزبان تدوین و بازبینی شود.
 - تا پیش از handover تأییدشده، هیچ دسترسی دائمی جدید یا اشتراک کلید بین KARASANI APP، KARASANICRM و ASANETNO ایجاد نشود.
+
+
+## اصلاحیه #33 — وضعیت واقعی adapter و تثبیت طرح یک Transit key مشترک — 2026-12-18
+
+این اصلاحیه بر گزارش‌های قدیمی‌تر همین فایل درباره «نبود adapter در کد» یا «نیاز به Transit key جداگانه برای هر شرکت CRM» مقدم است.
+
+- در شاخه `assistant/row-4-secure-secrets` کلاس‌های `VaultTokenProvider`، `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` وجود دارند؛ بنابراین adapter از صفر شروع نمی‌شود.
+- `VaultTokenProvider` فعلاً interface است؛ پیاده‌سازی واقعی workload identity، policy محدود و اتصال موفق به Vault هنوز وجود ندارد/اثبات نشده است. هیچ token ثابت یا credential hardcoded اضافه نمی‌شود.
+- تصمیم ساده و جاری: یک Transit key مشترک در Vault اختصاصی KARASANICRM برای wrap/unwrap کردن DEKهای تصادفی هر credential. جداسازی company_id، secret_ref و version در lookup سمت CRM و AAD رمزنگاری AES-GCM برقرار است. برای هر شرکت، Transit key یا Vault identity جداگانه ساخته نمی‌شود مگر نیاز فنی مستند و تأیید شود.
+- کد adapter اصلاح شد تا اعتبارسنجی metadata مستقل از اعتبارسنجی DEK باشد؛ دیگر برای unwrap از DEK ساختگی صرفاً جهت عبور از validation استفاده نمی‌شود. توضیح KMS interface نیز روشن می‌کند authorization در سطح workload است و tenant binding در CRM/AAD انجام می‌شود.
+- تست قراردادی adapter از ۴ به ۸ assertion گسترش یافت: HTTP اجباری TLS، رد credential در URL، محدودیت نام Transit key، رد key reference ناسازگار و رد company_id/secret_ref/version نامعتبر قبل از هر درخواست شبکه.
+- این تغییرات فقط روی GitHub انجام شده‌اند. نتیجه CI آخرین commit پس از پایان workflow باید جداگانه بررسی شود. هیچ Vault key/policy/auth method، شبکه، Sandbox، Production، DB یا Worker تغییر نکرده است.
+
+**گام بعد:** دریافت نتیجه CI آخرین commit؛ سپس بازبینی مستقل مسیر احراز هویت workload و طراحی نصب portable Vault تحت مالکیت آقای X. تا زمانی که مقصد و روش هویت سرویس مجاز نشده‌اند، adapter عمداً بدون provider واقعی باقی می‌ماند.
