@@ -131,7 +131,7 @@ def main():
         print("FILES_COPIED=" + str(files))
         print("BYTES_COPIED=" + str(copied_bytes))
         print("RUNTIME_CHANGED=NO")
-    except Exception:
+    except BaseException:
         shutil.rmtree(destination)
         raise
 
