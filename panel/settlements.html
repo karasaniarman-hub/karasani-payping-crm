@@ -355,7 +355,7 @@ async function loadList(){
         +E(r.paid_at)+' · '+(ML[r.method]||E(r.method))
         +(r.order_no?' · '+E(r.order_no):' · پرداخت کلی')
         +(r.reference?' · فیش '+E(r.reference):'')
-        +(r.created_by_name?' · ثبت: '+E(r.created_by_name):'')
+        +(r.source==='payping'?' · ثبت: سیستم پی‌پینگ':(r.created_actor_type==='system'?' · ثبت: سیستم':(r.created_by_name?' · ثبت: '+E(r.created_by_name):'')))
         +(dead?' · چک برگشتی، از وصولی کسر شده':'')
       +'</small></div>'
       +'<span class="st-tag '+(r.method==='check'?'t-check':'t-cash')+'">'+(ML[r.method]||'')+'</span>'

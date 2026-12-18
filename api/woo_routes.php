@@ -111,10 +111,10 @@ if ($method === 'POST' && $id === 'order') {
     $cust    = is_array($b['customer'] ?? null) ? $b['customer'] : [];
     $custId  = woo_upsert_customer($cid, $cust);
 
-    // ── نوع پرداخت ──
-    // ووکامرس تعیین می‌کند: پرداخت‌شدهٔ آنلاین یا پرداخت در محل
-    $paid      = !empty($b['paid']);
-    $payType   = $paid ? 'online' : 'cash';
+    // ── نوع تسویهٔ CRM و وضعیت پرداخت سایت ──
+    // «online» روش تسویهٔ CRM نیست؛ وضعیت پرداخت سایت جداگانه در woo_paid نگهداری می‌شود.
+    $paid    = !empty($b['paid']);
+    $payType = 'cash';
     $province  = trim((string)($cust['province'] ?? '')) ?: null;
 
     // ── اقلام ──

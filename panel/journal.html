@@ -211,7 +211,7 @@ async function load(){
       +'<span class="je-no">'+E(e.entry_no)+'</span>'
       +'<div class="je-nm">'+E(e.description||'بدون شرح')
         +'<small>'+E(e.entry_date)+' · '+e.line_count+' سطر'
-          +(e.created_by_name?' · '+E(e.created_by_name):'')
+          +(e.created_actor_type==='system'?' · ثبت: سیستم':(e.created_by_name?' · ثبت: '+E(e.created_by_name):''))
           +(e.ref_type?' · مرجع: '+E(e.ref_type)+' #'+E(e.ref_id):'')
           +(v?' · باطل‌شده':'')
         +'</small></div>'
@@ -326,7 +326,7 @@ async function openView(id){
   el('v-body').innerHTML =
      '<div style="font-size:12.5px;color:var(--muted);line-height:2.1;margin-bottom:14px;">'
     +  'تاریخ: '+E(VIEW.entry_date)+' · نوع: '+(KIND[VIEW.kind]||E(VIEW.kind))
-    +  (VIEW.created_by_name?' · ثبت: '+E(VIEW.created_by_name):'')
+    +  (VIEW.created_actor_type==='system'?' · ثبت: سیستم':(VIEW.created_by_name?' · ثبت: '+E(VIEW.created_by_name):''))
     +  (v?' · <b style="color:#EF4444;">باطل‌شده با سند '+E(VIEW.reversed_by)+'</b>':'')
     +  (VIEW.description?'<br>شرح: '+E(VIEW.description):'')
     +'</div>'

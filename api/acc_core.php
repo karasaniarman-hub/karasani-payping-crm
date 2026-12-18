@@ -170,25 +170,30 @@ function acc_next_no(int $cid): string {
 function acc_post_entry(int $cid, int $uid, string $date, array $lines,
                         string $kind = 'normal', ?string $desc = null,
                         ?string $refType = null, ?int $refId = null,
-                        string $status = 'posted'): int {
+                        string $status = 'posted', bool $throwOnError = false): int {
 
-    if (count($lines) < 2) json_error('سند باید حداقل دو سطر داشته باشد');
+    $fail = function (string $message, int $code = 400) use ($throwOnError): void {
+        if ($throwOnError) throw new RuntimeException($message);
+        json_error($message, $code);
+    };
+
+    if (count($lines) < 2) $fail('سند باید حداقل دو سطر داشته باشد');
 
     $sumD = 0; $sumC = 0; $clean = [];
     foreach ($lines as $i => $l) {
         $aid = (int)($l['account_id'] ?? 0);
         $d   = (int)round((float)($l['debit']  ?? 0));
         $c   = (int)round((float)($l['credit'] ?? 0));
-        if (!$aid) json_error('سطر ' . ($i + 1) . ': حساب انتخاب نشده است');
-        if ($d < 0 || $c < 0) json_error('سطر ' . ($i + 1) . ': مبلغ منفی مجاز نیست');
-        if ($d > 0 && $c > 0) json_error('سطر ' . ($i + 1) . ': یک سطر نمی‌تواند هم بدهکار باشد هم بستانکار');
+        if (!$aid) $fail('سطر ' . ($i + 1) . ': حساب انتخاب نشده است');
+        if ($d < 0 || $c < 0) $fail('سطر ' . ($i + 1) . ': مبلغ منفی مجاز نیست');
+        if ($d > 0 && $c > 0) $fail('سطر ' . ($i + 1) . ': یک سطر نمی‌تواند هم بدهکار باشد هم بستانکار');
         if ($d === 0 && $c === 0) continue;   // سطر خالی نادیده گرفته می‌شود
 
         // حساب باید مال همین شرکت و فعال باشد
         $q = db()->prepare("SELECT id FROM accounts
                             WHERE id = ? AND company_id = ? AND is_active = 1 LIMIT 1");
         $q->execute([$aid, $cid]);
-        if (!$q->fetch()) json_error('سطر ' . ($i + 1) . ': حساب یافت نشد یا غیرفعال است', 404);
+        if (!$q->fetch()) $fail('سطر ' . ($i + 1) . ': حساب یافت نشد یا غیرفعال است', 404);
 
         $sumD += $d; $sumC += $c;
         $clean[] = [$aid, $d, $c,
@@ -198,12 +203,12 @@ function acc_post_entry(int $cid, int $uid, string $date, array $lines,
                     !empty($l['order_id']) ? (int)$l['order_id'] : null];
     }
 
-    if (count($clean) < 2) json_error('سند باید حداقل دو سطر با مبلغ داشته باشد');
+    if (count($clean) < 2) $fail('سند باید حداقل دو سطر با مبلغ داشته باشد');
     if ($sumD !== $sumC)
-        json_error('سند تراز نیست: بدهکار ' . number_format($sumD)
+        $fail('سند تراز نیست: بدهکار ' . number_format($sumD)
                  . ' و بستانکار ' . number_format($sumC)
                  . ' — اختلاف ' . number_format(abs($sumD - $sumC)));
-    if ($sumD === 0) json_error('مبلغ سند صفر است');
+    if ($sumD === 0) $fail('مبلغ سند صفر است');
 
     $pdo = db();
     $own = !$pdo->inTransaction();
@@ -228,13 +233,14 @@ function acc_post_entry(int $cid, int $uid, string $date, array $lines,
 
         if ($own) $pdo->commit();
         return $eid;
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         if ($own && $pdo->inTransaction()) $pdo->rollBack();
+        if ($throwOnError) throw $e;
         // سند تکراری خودکار: کلید یکتای ref
         if (strpos($e->getMessage(), 'uniq_je_ref') !== false)
-            json_error('برای این رویداد از قبل سند صادر شده است', 409);
+            $fail('برای این رویداد از قبل سند صادر شده است', 409);
         error_log('ACC[post_fail] cid=' . $cid . ' ' . $e->getMessage());
-        json_error('ثبت سند ناموفق بود', 500);
+        $fail('ثبت سند ناموفق بود', 500);
     }
 }
 
