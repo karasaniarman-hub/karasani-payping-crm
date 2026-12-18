@@ -9,12 +9,38 @@ $host = getenv('MYSQL_HOST') ?: '127.0.0.1';
 $port = getenv('MYSQL_PORT') ?: '3306';
 $user = getenv('MYSQL_USER') ?: 'root';
 $pass = getenv('MYSQL_PASSWORD') ?: 'root';
-$dbName = 'payping_row2_finalizer_ci';
+
+// This integration test creates and drops an isolated database. Never allow it
+// to run against a developer, Sandbox, or Production MySQL instance.
+if (getenv('GITHUB_ACTIONS') !== 'true'
+    || getenv('PAYPING_FINALIZER_TEST_ALLOW_DATABASE_RESET') !== '1') {
+    fwrite(STDERR, "REFUSED: run this destructive-fixture test only from its explicitly opted-in GitHub Actions step.\n");
+    exit(2);
+}
+if (!in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+    fwrite(STDERR, "REFUSED: Finalizer CI database host must be loopback.\n");
+    exit(2);
+}
+$runId = getenv('GITHUB_RUN_ID') ?: '';
+$runAttempt = getenv('GITHUB_RUN_ATTEMPT') ?: '';
+if (!preg_match('/^[0-9]+$/D', $runId) || !preg_match('/^[0-9]+$/D', $runAttempt)) {
+    fwrite(STDERR, "REFUSED: GitHub Actions run identity is missing or invalid.\n");
+    exit(2);
+}
+$dbName = 'payping_finalizer_ci_' . $runId . '_' . $runAttempt;
 $admin = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
-$admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
+// CREATE without DROP: a pre-existing database is a hard failure, never a target
+// for destructive reuse. Run ID + attempt also isolates concurrent/retried runs.
 $admin->exec("CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+register_shutdown_function(static function () use ($admin, $dbName): void {
+    try {
+        $admin->exec("DROP DATABASE IF EXISTS `{$dbName}`");
+    } catch (Throwable $e) {
+        fwrite(STDERR, "WARNING: isolated Finalizer CI database cleanup failed.\n");
+    }
+});
 $pdo = new PDO("mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4", $user, $pass, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -196,5 +222,6 @@ $state=$pdo->query("SELECT status,reservation_state FROM order_payment_transacti
 check_result($state['status']==='verification_pending' && $state['reservation_state']==='active',
  'journal failure preserves the pending payment reservation for retry/review');
 
+// The shutdown handler also cleans this run-specific fixture if an assertion exits early.
 $admin->exec("DROP DATABASE `{$dbName}`");
 echo "VERIFY_ROW2_FINALIZER_MYSQL=PASS\n";
