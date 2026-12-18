@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Karasani\\PayPing\\Security;
+namespace Karasani\PayPing\Security;
 
 use RuntimeException;
 
@@ -63,7 +63,7 @@ final class VaultTransitClient
             throw new RuntimeException('Vault Transit transport is unavailable.');
         }
         $token = $this->tokens->token();
-        if ($token === '' || strlen($token) > 4096 || preg_match('/[\\r\\n\\x00]/', $token)) {
+        if ($token === '' || strlen($token) > 4096 || preg_match('/[\r\n\x00]/', $token)) {
             throw new RuntimeException('Vault workload identity is unavailable.');
         }
         $url = rtrim($this->address, '/') . '/v1/transit/' . $operation . '/' . rawurlencode($keyName);
@@ -106,7 +106,7 @@ final class VaultTransitClient
         }
         try {
             $decoded = json_decode($response, true, 16, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             throw new RuntimeException('Vault Transit response is invalid.');
         }
         if (!is_array($decoded) || !is_array($decoded['data'] ?? null)) {
