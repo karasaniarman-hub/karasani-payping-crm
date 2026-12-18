@@ -96,10 +96,10 @@ final class PayPingPaymentInitiator
             $available = $invoiceAmount - $collected - $reserved;
             if ($available <= 0) throw new PaymentInitiationException('order_has_no_payable_balance');
             $isConsignment = in_array((string)($order['payment_type'] ?? ''), ['consignment', 'امانی'], true);
-            if ($requestedAmount !== null && !$isConsignment) {
+            $amount = $requestedAmount ?? $available;
+            if ($amount < $available && !$isConsignment) {
                 throw new PaymentInitiationException('partial_amount_only_allowed_for_consignment');
             }
-            $amount = $requestedAmount ?? $available;
             if ($amount > $available) throw new PaymentInitiationException('requested_amount_exceeds_order_balance');
             if ($amount > 2147483647) throw new PaymentInitiationException('payping_amount_exceeds_int32');
 
