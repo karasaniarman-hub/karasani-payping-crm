@@ -453,7 +453,7 @@ async function savePayPingCredential(){
     if (!isManagerRole()) return;
     const input = document.getElementById('payping-access-token');
     const token = input.value;
-    if (!token || token.length < 16 || token.length > 4096 || /[\\r\\n\\x00]/.test(token)) {
+    if (!token || token.length < 16 || token.length > 4096 || /[\r\n\x00]/.test(token)) {
         payPingCredentialMessage('کلید واردشده معتبر نیست؛ طول و قالب آن را بررسی کنید.', true);
         return;
     }
