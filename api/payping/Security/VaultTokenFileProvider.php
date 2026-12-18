@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Karasani\\PayPing\\Security;
+namespace Karasani\PayPing\Security;
 
 use RuntimeException;
 
@@ -47,7 +47,7 @@ final class VaultTokenFileProvider implements VaultTokenProvider
         }
 
         $token = trim($contents, "\r\n");
-        if ($token === '' || preg_match('/[\\s\\x00-\\x1F\\x7F]/', $token)) {
+        if ($token === '' || preg_match('/[\s\x00-\x1F\x7F]/', $token)) {
             throw new RuntimeException('Vault workload identity is unavailable.');
         }
 
