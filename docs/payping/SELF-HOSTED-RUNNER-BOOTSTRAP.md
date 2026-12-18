@@ -42,7 +42,7 @@
 - وجود/عدم وجود شبکه مشترک PHP و Vault و نام شبکه‌ها
 - وجود/عدم وجود mount مربوط به CA و token sink، فقط مسیر مقصد و حالت read-only
 - نام Compose project/service و مسیر فایل Compose
-- وضعیت کلی کانتینرها و نتیجه DNS/TCP/TLS بدون نمایش token، environment، فایل کلید یا محتوای credential
+- وضعیت کلی کانتینرها و وجود/عدم وجود شبکه مشترک؛ preflight فعلی هنوز آزمون DNS/TCP/TLS انجام نمی‌دهد
 
 ## ممنوع
 
