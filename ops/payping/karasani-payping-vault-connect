@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "ERROR: must be invoked through the restricted sudo rule" >&2
+  exit 1
+fi
+if [[ "${#}" -ne 1 || "${1}" != "preflight" ]]; then
+  echo "ERROR: only the fixed preflight operation is permitted" >&2
+  exit 2
+fi
+if ! command -v docker >/dev/null 2>&1; then
+  echo "ERROR: docker CLI is unavailable"
+  exit 3
+fi
+
+inspect_container() {
+  local name="$1"
+  if ! docker inspect "$name" >/dev/null 2>&1; then
+    printf 'CONTAINER %s: NOT_FOUND\n' "$name"
+    return 0
+  fi
+  docker inspect --format='CONTAINER {{.Name}} STATUS={{.State.Status}} IMAGE={{.Config.Image}}' "$name"
+  docker inspect --format='NETWORKS {{.Name}} {{range $name, $cfg := .NetworkSettings.Networks}}{{$name}} {{end}}' "$name"
+  docker inspect --format='MOUNTS {{.Name}} {{range .Mounts}}{{.Type}}:{{.Destination}}:RW={{.RW}} {{end}}' "$name"
+  docker inspect --format='COMPOSE {{.Name}} project={{index .Config.Labels "com.docker.compose.project"}} service={{index .Config.Labels "com.docker.compose.service"}} working_dir={{index .Config.Labels "com.docker.compose.project.working_dir"}} config_files={{index .Config.Labels "com.docker.compose.project.config_files"}}' "$name"
+}
+
+echo "KARASANI_PAYPING_VAULT_PREFLIGHT_V1"
+echo "MODE=READ_ONLY"
+inspect_container karasanicrm-php
+inspect_container karasani-vault
+
+echo "NETWORK_SHARED_CHECK"
+php_networks="$(docker inspect --format='{{range $name, $cfg := .NetworkSettings.Networks}}{{$name}} {{end}}' karasanicrm-php 2>/dev/null || true)"
+vault_networks="$(docker inspect --format='{{range $name, $cfg := .NetworkSettings.Networks}}{{$name}} {{end}}' karasani-vault 2>/dev/null || true)"
+shared=""
+for network in $php_networks; do
+  case " $vault_networks " in
+    *" $network "*) shared="$network";;
+  esac
+done
+if [[ -n "$shared" ]]; then
+  echo "SHARED_DOCKER_NETWORK=YES NAME=$shared"
+else
+  echo "SHARED_DOCKER_NETWORK=NO"
+fi
+
+echo "END_PREFLIGHT"

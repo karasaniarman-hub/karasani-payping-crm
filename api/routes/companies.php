@@ -85,17 +85,20 @@ if (in_array($method, ['GET', 'PUT'], true) && $id === 'order-sms-settings') {
     if ($cid < 1) json_error('شرکت یافت نشد', 404);
 
     $keys = ['visitor_order_sms_enabled', 'marketing_order_sms_enabled'];
+    // Opt-in is deliberately off by default; legacy clients may omit this optional key.
+    $paypingLinkKey = 'visitor_order_payping_link_sms_enabled';
 
     if ($method === 'GET') {
         $stmt = db()->prepare(
             "SELECT skey, svalue FROM company_settings
-             WHERE company_id = ? AND skey IN (?, ?)"
+             WHERE company_id = ? AND skey IN (?, ?, ?)"
         );
-        $stmt->execute([$cid, $keys[0], $keys[1]]);
+        $stmt->execute([$cid, $keys[0], $keys[1], $paypingLinkKey]);
 
         $settings = [
             'visitor_order_sms_enabled' => 1,
             'marketing_order_sms_enabled' => 1,
+            $paypingLinkKey => 0,
         ];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $settings[$row['skey']] = ((string)$row['svalue'] === '0') ? 0 : 1;
@@ -111,6 +114,11 @@ if (in_array($method, ['GET', 'PUT'], true) && $id === 'order-sms-settings') {
         }
     }
 
+    if (array_key_exists($paypingLinkKey, $body) &&
+        !in_array($body[$paypingLinkKey], [0, 1, '0', '1'], true)) {
+        json_error('مقدار تنظیم لینک پرداخت باید فقط ۰ یا ۱ باشد');
+    }
+
     $stmt = db()->prepare(
         "INSERT INTO company_settings (company_id, skey, svalue)
          VALUES (?, ?, ?)
@@ -119,11 +127,16 @@ if (in_array($method, ['GET', 'PUT'], true) && $id === 'order-sms-settings') {
     foreach ($keys as $key) {
         $stmt->execute([$cid, $key, (string)(int)$body[$key]]);
     }
+    if (array_key_exists($paypingLinkKey, $body)) {
+        $stmt->execute([$cid, $paypingLinkKey, (string)(int)$body[$paypingLinkKey]]);
+    }
 
     json_success([
         'settings' => [
             'visitor_order_sms_enabled' => (int)$body['visitor_order_sms_enabled'],
             'marketing_order_sms_enabled' => (int)$body['marketing_order_sms_enabled'],
+            $paypingLinkKey => array_key_exists($paypingLinkKey, $body)
+                ? (int)$body[$paypingLinkKey] : 0,
         ]
     ], 'تنظیمات پیامک سفارش ذخیره شد');
 }

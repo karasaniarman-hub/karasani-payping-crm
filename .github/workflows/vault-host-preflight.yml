@@ -1,0 +1,72 @@
+name: Vault host preflight
+
+on:
+  push:
+    branches:
+      - assistant/row-4-secure-secrets
+    paths:
+      - .github/workflows/vault-host-preflight.yml
+  pull_request:
+    branches:
+      - assistant/row-3-accounting-integrity
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/vault-host-preflight.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karasani-vault-host-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: [self-hosted, linux, karasani-sandbox]
+    timeout-minutes: 5
+    steps:
+      - name: Validate restricted root manager and inspect CRM/Vault topology
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/local/sbin/karasani-payping-host-manager
+          sudo -n /usr/local/sbin/karasani-payping-host-manager preflight
+
+      - name: Inspect documented Sandbox containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/karasani-payping-host-manager sandbox-inventory
+
+      - name: Inspect Vault seal and initialization status
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/karasani-payping-host-manager vault-preflight
+
+      - name: Read-only inspect the documented CRM Sandbox source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT=/opt/karasani/staging/payping-crm-app-sbx-20261210/app-v05-core-integrated-20261210
+          echo "SANDBOX_ROOT=$ROOT"
+          if [[ ! -d "$ROOT" ]]; then
+            echo "SANDBOX_ROOT_STATUS=NOT_FOUND_OR_NOT_VISIBLE"
+            exit 0
+          fi
+          echo "SANDBOX_ROOT_STATUS=EXISTS"
+          if [[ ! -r "$ROOT/.git/HEAD" ]]; then
+            echo "SANDBOX_GIT_STATUS=NOT_READABLE_OR_NOT_GIT"
+            exit 0
+          fi
+          echo "SANDBOX_GIT_STATUS=READABLE"
+          git -C "$ROOT" rev-parse --show-toplevel
+          git -C "$ROOT" rev-parse HEAD
+          git -C "$ROOT" status --short --branch
+          if [[ -d "$ROOT/api/payping" ]]; then
+            echo "PAYPING_SOURCE_TREE=FOUND"
+            find "$ROOT/api/payping" -maxdepth 6 -type f -printf '%P\\n' | sort
+          else
+            echo "PAYPING_SOURCE_TREE=NOT_FOUND"
+          fi

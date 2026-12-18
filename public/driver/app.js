@@ -14,6 +14,8 @@ let ORD_FILTER = 'all';
 let CUR_STOP   = null;   // توقف در حال ثبت
 let CUR_LINES  = [];     // اقلام با مقدار تحویلی
 let PAY_METHOD = 'none';
+let CUR_PAYMENT_LOCKED = true;
+let CUR_PAYMENT_NOTE = 'وضعیت پرداخت هنوز بررسی نشده است';
 let PHOTO_DATA = null;
 let GPS        = null;
 let watchId    = null;
@@ -339,6 +341,22 @@ async function openDeliver(stopId) {
   if (!d?.success) { toast(d?.error || 'دریافت اطلاعات ناموفق بود', 'err'); return; }
 
   CUR_STOP  = d.stop;
+  // Fail closed for collections when payment status cannot be verified.
+  CUR_PAYMENT_LOCKED = true;
+  CUR_PAYMENT_NOTE = 'در حال بررسی وضعیت پرداخت…';
+  const paymentStatus = await api('/payping/order/' + CUR_STOP.order_id + '/status');
+  if (paymentStatus?.success) {
+    const p = paymentStatus.data || paymentStatus;
+    CUR_PAYMENT_LOCKED = !!p.already_paid || Number(p.reserved_amount || 0) > 0;
+    CUR_PAYMENT_NOTE = p.already_paid
+      ? 'این سفارش تسویه شده است؛ وجه دیگری دریافت نکنید.'
+      : (Number(p.reserved_amount || 0) > 0
+        ? 'برای این سفارش لینک پرداخت فعال وجود دارد؛ تا تعیین نتیجه، وجه دستی دریافت نکنید.'
+        : 'مانده قابل پرداخت: ' + EN(p.remaining_amount) + ' تومان');
+  } else {
+    CUR_PAYMENT_LOCKED = true;
+    CUR_PAYMENT_NOTE = 'بررسی وضعیت پرداخت ممکن نشد؛ ثبت وصولی غیرفعال است.';
+  }
   CUR_LINES = (d.items || []).map(it => ({
     order_item_id: it.order_item_id,
     product_id: it.product_id,
@@ -360,6 +378,16 @@ async function openDeliver(stopId) {
   document.getElementById('dv-photo-slot').innerHTML = '<span>افزودن عکس</span>';
 
   setPay('none');
+  const paymentNote = document.getElementById('dv-payment-status');
+  if (paymentNote) {
+    paymentNote.textContent = CUR_PAYMENT_NOTE;
+    paymentNote.style.display = 'block';
+  }
+  const paymentControls = document.getElementById('dv-pay');
+  if (paymentControls) {
+    paymentControls.style.opacity = CUR_PAYMENT_LOCKED ? '.45' : '1';
+    paymentControls.style.pointerEvents = CUR_PAYMENT_LOCKED ? 'none' : 'auto';
+  }
   renderLines();
   // ═══ driver-sign-fix-v1 ═══
   // اول شیت باز شود، بعد بوم اندازه بگیرد. پیش از این برعکس
@@ -397,6 +425,10 @@ function setLine(i, v) {
 }
 
 function setPay(m) {
+  if (CUR_PAYMENT_LOCKED && m !== 'none') {
+    toast(CUR_PAYMENT_NOTE || 'ثبت وصولی در حال حاضر مجاز نیست', 'err');
+    m = 'none';
+  }
   PAY_METHOD = m;
   document.querySelectorAll('#dv-pay button').forEach(b =>
     b.classList.toggle('on', b.dataset.pm === m));
@@ -513,6 +545,22 @@ async function submitDelivery() {
   const btn = document.getElementById('dv-submit');
   btn.disabled = true; btn.textContent = 'در حال ثبت…';
 
+  // Re-check immediately before posting; unknown status must never permit collection.
+  const latestPaymentStatus = await api('/payping/order/' + CUR_STOP.order_id + '/status');
+  const latestPayment = latestPaymentStatus?.success
+    ? (latestPaymentStatus.data || latestPaymentStatus) : null;
+  if (!latestPayment || latestPayment.already_paid || Number(latestPayment.reserved_amount || 0) > 0) {
+    CUR_PAYMENT_LOCKED = true;
+    CUR_PAYMENT_NOTE = !latestPayment
+      ? 'بررسی مجدد وضعیت پرداخت ناموفق بود؛ وصولی ثبت نشد.'
+      : (latestPayment.already_paid
+        ? 'سفارش تسویه شده است؛ وصولی جدید ثبت نشد.'
+        : 'لینک پرداخت فعال است؛ وصولی دستی ثبت نشد.');
+    setPay('none');
+    const paymentNote = document.getElementById('dv-payment-status');
+    if (paymentNote) paymentNote.textContent = CUR_PAYMENT_NOTE;
+    toast(CUR_PAYMENT_NOTE, 'err');
+  }
   const amount = parseInt((document.getElementById('dv-amount').value || '').replace(/[^\d]/g, '')) || 0;
   const body = {
     lines: CUR_LINES.map(l => ({
