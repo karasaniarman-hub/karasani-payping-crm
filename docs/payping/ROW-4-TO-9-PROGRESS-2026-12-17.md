@@ -112,3 +112,29 @@
 - این نتیجه، تغییر کد و آزمون را روی همان commit تأیید می‌کند؛ اتصال واقعی به Vault یا عملکرد live Wrap/Unwrap را تأیید نمی‌کند.
 - پس از commit کد، اصلاحیه مستندات #39 با commit `f36a8abf2cf51f539f543a3a1204b8e78c16af82` ثبت شد. اجرای CI برای HEAD مستنداتی جداگانه است و تا زمان این ثبت هنوز در حال اجرا بود؛ نتیجه run #352 به آن تعمیم داده نمی‌شود.
 - PR #2 همچنان OPEN / DRAFT / NOT MERGED است.
+
+
+
+## اصلاحیه #41 — اتصال KmsRuntime به تنظیمات غیرمحرمانه میزبان — 2026-12-18
+
+### تغییر سورس
+- `KmsRuntime::service()` دیگر به hook تعریف‌نشده `karasani_payping_kms_key_service()` وابسته نیست.
+- Runtime اکنون مستقیماً `VaultTokenFileProvider`، `VaultTransitClient` و `VaultTransitKmsKeyEncryptionService` را از چهار مقدار غیرمحرمانه process config می‌سازد:
+  - `PAYPING_VAULT_ADDR`
+  - `PAYPING_VAULT_CA_FILE`
+  - `PAYPING_VAULT_TOKEN_FILE` (فقط مسیر فایل؛ نه مقدار token)
+  - `PAYPING_VAULT_TRANSIT_KEY`
+- اگر هر مقدار خالی/غایب باشد، یا endpoint غیر HTTPS باشد، runtime fail-closed می‌کند.
+- تست `tests/payping/verify-kms-runtime-wiring.php` اضافه و در workflow CI ثبت شد: نبود config، ساخت adapter با config معتبر و رد endpoint غیر TLS را بررسی می‌کند.
+- راهنمای `docs/payping/VAULT-RUNTIME-CONFIG.md` الزامات و نمونه مقادیر غیرمحرمانه را مستند می‌کند. Token واقعی همچنان فقط از sink file خوانده می‌شود و نباید در `.env` یا ENV قرار گیرد.
+
+### اصلاح نتیجه‌گیری قبلی
+- اصلاحیه #38 می‌گفت factory میزبان باید hook را پیش از route ثبت کند. این نیاز اکنون در سورس حذف شده است؛ host دیگر به تعریف آن تابع نیاز ندارد.
+- مانع شبکه و mount پابرجاست: طبق شواهد Docker، PHP و Vault شبکه مشترک ندارند و CA/token sink در PHP mount نشده‌اند. بنابراین ساخت adapter در سورس به معنی اتصال زنده نیست؛ runtime تا زمان فراهم‌شدن مقادیر و mountهای واقعی fail-closed خواهد ماند.
+- مثال آدرس/مسیر در سند runtime صرفاً نمونه است و نباید بدون بررسی Compose فعال در میزبان کپی شود.
+
+### مرز اجرا
+- فقط سورس، تست، workflow و مستندات شاخه GitHub تغییر کردند.
+- هیچ تغییری در میزبان، Docker، Vault، شبکه، Compose، token، policy، mount، CRM runtime، Sandbox، DB، Worker یا Production انجام نشده است.
+- CI برای commitهای جدید باید جداگانه بررسی شود؛ نتیجه runهای قبلی به این تغییرات تعمیم داده نمی‌شود.
+- PR #2 همچنان OPEN / DRAFT / NOT MERGED است.
