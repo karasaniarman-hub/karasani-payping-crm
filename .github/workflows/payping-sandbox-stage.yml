@@ -34,8 +34,9 @@ jobs:
         shell: bash
         env:
           EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           test -x /usr/local/sbin/karasani-payping-sandbox-stage-source
-          printf '%s\\n%s\\n' "$GITHUB_WORKSPACE/payping-source" "$EXPECTED_SHA" |
+          printf '%s\n%s\n%s\n' "$GITHUB_WORKSPACE/payping-source" "$EXPECTED_REF" "$EXPECTED_SHA" |
             sudo -n /usr/local/sbin/karasani-payping-sandbox-stage-source
