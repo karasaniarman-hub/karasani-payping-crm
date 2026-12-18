@@ -19,8 +19,22 @@
 1. در GitHub مخزن `karasaniarman-hub/karasani-payping-crm` را باز کنید: Settings → Actions → Runners → New self-hosted runner.
 2. Linux و معماری واقعی میزبان را انتخاب کنید. دستورات نصب رسمی همان صفحه را روی میزبان اجرا کنید. Registration token کوتاه‌عمر است؛ آن را در چت، Issue، فایل مخزن یا log قرار ندهید.
 3. Runner را با حساب اختصاصی غیر root نصب کنید و برچسب اختصاصی `karasani-sandbox` به آن بدهید. Runner را به‌صورت سرویس اجرا کنید.
-4. اسکریپت read-only مخزن را با این دستورات دریافت و root-owned نصب کنید:\n\n   ```bash\n   curl -fsSLo /tmp/karasani-payping-vault-connect https://raw.githubusercontent.com/karasaniarman-hub/karasani-payping-crm/assistant/row-4-secure-secrets/ops/payping/karasani-payping-vault-connect\n   sudo install -o root -g root -m 0755 /tmp/karasani-payping-vault-connect /usr/local/sbin/karasani-payping-vault-connect\n   rm -f /tmp/karasani-payping-vault-connect\n   ```\n\n   اسکریپت فقط عملیات `preflight` را می‌پذیرد و فقط وضعیت، شبکه‌ها، mount destination/mode و Compose metadata را گزارش می‌کند؛ هیچ environment، token یا محتوای فایل را نمی‌خواند/چاپ نمی‌کند.
-5. در `/etc/sudoers.d/karasani-payping-preflight` فقط اجازه اجرای همان مسیر با آرگومان ثابت `preflight` را به حساب Runner بدهید (نام کاربر را جایگزین کنید):\n\n   ```sudoers\n   RUNNER_USER ALL=(root) NOPASSWD: /usr/local/sbin/karasani-payping-vault-connect preflight\n   ```\n\n   سپس `chmod 0440 /etc/sudoers.d/karasani-payping-preflight` و `visudo -cf /etc/sudoers.d/karasani-payping-preflight` را اجرا کنید. از wildcard، shell، docker، compose و دسترسی عمومی Root استفاده نکنید.
+4. اسکریپت read-only مخزن را با این دستورات دریافت و root-owned نصب کنید:
+
+   ```bash
+   curl -fsSLo /tmp/karasani-payping-vault-connect https://raw.githubusercontent.com/karasaniarman-hub/karasani-payping-crm/assistant/row-4-secure-secrets/ops/payping/karasani-payping-vault-connect
+   sudo install -o root -g root -m 0755 /tmp/karasani-payping-vault-connect /usr/local/sbin/karasani-payping-vault-connect
+   rm -f /tmp/karasani-payping-vault-connect
+   ```
+
+   اسکریپت فقط عملیات `preflight` را می‌پذیرد و فقط وضعیت، شبکه‌ها، mount destination/mode و Compose metadata را گزارش می‌کند؛ هیچ environment، token یا محتوای فایل را نمی‌خواند/چاپ نمی‌کند.
+5. در `/etc/sudoers.d/karasani-payping-preflight` فقط اجازه اجرای همان مسیر با آرگومان ثابت `preflight` را به حساب Runner بدهید (نام کاربر را جایگزین کنید):
+
+   ```sudoers
+   RUNNER_USER ALL=(root) NOPASSWD: /usr/local/sbin/karasani-payping-vault-connect preflight
+   ```
+
+   سپس `chmod 0440 /etc/sudoers.d/karasani-payping-preflight` و `visudo -cf /etc/sudoers.d/karasani-payping-preflight` را اجرا کنید. از wildcard، shell، docker، compose و دسترسی عمومی Root استفاده نکنید.
 6. پس از تأیید این محدودیت‌ها، Workflow دستی `Vault host preflight` را اجرا کنید.
 
 ## اطلاعاتی که preflight مجاز است گزارش کند
